@@ -227,46 +227,35 @@ spawn process
 | `method` | `--filter="^ExampleTest::test_add"` |
 | `dataset` | `--filter="^...with data set \"one\""` |
 
-### 3. Build UI trees (generic)
+### 3. Build the test hierarchy
 
-`TestHierarchyBuilder<T>` transforms flat `TestDefinition[]` into a nested tree for display. It handles namespace splitting, dataset expansion, and multi-suite grouping — all editor-agnostic.
+`buildTestHierarchy(tests, phpUnitXML?)` turns flat `TestDefinition[]` into a nested tree of plain `TestNode`s for display. It handles namespace splitting, dataset expansion, and multi-suite grouping — all editor-agnostic; turning the nodes into UI items is up to the caller.
 
 ```typescript
-import {
-  TestHierarchyBuilder,
-  type ItemCollection,
-  type TestRange,
-  type TestTreeItem,
-} from '@vscode-phpunit/phpunit';
+import { buildTestHierarchy, insertionSortText, type TestNode } from '@vscode-phpunit/phpunit';
 
-// Implement the interfaces for your UI framework
-class MyItem implements TestTreeItem<MyItem> {
-  id: string;
-  children: ItemCollection<MyItem>;
-  canResolveChildren = false;
-  sortText?: string;
-  range?: TestRange;
-  tags: Array<{ id: string }> = [];
-  constructor(id: string, public label: string) {
-    this.id = id;
-    this.children = new MyCollection();
-  }
-}
+const nodes: TestNode[] = buildTestHierarchy(tests, phpUnitXML);
 
-// Extend the abstract builder
-class MyBuilder extends TestHierarchyBuilder<MyItem> {
-  protected createItem(id: string, label: string, uri?: string): MyItem {
-    return new MyItem(id, label);
-  }
-  protected createTag(id: string) { return { id }; }
-  protected createRange(def: TestDefinition) { /* ... */ }
-}
-
-// Build the tree
-const builder = new MyBuilder(rootCollection, phpUnitXML);
-const itemMap = builder.build(tests);
-// itemMap: Map<MyItem, TestDefinition>
+// Map each node onto your UI framework's items
+const toItem = (node: TestNode) => {
+  const item = createItem(node.definition.id, node.definition.label, node.definition.file);
+  item.sortText = node.sortText ?? insertionSortText(siblingCount);
+  item.canResolveChildren = node.canResolveChildren;
+  item.tags = node.tags; // 'group:<name>', 'suite:<name>'
+  item.children = node.children.map(toItem);
+  return item;
+};
 ```
+
+`TestNode` fields:
+
+| Field | Meaning |
+|---|---|
+| `definition` | the `TestDefinition`, including the testsuite and namespace definitions the hierarchy adds |
+| `sortText` | sort key; `undefined` means after the siblings already in place |
+| `canResolveChildren` | `true` for testsuites, namespaces and classes |
+| `tags` | `group:<name>` (passed down to children) and `suite:<name>` |
+| `children` | child nodes, including the data sets of a dataset test |
 
 **Tree transformation:**
 

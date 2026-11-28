@@ -210,5 +210,41 @@ ${suites.map((name) => `        <testsuite name="${name}"><directory>tests/${nam
 
             expect(nodes.map((node) => node.definition.id)).toEqual(['namespace:Tests']);
         });
+
+        it('keeps the whole namespace of tests without a testsuite when there are several', () => {
+            const { testsuite: _testsuite, ...withoutSuite } = unitClass;
+
+            const nodes = buildTestHierarchy([withoutSuite], phpUnitXMLWith(['Unit', 'Feature']));
+
+            expect(nodes.map((node) => node.definition.id)).toEqual(['namespace:Tests']);
+        });
+    });
+
+    it('leaves out a definition that is no namespace, class, describe or method', () => {
+        const dataset: TestDefinition = {
+            type: TestType.dataset,
+            id: 'App\\DataTest::test_add with data set "one"',
+            label: 'with data set "one"',
+            file: '/tmp/DataTest.php',
+        };
+
+        expect(buildTestHierarchy([dataset])).toEqual([]);
+    });
+
+    it('refuses a test without a file', () => {
+        const { file: _file, ...withoutFile } = exampleClass('App', 'FileLessTest');
+        const tests: TestDefinition[] = [
+            {
+                type: TestType.namespace,
+                id: 'namespace:App',
+                label: 'App',
+                classFQN: 'App\\FileLessTest',
+                children: [withoutFile],
+            },
+        ];
+
+        expect(() => buildTestHierarchy(tests)).toThrow(
+            'Test definition App\\FileLessTest has no file',
+        );
     });
 });
