@@ -11,10 +11,8 @@ import type { IndexChange } from './IndexChange';
 import type { IndexedFile } from './IndexedFile';
 import { IndexStore } from './IndexStore';
 import { InheritanceResolver } from './InheritanceResolver';
+import { notRunByOnly } from './notRunByOnly';
 import { TestSuiteMatcher } from './TestSuiteMatcher';
-
-const containsOnly = (tests: TestDefinition[]): boolean =>
-    tests.some((test) => test.annotations?.only || containsOnly(test.children ?? []));
 
 export class TestIndex {
     private store = new IndexStore();
@@ -94,15 +92,7 @@ export class TestIndex {
     }
 
     notRunByOnly(queued: TestDefinition[]): TestDefinition[] {
-        const files = new Set(queued.flatMap((test) => (test.file ? [test.file] : [])));
-        const runHasOnly = [...files].some((file) =>
-            containsOnly(this.find(URI.file(file))?.tests ?? []),
-        );
-        if (!runHasOnly) {
-            return [];
-        }
-
-        return queued.filter((test) => test.file && !test.annotations?.only);
+        return notRunByOnly(queued, (file) => this.find(URI.file(file))?.tests ?? []);
     }
 
     *files() {
