@@ -12,7 +12,7 @@
         "url": "https://github.com/recca0120/vscode-phpunit"
     },
     "engines": {
-        "vscode": "^1.88.0"
+        "vscode": "^1.93.0"
     },
     "categories": [
         "Testing",
@@ -166,7 +166,7 @@
                 "phpunit.xdebugPort": {
                     "type": "integer",
                     "default": 0,
-                    "description": "The port that is used to communicate between Xdebug in phpunit and the debug extension. 0 (default) will use a random port.",
+                    "description": "The port that is used to communicate between Xdebug in phpunit and the debug extension. 0 (default) uses the port of the debuggerConfig launch configuration, or a free port when no debuggerConfig is set.",
                     "scope": "resource"
                 }
             }
