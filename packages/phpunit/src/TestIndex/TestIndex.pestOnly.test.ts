@@ -32,10 +32,13 @@ const givenTestIndex = async () => {
         </testsuites>`),
         pestProject('phpunit.xml'),
     );
+    const sourceOf = new Map(
+        Object.entries(sources).map(([file, text]) => [URI.file(file).fsPath, text]),
+    );
     const testParser = new TestParser(
         phpUnitXML,
         createDefaultAstParser(),
-        async (file) => sources[file],
+        async (file) => sourceOf.get(URI.file(file).fsPath) ?? '',
     );
     const testIndex = new TestIndex(phpUnitXML, testParser);
     for (const file of Object.keys(sources)) {
