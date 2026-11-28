@@ -1,8 +1,9 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { basename, dirname, join } from 'node:path';
+import { cp, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { initTreeSitter } from '@vscode-phpunit/phpunit';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ExtensionContext, TestItem, TestRun } from 'vscode';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type ExtensionContext, type TestItem, type TestRun, Uri } from 'vscode';
 import { createExtensionContext } from '../../../fakes/extensionContext';
 import { openWorkspace } from '../../../fakes/openWorkspace';
 import { activateAndRun, stubs } from '../support';
@@ -14,7 +15,7 @@ const idsOf = (report: TestRun['passed'] | TestRun['skipped']) =>
         .sort();
 
 describe.skipIf(stubs.pest.length === 0)('Pest ->only()', () => {
-    describe.each(stubs.pest)('Pest $name ($pestVersion)', ({ root, name, binary }) => {
+    describe.each(stubs.pest)('Pest $name ($pestVersion)', ({ root, name }) => {
         let tmp: string;
         let context: ExtensionContext;
 
@@ -25,13 +26,24 @@ describe.skipIf(stubs.pest.length === 0)('Pest ->only()', () => {
             }
         };
 
-        beforeAll(async () => initTreeSitter());
+        beforeAll(async () => {
+            await initTreeSitter();
+            tmp = Uri.file(
+                await realpath(await mkdtemp(join(tmpdir(), 'vscode-phpunit-only-'))),
+            ).fsPath;
+            await cp(join(root, name, 'vendor'), join(tmp, 'vendor'), { recursive: true });
+            await rm(join(tmp, 'vendor', 'pestphp', 'pest', '.temp', 'only.lock'), { force: true });
+        });
+
+        afterAll(async () => {
+            await rm(tmp, { recursive: true, force: true });
+        });
 
         beforeEach(async () => {
-            tmp = await mkdtemp(join(root, '.only-'));
+            await rm(join(tmp, 'tests'), { recursive: true, force: true });
             await writeFiles({
                 'phpunit.xml': `<?xml version="1.0" encoding="UTF-8"?>
-<phpunit bootstrap="../${name}/vendor/autoload.php">
+<phpunit bootstrap="vendor/autoload.php">
     <testsuites>
         <testsuite name="Probe">
             <directory suffix="Test.php">./tests</directory>
@@ -50,22 +62,11 @@ test('b plain', fn () => expect(true)->toBeTrue());
             context = createExtensionContext();
             await openWorkspace({
                 root: tmp,
-                settings: {
-                    php: 'php',
-                    phpunit: join(root, binary),
-                    args: [
-                        '-c',
-                        join(tmp, 'phpunit.xml'),
-                        `--test-directory=../${basename(tmp)}/tests`,
-                    ],
-                },
+                settings: { php: 'php', phpunit: 'vendor/bin/pest' },
             });
         });
 
-        afterEach(async () => {
-            vi.clearAllMocks();
-            await rm(tmp, { recursive: true, force: true });
-        });
+        afterEach(() => vi.clearAllMocks());
 
         it('reports the unmarked tests of every file as skipped', async () => {
             const extension = await activateAndRun(context);
