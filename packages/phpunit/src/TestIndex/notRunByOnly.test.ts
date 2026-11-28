@@ -27,6 +27,10 @@ describe('notRunByOnly', () => {
         expect(labelsOf(notRunByOnly([plain], testsInFile))).toEqual(['a plain']);
     });
 
+    it('leaves out nothing when only the queue is known and none of it is marked', () => {
+        expect(notRunByOnly([plain, other])).toEqual([]);
+    });
+
     it('leaves out nothing when neither the queue nor its files have a marked test', () => {
         expect(notRunByOnly([plain, other], () => [plain, other])).toEqual([]);
     });
