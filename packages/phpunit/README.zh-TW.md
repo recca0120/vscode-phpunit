@@ -226,46 +226,35 @@ await process.run();
 | `method` | `--filter="^ExampleTest::test_add"` |
 | `dataset` | `--filter="^...with data set \"one\""` |
 
-### 3. 建構 UI 樹（泛型）
+### 3. 建構測試階層
 
-`TestHierarchyBuilder<T>` 將扁平的 `TestDefinition[]` 轉換為巢狀樹以供顯示。處理 namespace 拆分、dataset 展開、多 suite 分組 — 全部與編輯器無關。
+`buildTestHierarchy(tests, phpUnitXML?)` 將扁平的 `TestDefinition[]` 轉換為由純資料 `TestNode` 組成的巢狀樹以供顯示。處理 namespace 拆分、dataset 展開、多 suite 分組 — 全部與編輯器無關；把節點轉成 UI 項目由呼叫端負責。
 
 ```typescript
-import {
-  TestHierarchyBuilder,
-  type ItemCollection,
-  type TestRange,
-  type TestTreeItem,
-} from '@vscode-phpunit/phpunit';
+import { buildTestHierarchy, insertionSortText, type TestNode } from '@vscode-phpunit/phpunit';
 
-// 為你的 UI 框架實作介面
-class MyItem implements TestTreeItem<MyItem> {
-  id: string;
-  children: ItemCollection<MyItem>;
-  canResolveChildren = false;
-  sortText?: string;
-  range?: TestRange;
-  tags: Array<{ id: string }> = [];
-  constructor(id: string, public label: string) {
-    this.id = id;
-    this.children = new MyCollection();
-  }
-}
+const nodes: TestNode[] = buildTestHierarchy(tests, phpUnitXML);
 
-// 繼承抽象 builder
-class MyBuilder extends TestHierarchyBuilder<MyItem> {
-  protected createItem(id: string, label: string, uri?: string): MyItem {
-    return new MyItem(id, label);
-  }
-  protected createTag(id: string) { return { id }; }
-  protected createRange(def: TestDefinition) { /* ... */ }
-}
-
-// 建構樹
-const builder = new MyBuilder(rootCollection, phpUnitXML);
-const itemMap = builder.build(tests);
-// itemMap: Map<MyItem, TestDefinition>
+// 把每個節點轉成你的 UI 框架的項目
+const toItem = (node: TestNode) => {
+  const item = createItem(node.definition.id, node.definition.label, node.definition.file);
+  item.sortText = node.sortText ?? insertionSortText(siblingCount);
+  item.canResolveChildren = node.canResolveChildren;
+  item.tags = node.tags; // 'group:<name>', 'suite:<name>'
+  item.children = node.children.map(toItem);
+  return item;
+};
 ```
+
+`TestNode` 欄位：
+
+| 欄位 | 意義 |
+|---|---|
+| `definition` | 該節點的 `TestDefinition`，包含階層補上的 testsuite 與 namespace 定義 |
+| `sortText` | 排序鍵；`undefined` 表示排在已存在的同層項目之後 |
+| `canResolveChildren` | testsuite、namespace、class 為 `true` |
+| `tags` | `group:<name>`（會傳給子節點）與 `suite:<name>` |
+| `children` | 子節點，包含 dataset 測試的各個 data set |
 
 **樹轉換：**
 

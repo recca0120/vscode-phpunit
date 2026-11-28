@@ -1,7 +1,9 @@
 import {
-    TestHierarchyBuilder as BaseTestHierarchyBuilder,
+    buildTestHierarchy,
+    insertionSortText,
     type PHPUnitXML,
     type TestDefinition,
+    type TestNode,
     TestType,
 } from '@vscode-phpunit/phpunit';
 import {
@@ -55,41 +57,102 @@ const ANNOTATION_ICONS: Array<[keyof NonNullable<TestDefinition['annotations']>,
     ['browserTest', '$(globe)'],
 ];
 
-export class TestHierarchyBuilder extends BaseTestHierarchyBuilder<TestItem> {
-    private ctrl: TestController;
+export class TestHierarchyBuilder {
+    private testData = new Map<TestItem, TestDefinition>();
 
     constructor(
-        ctrl: TestController,
-        rootItems: TestItemCollection = ctrl.items,
-        phpUnitXML?: PHPUnitXML,
-    ) {
-        super(rootItems, phpUnitXML);
-        this.ctrl = ctrl;
+        private ctrl: TestController,
+        private rootItems: TestItemCollection = ctrl.items,
+        private phpUnitXML?: PHPUnitXML,
+    ) {}
+
+    build(tests: TestDefinition[]): Map<TestItem, TestDefinition> {
+        for (const node of buildTestHierarchy(tests, this.phpUnitXML)) {
+            this.addNode(node, this.rootItems);
+        }
+        return this.testData;
     }
 
-    protected createItem(id: string, label: string, uri?: string): TestItem {
-        return this.ctrl.createTestItem(id, label, uri ? Uri.file(uri) : undefined);
+    private addNode(node: TestNode, parentChildren: TestItemCollection) {
+        const definition = node.definition;
+        if (definition.type === TestType.namespace || definition.type === TestType.testsuite) {
+            const branch = this.addBranch(node, parentChildren);
+            for (const child of node.children) {
+                this.addNode(child, branch.children);
+            }
+            return;
+        }
+
+        const testItem = this.createTestItem(
+            node,
+            node.sortText ?? insertionSortText(parentChildren.size),
+        );
+        parentChildren.add(testItem);
+        this.testData.set(testItem, definition);
+
+        if (!definition.children) {
+            return;
+        }
+
+        testItem.children.replace(node.children.map((child) => this.createSubtree(child)));
     }
 
-    protected createTag(id: string): TestTag {
-        return new TestTag(id);
+    private addBranch(node: TestNode, parentChildren: TestItemCollection): TestItem {
+        const definition = node.definition;
+        let testItem = parentChildren.get(definition.id);
+        if (!testItem) {
+            testItem = this.ctrl.createTestItem(definition.id, this.formatLabel(definition));
+            testItem.canResolveChildren = node.canResolveChildren;
+            testItem.sortText = node.sortText;
+            parentChildren.add(testItem);
+        }
+        this.testData.set(testItem, definition);
+
+        return testItem;
     }
 
-    protected createRange(def: TestDefinition) {
+    private createSubtree(node: TestNode): TestItem {
+        const testItem = this.createTestItem(node, node.sortText ?? insertionSortText(0));
+        this.testData.set(testItem, node.definition);
+
+        if (node.children.length > 0) {
+            testItem.children.replace(node.children.map((child) => this.createSubtree(child)));
+        }
+
+        return testItem;
+    }
+
+    private createTestItem(node: TestNode, sortText: string): TestItem {
+        const definition = node.definition;
+        const testItem = this.ctrl.createTestItem(
+            definition.id,
+            this.formatLabel(definition),
+            definition.file ? Uri.file(definition.file) : undefined,
+        );
+        testItem.canResolveChildren = node.canResolveChildren;
+        testItem.sortText = sortText;
+        testItem.range = this.createRange(definition);
+
+        if (node.tags.length > 0) {
+            testItem.tags = node.tags.map((tag) => new TestTag(tag));
+        }
+
+        testItem.description = this.resolveDescription(definition);
+
+        return testItem;
+    }
+
+    private createRange(definition: TestDefinition) {
         return new Range(
-            new Position((def.start?.line ?? 1) - 1, def.start?.character ?? 0),
-            new Position((def.end?.line ?? 1) - 1, def.end?.character ?? 0),
+            new Position((definition.start?.line ?? 1) - 1, definition.start?.character ?? 0),
+            new Position((definition.end?.line ?? 1) - 1, definition.end?.character ?? 0),
         );
     }
 
-    protected override formatLabel(testDefinition: TestDefinition): string {
+    private formatLabel(testDefinition: TestDefinition): string {
         const prefix = this.resolveIconPrefix(testDefinition);
 
         return prefix ? `${prefix} ${testDefinition.label}` : testDefinition.label;
-    }
-
-    protected override decorateItem(testItem: TestItem, testDefinition: TestDefinition): void {
-        testItem.description = this.resolveDescription(testDefinition);
     }
 
     private resolveWinningAnnotation(
