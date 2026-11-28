@@ -1,6 +1,4 @@
 import {
-    CoverageFiles,
-    FilterStrategyFactory,
     type TestCommand,
     type TestDefinition,
     TestRunner,
@@ -52,14 +50,10 @@ export class TestRunHandler {
         cancellation?: CancellationToken,
     ) {
         const command = await this.testCommandFactory.create(request.profile?.kind);
-        const coverage = command.coverage()?.isEnabled()
-            ? new CoverageFiles(command.getCwd())
-            : undefined;
-        await coverage?.prepare();
 
         await this.debugSession.wrap(command.debug(), async () => {
             const testRun = this.ctrl.createTestRun(request);
-            await this.runTestQueue(command, testRun, request, include, cancellation, coverage);
+            await this.runTestQueue(command, testRun, request, include, cancellation);
         });
 
         if (request.continuous) {
@@ -76,7 +70,6 @@ export class TestRunHandler {
         request: TestRunRequest,
         include?: readonly TestItem[],
         cancellation?: CancellationToken,
-        coverage?: CoverageFiles,
     ) {
         const items = include ?? request.include;
         const queue = items
@@ -91,7 +84,7 @@ export class TestRunHandler {
 
         let cancellationListener: Disposable | undefined;
         try {
-            const processes = this.createProcesses(runner, command, items, coverage);
+            const processes = await this.createProcesses(runner, command, items);
             cancellationListener = cancellation?.onCancellationRequested(() => {
                 for (const process of processes) {
                     process.abort();
@@ -131,28 +124,16 @@ export class TestRunHandler {
         }
     }
 
-    private createProcesses(
+    private async createProcesses(
         runner: TestRunner,
         command: TestCommand,
         include: readonly TestItem[] | undefined,
-        coverage: CoverageFiles | undefined,
     ) {
-        const withCoverage = (configured: TestCommand, index: number) =>
-            coverage ? configured.withCoverageClover(coverage.allocate(index)) : configured;
+        const definitions = include
+            ?.map((testItem) => this.testTree.definitionOf(testItem))
+            .filter((testDef): testDef is TestDefinition => testDef !== undefined);
+        const commands = await command.forTests(definitions);
 
-        if (!include) {
-            return [runner.run(withCoverage(command, 0))];
-        }
-
-        return include
-            .map((testItem) => this.testTree.definitionOf(testItem))
-            .filter((testDef): testDef is TestDefinition => testDef !== undefined)
-            .map((testDef, index) => withCoverage(this.withFilter(command, testDef), index))
-            .map((configured) => runner.run(configured));
-    }
-
-    private withFilter(command: TestCommand, testDefinition: TestDefinition): TestCommand {
-        const filter = FilterStrategyFactory.create(testDefinition).filter();
-        return command.withArguments(filter);
+        return commands.map((configured) => runner.run(configured));
     }
 }
