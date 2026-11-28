@@ -6,14 +6,16 @@ Used by the [PHPUnit & Pest Test Explorer](https://marketplace.visualstudio.com/
 
 ## Features
 
-- **Test parsing** — static analysis of PHPUnit/Pest test files via tree-sitter (WASM) and php-parser
+- **Test parsing** — static analysis of PHPUnit/Pest test files via tree-sitter (WASM), with php-parser as the fallback (`createDefaultAstParser`)
 - **Data provider resolution** — extract dataset names from `#[DataProvider]`, `#[TestWith]`, `->with()`, etc. ([details](docs/data-provider-guide.md)); datasets that cannot be resolved statically are discovered at runtime from `testStarted` events
-- **PHPUnit XML** — parse `phpunit.xml` / `phpunit.xml.dist` for testsuites, coverage, and configuration
-- **Test command** — construct PHPUnit/Pest command lines with filter encoding, Xdebug support, and path mapping
-- **Test output parsing** — parse Teamcity-formatted output into structured test results
+- **PHPUnit XML** — parse `phpunit.xml` / `phpunit.xml.dist` for testsuites, coverage, and configuration; a malformed file throws `XmlParseError` with its line
+- **Configuration files to watch** — `configurationFilesPattern(root)` gives the base directory and glob of `phpunit.xml` (or the file given with `-c`), `composer.json` and `composer.lock`
+- **Test command** — construct PHPUnit/Pest command lines with filter encoding, Xdebug support, and path mapping; `forTests` splits a run into one command per test, each with its own clover file in coverage mode
+- **Test output parsing** — parse Teamcity-formatted output into structured test results; `classifyFailure` tells an error from a failure, `locateFailure` finds the failing line and the rest of the stack
 - **Formatted output** — configurable Printer with format-string presets (`progress`, `collision`, `pretty`) and ANSI color support
-- **Test collection** — manage test hierarchies (suite / file / class / method / dataset)
-- **Coverage** — parse Clover XML coverage reports
+- **Test index** — `TestIndex` tracks the test files, class inheritance and traits; `notRunByOnly` tells which tests Pest's `->only()` keeps from running
+- **Test hierarchy** — `buildTestHierarchy` arranges the definitions into plain `TestNode` trees (testsuite / namespace / class / method / dataset)
+- **Coverage** — parse Clover XML coverage reports, including the coverage of each method
 - **Binary detection** — auto-detect `vendor/bin/phpunit` or `vendor/bin/pest` from `composer.json`
 
 ## Install
@@ -62,8 +64,8 @@ pnpm add @vscode-phpunit/phpunit
           │                     │
    ┌──────▼───────┐     ┌──────▼───────┐
    │ TestCommand│     │ TestHierarchy│
-   │ + FilterStrat.│     │ Builder<T>   │
-   │ → command line│     │ → UI tree    │
+   │ .forTests()   │     │ build…()     │
+   │ → command line│     │ → TestNode[] │
    └──────┬───────┘     └──────────────┘
           │
    ┌──────▼───────┐
@@ -93,9 +95,7 @@ pnpm add @vscode-phpunit/phpunit
 ```typescript
 import {
   initTreeSitter,
-  ChainAstParser,
-  TreeSitterAstParser,
-  PhpParserAstParser,
+  createDefaultAstParser,
   PHPUnitXML,
   TestParser,
   TestIndex,
@@ -105,18 +105,14 @@ import { URI } from 'vscode-uri';
 // 1. Initialize tree-sitter WASM (once)
 await initTreeSitter();
 
-// 2. Load configuration
+// 2. Load configuration (a malformed file throws XmlParseError)
 const phpUnitXML = new PHPUnitXML();
 await phpUnitXML.loadFile('/path/to/phpunit.xml');
 
-// 3. Create parser with AST chain (tree-sitter → php-parser fallback)
-const astParser = new ChainAstParser([
-  new TreeSitterAstParser(),
-  new PhpParserAstParser(),
-]);
-const testParser = new TestParser(phpUnitXML, astParser);
+// 3. Create the parser (tree-sitter, falling back to php-parser)
+const testParser = new TestParser(phpUnitXML, createDefaultAstParser());
 
-// 4. Create collection (handles inheritance resolution internally)
+// 4. Create the index (handles inheritance resolution internally)
 const testIndex = new TestIndex(phpUnitXML, testParser);
 
 // 5. When a file changes:
@@ -129,6 +125,9 @@ testIndex.has(uri);        // check if file is tracked
 testIndex.find(uri);       // get the indexed file (testsuite, tests)
 testIndex.files();          // iterate all tracked files
 testIndex.clear();          // clear everything
+
+// Pest ->only(): the queued tests that will not run
+testIndex.notRunByOnly(queuedDefinitions);
 ```
 
 **Output structure:**
@@ -148,17 +147,18 @@ Build a command line from a `TestDefinition`, execute PHPUnit/Pest, and receive 
 ```typescript
 import {
   TestCommand,
-  FilterStrategyFactory,
+  RemotePathMapper,
   TestRunner,
   TestRunnerEvent,
   TeamcityEvent,
+  classifyFailure,
+  locateFailure,
 } from '@vscode-phpunit/phpunit';
 
-// 1. Build command
-const filter = FilterStrategyFactory.create(testDefinition);
-const command = new TestCommand(configuration, { cwd: projectRoot }, pathReplacer).withArguments(
-  filter.filter(),
-);
+// 1. Build one command per test (its filter, and its own clover file in coverage mode)
+const options = { cwd: projectRoot };
+const command = new TestCommand(configuration, options, new RemotePathMapper(options, {}));
+const [testCommand] = await command.forTests([testDefinition]);
 // → php vendor/bin/phpunit --filter="^ExampleTest::test_add" --teamcity --colors=never
 
 // 2. Create runner and listen to events
@@ -172,6 +172,8 @@ runner.on(TeamcityEvent.testFailed, (result) => {
   console.log('Failed:', result.name, result.message);
   // result.details — [{file, line}] stack trace
   // result.actual / result.expected — for comparison failures
+  classifyFailure(result); // 'error' | 'failure' | 'risky'
+  locateFailure(result);   // { location?: {file, line}, stackTrace: [{file, line}] }
 });
 runner.on(TeamcityEvent.testFinished, (result) => {
   console.log('Passed:', result.name, `${result.duration}ms`);
@@ -189,8 +191,9 @@ runner.on(TestRunnerEvent.close, (code) => {
 });
 
 // 3. Execute
-const process = runner.run(command);
+const process = runner.run(testCommand);
 await process.run();
+await process.readCoverage(); // FileCoverageData[] in coverage mode, with methods.declarations
 ```
 
 **Event flow:**

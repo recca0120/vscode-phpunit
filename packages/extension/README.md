@@ -17,13 +17,17 @@ Run [PHPUnit](https://phpunit.de/) and [Pest](https://pestphp.com/) tests direct
 3. Tests appear automatically in the Test Explorer sidebar — click to run
 
 > PHPUnit and Pest are auto-detected from `vendor/bin`. No configuration needed in most projects.
+>
+> Requires VS Code 1.93 or later.
 
 ## Features
 
 - **Test Explorer integration** — discover, run, and debug tests from the sidebar
 - **PHPUnit 7 – 12 & Pest 1 – 4** — broad version support
 - **Auto-detect binary** — reads `composer.json` to use `vendor/bin/pest` for Pest projects automatically
-- **Auto-reload** — reloads all tests when `phpunit.xml` or `composer.lock` changes
+- **Auto-reload** — reloads all tests when `phpunit.xml` (or the file given with `-c`), `composer.json` or `composer.lock` changes
+- **Inherited tests** — tests a class gets from abstract parents and traits are listed under it, and update when the parent or trait changes
+- **Unsaved edits** — tests typed into an open test file appear before you save it
 - **Colored output** — syntax-highlighted results with embedded PHP source snippets
 - **Clickable stack traces** — jump to file:line directly from error output
 - **Remote environments** — Docker, SSH, Laravel Sail, DDEV via custom commands
@@ -31,6 +35,12 @@ Run [PHPUnit](https://phpunit.de/) and [Pest](https://pestphp.com/) tests direct
 - **Parallel execution** — ParaTest support
 - **Xdebug debugging** — step-through debugging with one click
 - **Continuous runs** — auto-run tests on file changes
+- **Errors and failures** — an exception is reported as an error, a failed assertion as a failure
+- **Code coverage** — **Run with Coverage** shows line and method coverage (requires Xdebug)
+- **Outdated results** — changing a test file marks its last results as outdated
+- **Configuration errors** — a malformed `phpunit.xml` is reported with its file and line, and its tests are not listed until it is fixed
+- **Pest `->only()`** — the tests `->only()` keeps from running are shown as skipped
+- **Settings from the Test Explorer** — the gear of a run profile opens the extension's settings; in a multi-root workspace each folder shows a busy indicator while its tests reload
 
 ![Pest](https://raw.githubusercontent.com/recca0120/vscode-phpunit/main/packages/extension/img/pest.png)
 
@@ -86,7 +96,8 @@ Add to `.vscode/settings.json`. All settings use the `phpunit.*` prefix.
   // launch.json configuration name for debugging
   "phpunit.debuggerConfig": "",
 
-  // Xdebug port, 0 = random (default: 0)
+  // Xdebug port for debugging. 0 (default) uses the port of the debuggerConfig
+  // launch configuration, or a free port when no debuggerConfig is set
   "phpunit.xdebugPort": 0
 }
 ```
@@ -262,6 +273,8 @@ When using Docker from a WSL workspace, use the full WSL path as the local key:
 
 3. Click the **Debug Test** button in the Test Explorer.
 
+The port of that launch configuration (9003 above) is passed to Xdebug, unless `phpunit.xdebugPort` is set.
+
 **Using `xdebug.start_with_request=trigger` in Docker:**
 
 ```jsonc
@@ -276,6 +289,10 @@ When using Docker from a WSL workspace, use the full WSL path as the local key:
 - `phpunit.debuggerConfig` matches the **exact name** in `launch.json`
 - `pathMappings` in `launch.json` correctly maps container paths to local paths
 - The Xdebug port is not blocked by a firewall
+
+## Code Coverage
+
+Click **Run with Coverage** in the Test Explorer. The extension runs PHPUnit with Xdebug in coverage mode (`XDEBUG_MODE=coverage`, `--coverage-clover`), so Xdebug must be installed; which files are measured comes from `<source>` (PHPUnit 10+) or `<coverage>` (PHPUnit 9) in `phpunit.xml`. The Test Coverage view and the editor gutter show line coverage, and each method is listed with whether it ran.
 
 ## Commands
 
