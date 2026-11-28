@@ -17,13 +17,17 @@
 3. 測試會自動出現在 Test Explorer 側邊欄 — 點擊即可執行
 
 > PHPUnit 和 Pest 會從 `vendor/bin` 自動偵測，大多數專案不需要任何設定。
+>
+> 需要 VS Code 1.93 以上。
 
 ## 功能
 
 - **Test Explorer 整合** — 從側邊欄探索、執行和除錯測試
 - **PHPUnit 7 – 12 & Pest 1 – 4** — 廣泛的版本支援
 - **自動偵測執行檔** — 讀取 `composer.json`，Pest 專案自動使用 `vendor/bin/pest`
-- **自動重新載入** — `phpunit.xml` 或 `composer.lock` 變更時自動重新載入所有測試
+- **自動重新載入** — `phpunit.xml`（或 `-c` 指定的檔案）、`composer.json`、`composer.lock` 變更時自動重新載入所有測試
+- **繼承的測試** — 類別從 abstract 父類別與 trait 繼承的測試會列在它底下，父類別或 trait 變更時跟著更新
+- **未存檔的編輯** — 在開啟中的測試檔裡打的測試，存檔前就會出現
 - **彩色輸出** — 語法高亮的結果，內嵌 PHP 原始碼片段
 - **可點擊的堆疊追蹤** — 從錯誤輸出直接跳到對應的檔案和行號
 - **遠端環境** — 透過自訂命令支援 Docker、SSH、Laravel Sail、DDEV
@@ -31,6 +35,12 @@
 - **平行執行** — 支援 ParaTest
 - **Xdebug 除錯** — 一鍵啟動逐步除錯
 - **持續執行** — 檔案變更時自動執行測試
+- **錯誤與失敗** — 丟出例外顯示為錯誤（error），斷言失敗顯示為失敗（failure）
+- **程式碼覆蓋率** — **Run with Coverage** 顯示每一行與每個方法的覆蓋率（需要 Xdebug）
+- **結果過期** — 修改測試檔後，它上次的結果會標示為過期
+- **設定檔錯誤** — 格式錯誤的 `phpunit.xml` 會顯示檔案與行號，修正前不列出它的測試
+- **Pest `->only()`** — 因 `->only()` 而沒有執行的測試顯示為略過
+- **從 Test Explorer 開設定** — run profile 的齒輪會開啟本擴充套件的設定；多工作區時，每個資料夾重新載入測試期間會顯示忙碌狀態
 
 ![Pest](https://raw.githubusercontent.com/recca0120/vscode-phpunit/main/packages/extension/img/pest.png)
 
@@ -83,7 +93,8 @@
   // 除錯用的 launch.json 設定名稱
   "phpunit.debuggerConfig": "",
 
-  // Xdebug 連接埠，0 = 隨機（預設：0）
+  // 除錯用的 Xdebug 連接埠。0（預設）使用 debuggerConfig 那個 launch 設定的 port，
+  // 沒設 debuggerConfig 時使用一個空閒的 port
   "phpunit.xdebugPort": 0
 }
 ```
@@ -259,6 +270,8 @@ services:
 
 3. 在 Test Explorer 中點擊 **Debug Test** 按鈕。
 
+那個 launch 設定的 port（上例的 9003）會傳給 Xdebug，除非有設定 `phpunit.xdebugPort`。
+
 **在 Docker 中使用 `xdebug.start_with_request=trigger`：**
 
 ```jsonc
@@ -273,6 +286,10 @@ services:
 - `phpunit.debuggerConfig` 與 `launch.json` 中的**名稱完全一致**
 - `launch.json` 中的 `pathMappings` 正確對應容器路徑到本機路徑
 - Xdebug 連接埠未被防火牆阻擋
+
+## 程式碼覆蓋率
+
+在 Test Explorer 點擊 **Run with Coverage**。擴充套件會以 Xdebug 的 coverage 模式執行 PHPUnit（`XDEBUG_MODE=coverage`、`--coverage-clover`），所以需要安裝 Xdebug；要量測哪些檔案，取自 `phpunit.xml` 的 `<source>`（PHPUnit 10+）或 `<coverage>`（PHPUnit 9）。Test Coverage 檢視與編輯器邊欄會顯示每一行的覆蓋率，每個方法也會列出是否執行過。
 
 ## 命令
 

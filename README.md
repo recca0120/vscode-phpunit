@@ -15,7 +15,7 @@ Monorepo for the **PHPUnit & Pest Test Explorer** VS Code extension.
 
 ### packages/phpunit
 
-Core library that parses PHPUnit/Pest test files (via tree-sitter WASM), builds command lines, and processes test output. Published as `@vscode-phpunit/phpunit`.
+Core library that parses PHPUnit/Pest test files (via tree-sitter WASM, with php-parser as the fallback), builds command lines, and processes test output. It knows nothing about VS Code: the extension composes it into the Test Explorer. Published as `@vscode-phpunit/phpunit`.
 
 - **Build**: `tsup` outputs ESM/CJS to `dist/`, and copies `tree-sitter.wasm` / `tree-sitter-php.wasm` into `dist/`.
 - **Test**: Vitest
@@ -25,7 +25,7 @@ Core library that parses PHPUnit/Pest test files (via tree-sitter WASM), builds 
 VS Code extension that integrates with the native Test Explorer UI. Consumes `@vscode-phpunit/phpunit` as a dev dependency; esbuild bundles everything into a single `dist/extension.js`.
 
 - **Build**: `esbuild` bundles to `dist/extension.js`, and copies WASM files from `node_modules/@vscode/tree-sitter-wasm/wasm/` to `dist/`.
-- **Test**: Vitest (unit) + `@vscode/test-electron` (e2e)
+- **Test**: Vitest — unit tests, and acceptance tests that run real PHPUnit/Pest against a fake `vscode` (`src/acceptance`) — plus `@vscode/test-cli` e2e tests in real VS Code (`tests/`)
 - **Package**: `@vscode/vsce` produces `.vsix`
 
 ## Development

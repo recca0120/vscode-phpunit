@@ -6,14 +6,16 @@
 
 ## 功能
 
-- **測試解析** — 透過 tree-sitter（WASM）和 php-parser 靜態分析 PHPUnit/Pest 測試檔案
+- **測試解析** — 透過 tree-sitter（WASM）靜態分析 PHPUnit/Pest 測試檔案，php-parser 作為備援（`createDefaultAstParser`）
 - **Data Provider 解析** — 從 `#[DataProvider]`、`#[TestWith]`、`->with()` 等語法萃取 dataset 名稱（[詳情](docs/data-provider-guide.zh-TW.md)）；靜態分析無法解析的 dataset 會在執行時從 `testStarted` 事件動態補齊
-- **PHPUnit XML** — 解析 `phpunit.xml` / `phpunit.xml.dist` 的 testsuite、coverage 與設定
-- **指令建構** — 建構 PHPUnit/Pest 命令列，支援 filter encoding、Xdebug、路徑映射
-- **測試輸出解析** — 將 Teamcity 格式輸出解析為結構化測試結果
+- **PHPUnit XML** — 解析 `phpunit.xml` / `phpunit.xml.dist` 的 testsuite、coverage 與設定；格式錯誤時丟出帶行號的 `XmlParseError`
+- **要監看的設定檔** — `configurationFilesPattern(root)` 回傳 `phpunit.xml`（或 `-c` 指定的檔案）、`composer.json`、`composer.lock` 的基準目錄與 glob
+- **指令建構** — 建構 PHPUnit/Pest 命令列，支援 filter encoding、Xdebug、路徑映射；`forTests` 把一次執行拆成每個測試一個命令，coverage 模式下各有自己的 clover 檔
+- **測試輸出解析** — 將 Teamcity 格式輸出解析為結構化測試結果；`classifyFailure` 區分錯誤與失敗，`locateFailure` 找出失敗的那一行與其餘的堆疊
 - **格式化輸出** — 可設定的 Printer，提供格式字串 preset（`progress`、`collision`、`pretty`）與 ANSI 色彩支援
-- **測試集合** — 管理測試階層（suite / file / class / method / dataset）
-- **Coverage** — 解析 Clover XML 覆蓋率報告
+- **測試索引** — `TestIndex` 追蹤測試檔、類別繼承與 trait；`notRunByOnly` 回答 Pest 的 `->only()` 讓哪些測試不會執行
+- **測試階層** — `buildTestHierarchy` 把定義排成純資料的 `TestNode` 樹（testsuite / namespace / class / method / dataset）
+- **Coverage** — 解析 Clover XML 覆蓋率報告，包含每個方法的覆蓋率
 - **執行檔偵測** — 從 `composer.json` 自動偵測 `vendor/bin/phpunit` 或 `vendor/bin/pest`
 
 ## 安裝
@@ -61,8 +63,8 @@ pnpm add @vscode-phpunit/phpunit
           │                     │
    ┌──────▼───────┐     ┌──────▼───────┐
    │ TestCommand│     │ TestHierarchy│
-   │ + FilterStrat.│     │ Builder<T>   │
-   │ → 命令列      │     │ → UI 樹      │
+   │ .forTests()   │     │ build…()     │
+   │ → 命令列      │     │ → TestNode[] │
    └──────┬───────┘     └──────────────┘
           │
    ┌──────▼───────┐
@@ -92,9 +94,7 @@ pnpm add @vscode-phpunit/phpunit
 ```typescript
 import {
   initTreeSitter,
-  ChainAstParser,
-  TreeSitterAstParser,
-  PhpParserAstParser,
+  createDefaultAstParser,
   PHPUnitXML,
   TestParser,
   TestIndex,
@@ -104,18 +104,14 @@ import { URI } from 'vscode-uri';
 // 1. 初始化 tree-sitter WASM（只需一次）
 await initTreeSitter();
 
-// 2. 載入設定
+// 2. 載入設定（格式錯誤時丟出 XmlParseError）
 const phpUnitXML = new PHPUnitXML();
 await phpUnitXML.loadFile('/path/to/phpunit.xml');
 
-// 3. 建立解析器，使用 AST 鏈（tree-sitter → php-parser 備援）
-const astParser = new ChainAstParser([
-  new TreeSitterAstParser(),
-  new PhpParserAstParser(),
-]);
-const testParser = new TestParser(phpUnitXML, astParser);
+// 3. 建立解析器（tree-sitter，備援 php-parser）
+const testParser = new TestParser(phpUnitXML, createDefaultAstParser());
 
-// 4. 建立集合（內部處理繼承解析）
+// 4. 建立索引（內部處理繼承解析）
 const testIndex = new TestIndex(phpUnitXML, testParser);
 
 // 5. 檔案變更時：
@@ -128,6 +124,9 @@ testIndex.has(uri);        // 檢查檔案是否被追蹤
 testIndex.find(uri);       // 取得已索引的檔案（testsuite、tests）
 testIndex.files();          // 遍歷所有追蹤的檔案
 testIndex.clear();          // 清除全部
+
+// Pest ->only()：佇列裡不會執行的測試
+testIndex.notRunByOnly(queuedDefinitions);
 ```
 
 **輸出結構：**
@@ -147,17 +146,18 @@ TestDefinition[]
 ```typescript
 import {
   TestCommand,
-  FilterStrategyFactory,
+  RemotePathMapper,
   TestRunner,
   TestRunnerEvent,
   TeamcityEvent,
+  classifyFailure,
+  locateFailure,
 } from '@vscode-phpunit/phpunit';
 
-// 1. 建構命令
-const filter = FilterStrategyFactory.create(testDefinition);
-const command = new TestCommand(configuration, { cwd: projectRoot }, pathReplacer).withArguments(
-  filter.filter(),
-);
+// 1. 每個測試建構一個命令（它的 filter，coverage 模式下各自的 clover 檔）
+const options = { cwd: projectRoot };
+const command = new TestCommand(configuration, options, new RemotePathMapper(options, {}));
+const [testCommand] = await command.forTests([testDefinition]);
 // → php vendor/bin/phpunit --filter="^ExampleTest::test_add" --teamcity --colors=never
 
 // 2. 建立 runner 並監聽事件
@@ -171,6 +171,8 @@ runner.on(TeamcityEvent.testFailed, (result) => {
   console.log('失敗:', result.name, result.message);
   // result.details — [{file, line}] 堆疊追蹤
   // result.actual / result.expected — 比較失敗時
+  classifyFailure(result); // 'error' | 'failure' | 'risky'
+  locateFailure(result);   // { location?: {file, line}, stackTrace: [{file, line}] }
 });
 runner.on(TeamcityEvent.testFinished, (result) => {
   console.log('通過:', result.name, `${result.duration}ms`);
@@ -188,8 +190,9 @@ runner.on(TestRunnerEvent.close, (code) => {
 });
 
 // 3. 執行
-const process = runner.run(command);
+const process = runner.run(testCommand);
 await process.run();
+await process.readCoverage(); // coverage 模式下的 FileCoverageData[]，含 methods.declarations
 ```
 
 **事件流程：**
