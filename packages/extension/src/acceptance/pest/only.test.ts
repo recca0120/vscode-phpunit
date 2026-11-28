@@ -8,6 +8,8 @@ import { createExtensionContext } from '../../../fakes/extensionContext';
 import { openWorkspace } from '../../../fakes/openWorkspace';
 import { activateAndRun, stubs } from '../support';
 
+const COPY_PEST_TIMEOUT = 120_000;
+
 const idsOf = (report: TestRun['passed'] | TestRun['skipped']) =>
     vi
         .mocked(report)
@@ -33,11 +35,11 @@ describe.skipIf(stubs.pest.length === 0)('Pest ->only()', () => {
             ).fsPath;
             await cp(join(root, name, 'vendor'), join(tmp, 'vendor'), { recursive: true });
             await rm(join(tmp, 'vendor', 'pestphp', 'pest', '.temp', 'only.lock'), { force: true });
-        });
+        }, COPY_PEST_TIMEOUT);
 
         afterAll(async () => {
             await rm(tmp, { recursive: true, force: true });
-        });
+        }, COPY_PEST_TIMEOUT);
 
         beforeEach(async () => {
             await rm(join(tmp, 'tests'), { recursive: true, force: true });
