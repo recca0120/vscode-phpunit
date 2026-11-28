@@ -418,6 +418,79 @@ if (xdebugStub) {
     });
 }
 
+if (xdebugStub) {
+    const coverageSource = xdebugStub.startsWith('v9/')
+        ? '<coverage><include><directory suffix=".php">src</directory></include></coverage>'
+        : '<source><include><directory suffix=".php">src</directory></include></source>';
+    const root = watchingWorkspace('test-explorer', {
+        'a/phpunit.xml': testsuite('tests').replace(
+            '</phpunit>',
+            `    ${coverageSource}\n</phpunit>`,
+        ),
+        'a/src/Calculator.php': `<?php
+
+class Calculator
+{
+    public function add(int $a, int $b): int
+    {
+        return $a + $b;
+    }
+
+    public function subtract(int $a, int $b): int
+    {
+        return $a - $b;
+    }
+}
+`,
+        'a/tests/CalculatorTest.php': `<?php
+
+use PHPUnit\\Framework\\TestCase;
+
+require_once __DIR__ . '/../src/Calculator.php';
+
+class CalculatorTest extends TestCase
+{
+    public function test_adds(): void
+    {
+        $this->assertSame(3, (new Calculator())->add(1, 2));
+    }
+
+    public function test_fails(): void
+    {
+        $this->assertSame(3, (new Calculator())->add(1, 1));
+    }
+
+    public function test_errors(): void
+    {
+        throw new RuntimeException('boom');
+    }
+}
+`,
+        'b/phpunit.xml': testsuite('tests'),
+        'b/tests/BTest.php': testCase('BTest'),
+    });
+    writeFileSync(
+        join(root, 'test-explorer.code-workspace'),
+        JSON.stringify({
+            folders: [{ path: 'a' }, { path: 'b' }],
+            settings: {
+                'phpunit.php': xdebugPhp,
+                'phpunit.phpunit': join(fixturesPath, 'phpunit-stub', xdebugStub),
+            },
+        }),
+    );
+    configs.push({
+        label: 'test-explorer',
+        files: 'out/tests/suite-explorer/**/*.test.js',
+        mocha: { ...mochaOpts, timeout: 60_000 },
+        launchArgs: [
+            join(root, 'test-explorer.code-workspace'),
+            '--disable-extensions',
+            ...userDataDirArgs('test-explorer'),
+        ],
+    });
+}
+
 const issue381Root = join(fixturesPath, 'issue-381/php-project');
 const issue381Binary = 'vendor/bin/phpunit';
 try {

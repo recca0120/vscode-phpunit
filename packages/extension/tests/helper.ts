@@ -89,8 +89,13 @@ export interface RecordedTestRun {
     passed: number;
     passedIds: string[];
     failed: number;
+    failedIds: string[];
+    erroredIds: string[];
     skipped: number;
     ended: boolean;
+    request: vscode.TestRunRequest;
+    run: vscode.TestRun;
+    coverage: vscode.FileCoverage[];
 }
 
 export function recordTestRuns(ctrl: vscode.TestController) {
@@ -102,11 +107,16 @@ export function recordTestRuns(ctrl: vscode.TestController) {
             passed: 0,
             passedIds: [],
             failed: 0,
+            failedIds: [],
+            erroredIds: [],
             skipped: 0,
             ended: false,
+            request: args[0],
+            run,
+            coverage: [],
         };
         runs.push(recorded);
-        const { passed, failed, errored, skipped, end } = run;
+        const { passed, failed, errored, skipped, end, addCoverage } = run;
         run.passed = (...a) => {
             recorded.passed++;
             recorded.passedIds.push(a[0].id);
@@ -114,11 +124,17 @@ export function recordTestRuns(ctrl: vscode.TestController) {
         };
         run.failed = (...a) => {
             recorded.failed++;
+            recorded.failedIds.push(a[0].id);
             failed.apply(run, a);
         };
         run.errored = (...a) => {
             recorded.failed++;
+            recorded.erroredIds.push(a[0].id);
             errored.apply(run, a);
+        };
+        run.addCoverage = (fileCoverage) => {
+            recorded.coverage.push(fileCoverage);
+            addCoverage.apply(run, [fileCoverage]);
         };
         run.skipped = (...a) => {
             recorded.skipped++;
