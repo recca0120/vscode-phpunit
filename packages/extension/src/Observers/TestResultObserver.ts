@@ -1,5 +1,6 @@
 import {
     classifyFailure,
+    locateFailure,
     type TestDefinition,
     type TestFailed,
     type TestFinished,
@@ -94,33 +95,24 @@ export class TestResultObserver implements TestRunnerObserver {
                 ? TestMessage.diff(result.message, result.expected, result.actual)
                 : new TestMessage(result.message);
 
-        const details = result.details;
-        const resultFile = result.file;
-        if (details.length === 0 || !test.uri || !resultFile) {
+        const { location, stackTrace } = locateFailure(result);
+        if (!test.uri || (!location && stackTrace.length === 0)) {
             return message;
         }
 
-        const matchingDetail = details.find(({ file }) => file === resultFile);
-        const line = matchingDetail ? matchingDetail.line - 1 : (test.range?.start.line ?? 0);
-
+        const line = location ? location.line - 1 : (test.range?.start.line ?? 0);
         message.location = new Location(
-            matchingDetail ? Uri.file(matchingDetail.file) : test.uri,
+            location ? Uri.file(location.file) : test.uri,
             new Range(new Position(line, 0), new Position(line, 0)),
         );
-
-        message.stackTrace = details
-            .filter(
-                ({ file, line }) =>
-                    !matchingDetail || file !== matchingDetail.file || line !== matchingDetail.line,
-            )
-            .map(
-                ({ file, line }) =>
-                    new TestMessageStackFrame(
-                        `${file}:${line}`,
-                        URI.file(file),
-                        new Position(line - 1, 0),
-                    ),
-            );
+        message.stackTrace = stackTrace.map(
+            ({ file, line }) =>
+                new TestMessageStackFrame(
+                    `${file}:${line}`,
+                    URI.file(file),
+                    new Position(line - 1, 0),
+                ),
+        );
 
         return message;
     }
