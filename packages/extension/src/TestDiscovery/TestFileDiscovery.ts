@@ -1,9 +1,7 @@
-import { dirname, isAbsolute, join, relative } from 'node:path';
 import {
     ComposerAutoload,
     PHPUnitXML,
     type TestGlobPattern,
-    VAR_WORKSPACE_FOLDER,
     XmlParseError,
 } from '@vscode-phpunit/phpunit';
 import { inject, injectable } from 'inversify';
@@ -59,23 +57,11 @@ export class TestFileDiscovery {
     }
 
     getConfigFilePattern(): RelativePattern {
-        const configurationFile = this.configurationFileArgument();
-        if (!configurationFile) {
-            return new RelativePattern(
-                this.workspaceFolder,
-                '{phpunit.xml,phpunit.xml.dist,phpunit.dist.xml,composer.json,composer.lock}',
-            );
-        }
+        const { base, pattern } = this.configuration.configurationFilesPattern(
+            this.workspaceFolder.uri.fsPath,
+        );
 
-        const root = this.workspaceFolder.uri.fsPath;
-        const base = this.commonAncestor(root, dirname(configurationFile));
-        const files = [
-            configurationFile,
-            join(root, 'composer.json'),
-            join(root, 'composer.lock'),
-        ].map((file) => relative(base, file).replace(/\\/g, '/'));
-
-        return new RelativePattern(URI.file(base), `{${files.join(',')}}`);
+        return new RelativePattern(URI.file(base), pattern);
     }
 
     async reloadAll(): Promise<void> {
@@ -104,31 +90,6 @@ export class TestFileDiscovery {
         }
 
         await Promise.all([...newFiles].map((f) => this.testTree.add(URI.parse(f))));
-    }
-
-    private configurationFileArgument(): string | undefined {
-        const configArg = this.configuration
-            .arguments()
-            .find((p) => p.startsWith('--configuration='));
-        if (!configArg) {
-            return undefined;
-        }
-
-        const root = this.workspaceFolder.uri.fsPath;
-        const configurationFile = configArg
-            .replace('--configuration=', '')
-            .replace(VAR_WORKSPACE_FOLDER, root);
-
-        return isAbsolute(configurationFile) ? configurationFile : join(root, configurationFile);
-    }
-
-    private commonAncestor(root: string, directory: string): string {
-        let base = root;
-        while (relative(base, directory).startsWith('..') && dirname(base) !== base) {
-            base = dirname(base);
-        }
-
-        return base;
     }
 
     private isInWorkspaceFolder(uri: string): boolean {
