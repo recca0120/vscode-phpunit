@@ -89,11 +89,6 @@ export class TestHierarchyBuilder {
         );
         parentChildren.add(testItem);
         this.testData.set(testItem, definition);
-
-        if (!definition.children) {
-            return;
-        }
-
         testItem.children.replace(node.children.map((child) => this.createSubtree(child)));
     }
 
