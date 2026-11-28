@@ -1,12 +1,10 @@
 import {
     BinaryDetector,
-    ChainAstParser,
     ComposerAutoload,
+    createDefaultAstParser,
     PHPUnitXML,
-    PhpParserAstParser,
     TestIndex,
     TestParser,
-    TreeSitterAstParser,
 } from '@vscode-phpunit/phpunit';
 import { Container } from 'inversify';
 import {
@@ -84,11 +82,7 @@ function createChildContainer(parent: Container, workspaceFolder: WorkspaceFolde
         .bind(TestParser)
         .toDynamicValue((context) => {
             const phpUnitXML = context.get(PHPUnitXML);
-            const astParser = new ChainAstParser([
-                new TreeSitterAstParser(),
-                new PhpParserAstParser(),
-            ]);
-            return new TestParser(phpUnitXML, astParser, readEditorText);
+            return new TestParser(phpUnitXML, createDefaultAstParser(), readEditorText);
         })
         .inSingletonScope();
 
