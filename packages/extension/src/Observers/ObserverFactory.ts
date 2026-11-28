@@ -7,6 +7,7 @@ import {
     type PrinterFormat,
     resolveFormat,
     type TestDefinition,
+    TestIndex,
     type TestRunnerObserver,
 } from '@vscode-phpunit/phpunit';
 import { inject, injectable } from 'inversify';
@@ -28,6 +29,7 @@ export class ObserverFactory {
         @inject(TYPES.OutputChannel) private outputChannel: OutputChannel,
         @inject(Configuration) private configuration: IConfiguration,
         @inject(PHPUnitXML) private phpUnitXML: PHPUnitXML,
+        @inject(TestIndex) private testIndex: TestIndex,
     ) {}
 
     create(queue: Map<TestDefinition, TestItem>, testRun: TestRun): TestRunnerObserver[] {
@@ -41,7 +43,9 @@ export class ObserverFactory {
 
         return [
             new DatasetObserver(this.testTree, testItemById),
-            new TestResultObserver(queue, testRun, testItemById),
+            new TestResultObserver(queue, testRun, testItemById, (queued) =>
+                this.testIndex.notRunByOnly(queued),
+            ),
             new DebugOutputObserver(this.outputChannel, this.configuration, testItemById),
             new PrinterObserver(
                 new TestRunWriter(testRun, testItemById),

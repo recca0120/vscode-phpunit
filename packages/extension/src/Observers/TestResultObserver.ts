@@ -1,6 +1,7 @@
 import {
     classifyFailure,
     locateFailure,
+    notRunByOnly,
     type TestDefinition,
     type TestFailed,
     type TestFinished,
@@ -30,6 +31,8 @@ export class TestResultObserver implements TestRunnerObserver {
         private queue: Map<TestDefinition, TestItem>,
         private testRun: TestRun,
         private testItemById: Map<string, TestItem>,
+        private testsNotRunByOnly: (queued: TestDefinition[]) => TestDefinition[] = (queued) =>
+            notRunByOnly(queued),
     ) {}
 
     abort(): void {
@@ -42,7 +45,7 @@ export class TestResultObserver implements TestRunnerObserver {
     }
 
     done(): void {
-        this.skipPestTestsShadowedByOnly();
+        this.skipTestsNotRunByOnly();
         this.testRun.end();
     }
 
@@ -142,31 +145,17 @@ export class TestResultObserver implements TestRunnerObserver {
         return this.testItemById.get(result.id);
     }
 
-    private skipPestTestsShadowedByOnly(): void {
-        const filesWithOnly = new Set(
-            [...this.queue.keys()]
-                .filter((testDef) => testDef.annotations?.only && testDef.file)
-                .map((testDef) => testDef.file),
-        );
-        if (filesWithOnly.size === 0) {
-            return;
-        }
+    private skipTestsNotRunByOnly(): void {
+        const notRun = new Set(this.testsNotRunByOnly([...this.queue.keys()]));
 
         for (const [testDef, testItem] of this.queue) {
-            if (testDef.annotations?.only) {
-                continue;
-            }
-            if (!testDef.file || !filesWithOnly.has(testDef.file)) {
-                continue;
-            }
-            if (this.reportedIds.has(testItem.id)) {
+            if (!notRun.has(testDef) || this.reportedIds.has(testItem.id)) {
                 continue;
             }
 
             this.testRun.skipped(testItem);
             this.testRun.appendOutput(
-                'Skipped: another test in this file is marked with ->only(), ' +
-                    'so this test did not run.\r\n',
+                'Skipped: a test in this run is marked with ->only(), so this test did not run.\r\n',
                 undefined,
                 testItem,
             );
