@@ -79,11 +79,9 @@ function setupControllerHandlers(
 
                 await folderManager.reload();
 
-                const watchers = await Promise.all(
+                activeWatchers = await Promise.all(
                     folderManager.getAll().map((c) => c.get(TestFileWatcher).startWatching()),
                 );
-                activeWatchers = watchers;
-                context.subscriptions.push(...watchers);
             });
             return;
         }

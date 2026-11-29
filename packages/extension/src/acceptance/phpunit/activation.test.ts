@@ -69,5 +69,16 @@ describe.each(stubs.phpUnit)('PHPUnit $name ($phpUnitVersion)', ({ root, binary,
             }
             expect(context.subscriptions.push).toHaveBeenCalledTimes(5);
         });
+
+        it('adds no subscription however often the tests are reloaded', async () => {
+            const extension = await activateExtension(context);
+            const afterActivation = vi.mocked(context.subscriptions.push).mock.calls.length;
+
+            await extension.resolve();
+            await extension.resolve();
+            await extension.resolve();
+
+            expect(context.subscriptions.push).toHaveBeenCalledTimes(afterActivation);
+        });
     });
 });
