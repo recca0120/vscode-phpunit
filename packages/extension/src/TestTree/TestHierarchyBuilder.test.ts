@@ -75,6 +75,186 @@ describe('TestHierarchyBuilder', () => {
         ctrl = tests.createTestController('phpunit', 'PHPUnit');
     });
 
+    describe('test item fields', () => {
+        type Fields = {
+            label: string;
+            sortText: string | undefined;
+            canResolveChildren: boolean;
+            tags: string[];
+            children: Fields[];
+        };
+
+        const fieldsOf = (items: TestController['items']): Fields[] =>
+            [...items].map(([, item]) => ({
+                label: item.label,
+                sortText: item.sortText === item.id ? 'its id' : item.sortText,
+                canResolveChildren: item.canResolveChildren,
+                tags: (item.tags ?? []).map((tag) => tag.id),
+                children: fieldsOf(item.children),
+            }));
+
+        const groupTest = {
+            file: phpUnitProject('tests/GroupTest.php'),
+            code: `<?php
+namespace Tests;
+
+use PHPUnit\\Framework\\TestCase;
+
+/** @group slow */
+class GroupTest extends TestCase
+{
+    /** @group fast */
+    public function test_one() {
+        $this->assertTrue(true);
+    }
+
+    /** @dataProvider numbers */
+    public function test_two(int $number) {
+        $this->assertTrue(true);
+    }
+
+    public static function numbers(): array {
+        return ['one' => [1]];
+    }
+}`,
+        };
+
+        it('sorts classes and namespaces by id and methods and data sets by position, with groups passed down', () => {
+            givenTestFiles(
+                [{ testsuite: { name: 'default', path: 'tests' }, ...groupTest }],
+                phpUnitProject('phpunit.xml'),
+            );
+
+            expect(fieldsOf(ctrl.items)).toEqual([
+                {
+                    label: `${icon(TestType.namespace)} Tests`,
+                    sortText: 'its id',
+                    canResolveChildren: true,
+                    tags: [],
+                    children: [
+                        {
+                            label: `${icon(TestType.class)} GroupTest`,
+                            sortText: 'its id',
+                            canResolveChildren: true,
+                            tags: ['group:slow'],
+                            children: [
+                                {
+                                    label: `${icon(TestType.method)} test_one`,
+                                    sortText: '00000',
+                                    canResolveChildren: false,
+                                    tags: ['group:fast', 'group:slow'],
+                                    children: [],
+                                },
+                                {
+                                    label: '$(symbol-enum) test_two',
+                                    sortText: '00001',
+                                    canResolveChildren: false,
+                                    tags: ['group:slow'],
+                                    children: [
+                                        {
+                                            label: `${icon(TestType.dataset)} with data set "one"`,
+                                            sortText: '00000',
+                                            canResolveChildren: false,
+                                            tags: ['group:slow'],
+                                            children: [],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ]);
+        });
+
+        it('sorts a testsuite by its id when there are several', () => {
+            givenTestFiles(
+                [
+                    { testsuite: { name: 'Unit', path: 'tests' }, ...groupTest },
+                    {
+                        testsuite: { name: 'Feature', path: 'tests/Feature' },
+                        file: phpUnitProject('tests/Feature/OtherTest.php'),
+                        code: phpTestClass('namespace Tests\\Feature', 'OtherTest', ['test_other']),
+                    },
+                ],
+                phpUnitProject('phpunit.xml'),
+            );
+
+            expect(fieldsOf(ctrl.items).find((item) => item.label.endsWith(' Unit'))).toEqual(
+                expect.objectContaining({
+                    label: `${icon(TestType.testsuite)} Unit`,
+                    sortText: 'its id',
+                    canResolveChildren: true,
+                    tags: [],
+                }),
+            );
+        });
+
+        it('sorts tests outside a class after the items already there', () => {
+            const method = (name: string) => ({
+                type: TestType.method,
+                id: `tests/OrderTest.php::${name}`,
+                label: name,
+                methodName: name,
+                file: pestProject('tests/OrderTest.php'),
+            });
+            const builder = new TestHierarchyBuilder(ctrl);
+
+            builder.build([method('first')]);
+            builder.build([method('second')]);
+
+            expect(
+                fieldsOf(ctrl.items).map(({ label, sortText, canResolveChildren }) => ({
+                    label,
+                    sortText,
+                    canResolveChildren,
+                })),
+            ).toEqual([
+                {
+                    label: `${icon(TestType.method)} first`,
+                    sortText: '00000',
+                    canResolveChildren: false,
+                },
+                {
+                    label: `${icon(TestType.method)} second`,
+                    sortText: '00001',
+                    canResolveChildren: false,
+                },
+            ]);
+        });
+
+        it('tags a test with its own testsuite, which its children do not take over', () => {
+            new TestHierarchyBuilder(ctrl).build([
+                {
+                    type: TestType.class,
+                    id: 'Tests\\SuiteTest',
+                    label: 'SuiteTest',
+                    classFQN: 'Tests\\SuiteTest',
+                    file: phpUnitProject('tests/SuiteTest.php'),
+                    testsuite: 'Unit',
+                    children: [
+                        {
+                            type: TestType.method,
+                            id: 'Tests\\SuiteTest::test_suite',
+                            label: 'test_suite',
+                            classFQN: 'Tests\\SuiteTest',
+                            methodName: 'test_suite',
+                            file: phpUnitProject('tests/SuiteTest.php'),
+                        },
+                    ],
+                },
+            ]);
+
+            expect(fieldsOf(ctrl.items)).toEqual([
+                expect.objectContaining({
+                    label: `${icon(TestType.class)} SuiteTest`,
+                    tags: ['suite:Unit'],
+                    children: [expect.objectContaining({ tags: [] })],
+                }),
+            ]);
+        });
+    });
+
     describe('tree structure', () => {
         describe('single testsuite', () => {
             it('lists a class without a namespace at the root', () => {

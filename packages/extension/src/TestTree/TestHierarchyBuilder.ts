@@ -1,6 +1,5 @@
 import {
     buildTestHierarchy,
-    insertionSortText,
     type PHPUnitXML,
     type TestDefinition,
     type TestNode,
@@ -48,6 +47,16 @@ function resolveTodoDescription(
     return parts.join(', ') || undefined;
 }
 
+const insertionSortText = (index: number): string => String(index).padStart(5, '0');
+
+const tagsOf = (node: TestNode): TestTag[] => {
+    const suite = node.definition.testsuite;
+    return [
+        ...node.groups.map((group) => `group:${group}`),
+        ...(suite ? [`suite:${suite}`] : []),
+    ].map((tag) => new TestTag(tag));
+};
+
 const ANNOTATION_ICONS: Array<[keyof NonNullable<TestDefinition['annotations']>, string]> = [
     ['only', '$(target)'],
     ['skipped', '$(circle-slash)'],
@@ -85,11 +94,15 @@ export class TestHierarchyBuilder {
 
         const testItem = this.createTestItem(
             node,
-            node.sortText ?? insertionSortText(parentChildren.size),
+            definition.type === TestType.class
+                ? definition.id
+                : insertionSortText(parentChildren.size),
         );
         parentChildren.add(testItem);
         this.testData.set(testItem, definition);
-        testItem.children.replace(node.children.map((child) => this.createSubtree(child)));
+        testItem.children.replace(
+            node.children.map((child, index) => this.createSubtree(child, index)),
+        );
     }
 
     private addBranch(node: TestNode, parentChildren: TestItemCollection): TestItem {
@@ -97,8 +110,8 @@ export class TestHierarchyBuilder {
         let testItem = parentChildren.get(definition.id);
         if (!testItem) {
             testItem = this.ctrl.createTestItem(definition.id, this.formatLabel(definition));
-            testItem.canResolveChildren = node.canResolveChildren;
-            testItem.sortText = node.sortText;
+            testItem.canResolveChildren = true;
+            testItem.sortText = definition.id;
             parentChildren.add(testItem);
         }
         this.testData.set(testItem, definition);
@@ -106,12 +119,14 @@ export class TestHierarchyBuilder {
         return testItem;
     }
 
-    private createSubtree(node: TestNode): TestItem {
-        const testItem = this.createTestItem(node, node.sortText ?? insertionSortText(0));
+    private createSubtree(node: TestNode, index: number): TestItem {
+        const testItem = this.createTestItem(node, insertionSortText(index));
         this.testData.set(testItem, node.definition);
 
         if (node.children.length > 0) {
-            testItem.children.replace(node.children.map((child) => this.createSubtree(child)));
+            testItem.children.replace(
+                node.children.map((child, childIndex) => this.createSubtree(child, childIndex)),
+            );
         }
 
         return testItem;
@@ -124,12 +139,13 @@ export class TestHierarchyBuilder {
             this.formatLabel(definition),
             definition.file ? Uri.file(definition.file) : undefined,
         );
-        testItem.canResolveChildren = node.canResolveChildren;
+        testItem.canResolveChildren = definition.type === TestType.class;
         testItem.sortText = sortText;
         testItem.range = this.createRange(definition);
 
-        if (node.tags.length > 0) {
-            testItem.tags = node.tags.map((tag) => new TestTag(tag));
+        const tags = tagsOf(node);
+        if (tags.length > 0) {
+            testItem.tags = tags;
         }
 
         testItem.description = this.resolveDescription(definition);
