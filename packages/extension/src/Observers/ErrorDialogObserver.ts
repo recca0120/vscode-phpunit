@@ -1,4 +1,8 @@
-import type { IConfiguration, TestRunnerObserver } from '@vscode-phpunit/phpunit';
+import {
+    type IConfiguration,
+    requiredPestBinary,
+    type TestRunnerObserver,
+} from '@vscode-phpunit/phpunit';
 import stripAnsi from 'strip-ansi';
 import { window } from 'vscode';
 
@@ -7,11 +11,8 @@ export class ErrorDialogObserver implements TestRunnerObserver {
 
     async error(error: string) {
         error = stripAnsi(error);
-        if (
-            error.includes('Pest\\Exceptions\\InvalidPestCommand') ||
-            error.includes('Please run [./vendor/bin/pest] instead.')
-        ) {
-            const command = 'vendor/bin/pest';
+        const command = requiredPestBinary(error);
+        if (command) {
             const message = `Update "phpunit.phpunit" to ${command} ?`;
             const options = { modal: true, detail: error };
             const selection = await window.showWarningMessage(message, options, 'Yes');
