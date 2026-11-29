@@ -45,7 +45,7 @@ export class TestCommand {
             return commands;
         }
 
-        const coverageFiles = new CoverageFiles(this.getCwd());
+        const coverageFiles = new CoverageFiles(this.cwd());
         await coverageFiles.prepare();
 
         return commands.map((command, index) =>
@@ -59,10 +59,6 @@ export class TestCommand {
 
     coverage(): XdebugCoverage | undefined {
         return this.commandOptions.find((option) => option instanceof XdebugCoverage);
-    }
-
-    getCwd() {
-        return String(this.options.cwd ?? '.');
     }
 
     cloverFile() {
@@ -81,6 +77,10 @@ export class TestCommand {
         const { runtime, args } = this.build();
 
         return `${runtime} ${args.join(' ')}`;
+    }
+
+    private cwd() {
+        return String(this.options.cwd ?? '.');
     }
 
     private clone(): TestCommand {

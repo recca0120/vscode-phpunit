@@ -1,7 +1,6 @@
-import type { Position, Range } from '../../types';
+import type { Range } from '../../types';
 
 export type AstNodeLoc = Range;
-export type AstNodePosition = Position;
 export interface AstNodeComment {
     kind: string;
     value: string;
@@ -15,7 +14,7 @@ export interface AstNodeAttribute {
     args: AstNode[];
 }
 
-export interface ProgramNode {
+interface ProgramNode {
     kind: 'program';
     children: AstNode[];
     loc?: AstNodeLoc;
@@ -72,7 +71,7 @@ export interface TraitUseNode {
 
 export type TraitAdaptationNode = TraitPrecedenceNode | TraitAliasNode;
 
-export interface TraitPrecedenceNode {
+interface TraitPrecedenceNode {
     kind: 'use_instead_of_clause';
     trait?: string;
     method: string;
@@ -80,7 +79,7 @@ export interface TraitPrecedenceNode {
     loc?: AstNodeLoc;
 }
 
-export interface TraitAliasNode {
+interface TraitAliasNode {
     kind: 'use_as_clause';
     trait?: string;
     method: string;
@@ -122,20 +121,20 @@ export interface StringNode {
     loc?: AstNodeLoc;
 }
 
-export interface ArgumentNode {
+interface ArgumentNode {
     kind: 'argument';
     name: string;
     value: AstNode;
     loc?: AstNodeLoc;
 }
 
-export interface ClosureNode {
+interface ClosureNode {
     kind: 'anonymous_function';
     body: AstNode;
     loc?: AstNodeLoc;
 }
 
-export interface ArrowFuncNode {
+interface ArrowFuncNode {
     kind: 'arrow_function';
     body: AstNode;
     loc?: AstNodeLoc;
@@ -147,13 +146,13 @@ export interface BlockNode {
     loc?: AstNodeLoc;
 }
 
-export interface IncludeNode {
+interface IncludeNode {
     kind: 'include_expression';
     path: AstNode;
     loc?: AstNodeLoc;
 }
 
-export interface MagicConstantNode {
+interface MagicConstantNode {
     kind: 'magic_constant';
     name: string;
     loc?: AstNodeLoc;
@@ -192,12 +191,12 @@ export interface IfStatementNode {
     loc?: AstNodeLoc;
 }
 
-export interface BreakStatementNode {
+interface BreakStatementNode {
     kind: 'break_statement';
     loc?: AstNodeLoc;
 }
 
-export interface ContinueStatementNode {
+interface ContinueStatementNode {
     kind: 'continue_statement';
     loc?: AstNodeLoc;
 }
@@ -263,7 +262,7 @@ export interface BooleanNode {
     loc?: AstNodeLoc;
 }
 
-export interface NullNode {
+interface NullNode {
     kind: 'null';
     loc?: AstNodeLoc;
 }
@@ -275,7 +274,7 @@ export interface UnaryExpressionNode {
     loc?: AstNodeLoc;
 }
 
-export interface UnsupportedExpressionNode {
+interface UnsupportedExpressionNode {
     kind: 'unsupported_expression';
     loc?: AstNodeLoc;
 }
