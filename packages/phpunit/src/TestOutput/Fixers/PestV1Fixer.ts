@@ -30,8 +30,8 @@ function matchFlowIdCandidate(tr: TestResultExt, candidate: TestResult): boolean
         return candidate.event === TeamcityEvent.testStarted && r.name === tr.name;
     }
 
-    const matched = tr.id?.match(/\((?<id>.+)\)/);
-    return !!matched && r.id === `${fqnToPath(matched.groups?.id ?? '')}Test`;
+    const classFQN = tr.id?.match(/\((?<classFQN>.+)\)/)?.groups?.classFQN;
+    return !!classFQN && r.id === `${fqnToPath(classFQN)}Test`;
 }
 
 export const PestV1Fixer = {

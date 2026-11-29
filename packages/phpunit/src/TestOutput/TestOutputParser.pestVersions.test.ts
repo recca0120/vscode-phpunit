@@ -1,6 +1,7 @@
 import { beforeEach, describe, it } from 'vitest';
 import { pestProject } from '../../test-support/fixtures';
 import { expectParsedBy } from '../../test-support/outputParser';
+import { OutputLineParser } from './OutputLineParser';
 import { TestOutputParser } from './TestOutputParser';
 import { TeamcityEvent } from './types';
 
@@ -235,6 +236,22 @@ describe('TestOutputParser on Pest v1 and v2 output', () => {
                     id: 'Tests/Feature/ExampleTest',
                     name: 'Tests\\Feature\\ExampleTest',
                     flowId: 58024,
+                },
+            );
+        });
+
+        it('makes an absolute path relative to the project root when the tests are not in a tests directory', () => {
+            const root = pestProject('');
+            const expectParsedUnderRoot = expectParsedBy(
+                new TestOutputParser(new OutputLineParser(root)),
+            );
+
+            expectParsedUnderRoot(
+                `##teamcity[testSuiteStarted name='Spec\\Unit\\CollisionSpec' locationHint='pest_qn://${pestProject('spec/Unit/CollisionSpec.php')}' flowId='12667']`,
+                {
+                    event: TeamcityEvent.testSuiteStarted,
+                    id: 'spec/Unit/CollisionSpec.php',
+                    flowId: 12667,
                 },
             );
         });
