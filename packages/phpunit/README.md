@@ -11,7 +11,7 @@ Used by the [PHPUnit & Pest Test Explorer](https://marketplace.visualstudio.com/
 - **PHPUnit XML** — parse `phpunit.xml` / `phpunit.xml.dist` for testsuites, coverage, and configuration; a malformed file throws `XmlParseError` with its line
 - **Configuration files to watch** — `configurationFilesPattern(root)` gives the base directory and glob of `phpunit.xml` (or the file given with `-c`), `composer.json` and `composer.lock`
 - **Test command** — construct PHPUnit/Pest command lines with filter encoding, Xdebug support, and path mapping; `forTests` splits a run into one command per test, each with its own clover file in coverage mode
-- **Test output parsing** — parse Teamcity-formatted output into structured test results; `classifyFailure` tells an error from a failure, `locateFailure` finds the failing line and the rest of the stack
+- **Test output parsing** — parse Teamcity-formatted output into structured test results; `classifyFailure` tells an error from a failure, `locateFailure` finds the failing line and the rest of the stack, `requiredPestBinary` reads the binary Pest asks for when run with the PHPUnit one
 - **Formatted output** — configurable Printer with format-string presets (`progress`, `collision`, `pretty`) and ANSI color support
 - **Test index** — `TestIndex` tracks the test files, class inheritance and traits; `notRunByOnly` tells which tests Pest's `->only()` keeps from running
 - **Test hierarchy** — `buildTestHierarchy` arranges the definitions into plain `TestNode` trees (testsuite / namespace / class / method / dataset)
@@ -153,6 +153,7 @@ import {
   TeamcityEvent,
   classifyFailure,
   locateFailure,
+  requiredPestBinary,
 } from '@vscode-phpunit/phpunit';
 
 // 1. Build one command per test (its filter, and its own clover file in coverage mode)
@@ -185,6 +186,9 @@ runner.on(TeamcityEvent.testResultSummary, (result) => {
 // Runner lifecycle events
 runner.on(TestRunnerEvent.run, (command) => {
   console.log('Command:', command.toString());
+});
+runner.on(TestRunnerEvent.error, (error) => {
+  requiredPestBinary(error); // 'vendor/bin/pest' when Pest refuses the PHPUnit binary
 });
 runner.on(TestRunnerEvent.close, (code) => {
   console.log('Exit code:', code);
