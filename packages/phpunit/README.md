@@ -235,16 +235,14 @@ spawn process
 `buildTestHierarchy(tests, phpUnitXML?)` turns flat `TestDefinition[]` into a nested tree of plain `TestNode`s for display. It handles namespace splitting, dataset expansion, and multi-suite grouping — all editor-agnostic; turning the nodes into UI items is up to the caller.
 
 ```typescript
-import { buildTestHierarchy, insertionSortText, type TestNode } from '@vscode-phpunit/phpunit';
+import { buildTestHierarchy, type TestNode } from '@vscode-phpunit/phpunit';
 
 const nodes: TestNode[] = buildTestHierarchy(tests, phpUnitXML);
 
 // Map each node onto your UI framework's items
 const toItem = (node: TestNode) => {
   const item = createItem(node.definition.id, node.definition.label, node.definition.file);
-  item.sortText = node.sortText ?? insertionSortText(siblingCount);
-  item.canResolveChildren = node.canResolveChildren;
-  item.tags = node.tags; // 'group:<name>', 'suite:<name>'
+  item.groups = node.groups; // e.g. a filter per group
   item.children = node.children.map(toItem);
   return item;
 };
@@ -255,9 +253,6 @@ const toItem = (node: TestNode) => {
 | Field | Meaning |
 |---|---|
 | `definition` | the `TestDefinition`, including the testsuite and namespace definitions the hierarchy adds |
-| `sortText` | sort key; `undefined` means after the siblings already in place |
-| `canResolveChildren` | `true` for testsuites, namespaces and classes |
-| `tags` | `group:<name>` (passed down to children) and `suite:<name>` |
 | `groups` | the test's own groups followed by those of its parents |
 | `children` | child nodes, including the data sets of a dataset test |
 

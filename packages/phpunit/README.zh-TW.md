@@ -234,16 +234,14 @@ await process.readCoverage(); // coverage 模式下的 FileCoverageData[]，含 
 `buildTestHierarchy(tests, phpUnitXML?)` 將扁平的 `TestDefinition[]` 轉換為由純資料 `TestNode` 組成的巢狀樹以供顯示。處理 namespace 拆分、dataset 展開、多 suite 分組 — 全部與編輯器無關；把節點轉成 UI 項目由呼叫端負責。
 
 ```typescript
-import { buildTestHierarchy, insertionSortText, type TestNode } from '@vscode-phpunit/phpunit';
+import { buildTestHierarchy, type TestNode } from '@vscode-phpunit/phpunit';
 
 const nodes: TestNode[] = buildTestHierarchy(tests, phpUnitXML);
 
 // 把每個節點轉成你的 UI 框架的項目
 const toItem = (node: TestNode) => {
   const item = createItem(node.definition.id, node.definition.label, node.definition.file);
-  item.sortText = node.sortText ?? insertionSortText(siblingCount);
-  item.canResolveChildren = node.canResolveChildren;
-  item.tags = node.tags; // 'group:<name>', 'suite:<name>'
+  item.groups = node.groups; // 例如依 group 篩選
   item.children = node.children.map(toItem);
   return item;
 };
@@ -254,9 +252,6 @@ const toItem = (node: TestNode) => {
 | 欄位 | 意義 |
 |---|---|
 | `definition` | 該節點的 `TestDefinition`，包含階層補上的 testsuite 與 namespace 定義 |
-| `sortText` | 排序鍵；`undefined` 表示排在已存在的同層項目之後 |
-| `canResolveChildren` | testsuite、namespace、class 為 `true` |
-| `tags` | `group:<name>`（會傳給子節點）與 `suite:<name>` |
 | `groups` | 測試自己的 group，接著是父節點的 group |
 | `children` | 子節點，包含 dataset 測試的各個 data set |
 

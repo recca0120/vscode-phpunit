@@ -5,16 +5,9 @@ import { type TestDefinition, TestType } from '../types';
 
 export type TestNode = {
     definition: TestDefinition;
-    sortText?: string;
-    canResolveChildren: boolean;
-    tags: string[];
     groups: string[];
     children: TestNode[];
 };
-
-const GROUP_TAG_PREFIX = 'group:';
-
-export const insertionSortText = (index: number): string => String(index).padStart(5, '0');
 
 export const buildTestHierarchy = (
     tests: TestDefinition[],
@@ -36,12 +29,10 @@ export const buildTestHierarchy = (
             return;
         }
 
-        const node = testNode(test, test.type === TestType.class ? test.id : undefined, []);
+        const node = testNode(test, []);
         siblings.push({
             ...node,
-            children: (test.children ?? []).map((child, index) =>
-                childNode(child, index, node.groups),
-            ),
+            children: (test.children ?? []).map((child) => childNode(child, node.groups)),
         });
     };
 
@@ -62,42 +53,28 @@ export const buildTestHierarchy = (
     return roots;
 };
 
-const testNode = (
-    test: TestDefinition,
-    sortText: string | undefined,
-    inheritedGroups: string[],
-): TestNode => {
+const testNode = (test: TestDefinition, inheritedGroups: string[]): TestNode => {
     if (!test.file) {
         throw new Error(`Test definition ${test.id} has no file`);
     }
 
     const ownGroups = (test.annotations?.group as string[]) ?? [];
-    const groups = [...ownGroups, ...inheritedGroups.filter((group) => !ownGroups.includes(group))];
-    const suiteTags = test.testsuite ? [`suite:${test.testsuite}`] : [];
-    const groupTags = groups.map((group) => `${GROUP_TAG_PREFIX}${group}`);
 
     return {
         definition: test,
-        sortText,
-        canResolveChildren: test.type === TestType.class,
-        tags: [
-            ...groupTags.slice(0, ownGroups.length),
-            ...suiteTags,
-            ...groupTags.slice(ownGroups.length),
-        ],
-        groups,
+        groups: [...ownGroups, ...inheritedGroups.filter((group) => !ownGroups.includes(group))],
         children: [],
     };
 };
 
-const childNode = (test: TestDefinition, index: number, parentGroups: string[]): TestNode => {
-    const node = testNode(test, insertionSortText(index), parentGroups);
+const childNode = (test: TestDefinition, parentGroups: string[]): TestNode => {
+    const node = testNode(test, parentGroups);
     const dataset = (test.annotations?.dataset as string[] | undefined) ?? [];
     const children = [...(test.children ?? []), ...datasetNaming.fromAnnotations(test, dataset)];
 
     return {
         ...node,
-        children: children.map((child, childIndex) => childNode(child, childIndex, node.groups)),
+        children: children.map((child) => childNode(child, node.groups)),
     };
 };
 
@@ -109,9 +86,6 @@ const branchNode = (definition: TestDefinition, siblings: TestNode[]): TestNode 
 
     const node: TestNode = {
         definition,
-        sortText: definition.id,
-        canResolveChildren: true,
-        tags: [],
         groups: [],
         children: [],
     };

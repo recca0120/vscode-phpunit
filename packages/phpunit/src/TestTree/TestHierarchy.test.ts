@@ -6,9 +6,7 @@ import { buildTestHierarchy, type TestNode } from './TestHierarchy';
 type Shape = {
     id: string;
     label: string;
-    sortText?: string;
-    canResolveChildren: boolean;
-    tags: string[];
+    groups: string[];
     children: Shape[];
 };
 
@@ -16,18 +14,14 @@ const shapeOf = (nodes: TestNode[]): Shape[] =>
     nodes.map((node) => ({
         id: node.definition.id,
         label: node.definition.label,
-        sortText: node.sortText,
-        canResolveChildren: node.canResolveChildren,
-        tags: node.tags,
+        groups: node.groups,
         children: shapeOf(node.children),
     }));
 
 const namespaceNode = (id: string, label: string, children: Shape[]): Shape => ({
     id,
     label,
-    sortText: id,
-    canResolveChildren: true,
-    tags: [],
+    groups: [],
     children,
 });
 
@@ -66,9 +60,7 @@ describe('buildTestHierarchy', () => {
                         {
                             id: 'App\\Tests\\Unit\\ExampleTest',
                             label: 'ExampleTest',
-                            sortText: 'App\\Tests\\Unit\\ExampleTest',
-                            canResolveChildren: true,
-                            tags: [],
+                            groups: [],
                             children: [],
                         },
                     ]),
@@ -97,7 +89,7 @@ describe('buildTestHierarchy', () => {
         ]);
     });
 
-    it('expands datasets into children that take over the group tags of their parents', () => {
+    it('expands datasets into children that take over the groups of their parents', () => {
         const tests: TestDefinition[] = [
             {
                 type: TestType.namespace,
@@ -132,26 +124,20 @@ describe('buildTestHierarchy', () => {
             {
                 id: 'App\\DataTest',
                 label: 'DataTest',
-                sortText: 'App\\DataTest',
-                canResolveChildren: true,
-                tags: ['group:slow'],
+                groups: ['slow'],
                 children: [
                     {
                         id: 'App\\DataTest::test_add',
                         label: 'test_add',
-                        sortText: '00000',
-                        canResolveChildren: false,
-                        tags: ['group:slow'],
+                        groups: ['slow'],
                         children: [
                             expect.objectContaining({
                                 id: 'App\\DataTest::test_add with data set "one"',
-                                sortText: '00000',
-                                tags: ['group:slow'],
+                                groups: ['slow'],
                             }),
                             expect.objectContaining({
                                 id: 'App\\DataTest::test_add with data set "two"',
-                                sortText: '00001',
-                                tags: ['group:slow'],
+                                groups: ['slow'],
                             }),
                         ],
                     },
@@ -188,16 +174,12 @@ ${suites.map((name) => `        <testsuite name="${name}"><directory>tests/${nam
                 {
                     id: 'testsuite:Unit',
                     label: 'Unit',
-                    sortText: 'testsuite:Unit',
-                    canResolveChildren: true,
-                    tags: [],
+                    groups: [],
                     children: [
                         {
                             id: 'Tests\\Unit\\ExampleTest',
                             label: 'ExampleTest',
-                            sortText: 'Tests\\Unit\\ExampleTest',
-                            canResolveChildren: true,
-                            tags: ['suite:Unit'],
+                            groups: [],
                             children: [],
                         },
                     ],
