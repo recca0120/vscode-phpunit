@@ -220,6 +220,70 @@ ${suites.map((name) => `        <testsuite name="${name}"><directory>tests/${nam
         });
     });
 
+    it('gives each test its own groups followed by the groups of its parents', () => {
+        const tests: TestDefinition[] = [
+            {
+                type: TestType.namespace,
+                id: 'namespace:App',
+                label: 'App',
+                classFQN: 'App\\GroupTest',
+                children: [
+                    exampleClass('App', 'GroupTest', {
+                        annotations: { group: ['slow'] },
+                        testsuite: 'Unit',
+                        children: [
+                            {
+                                type: TestType.method,
+                                id: 'App\\GroupTest::test_add',
+                                label: 'test_add',
+                                className: 'GroupTest',
+                                classFQN: 'App\\GroupTest',
+                                methodName: 'test_add',
+                                file: '/tmp/GroupTest.php',
+                                testsuite: 'Unit',
+                                start: { line: 10, character: 0 },
+                                end: { line: 20, character: 0 },
+                                annotations: {
+                                    group: ['fast', 'slow'],
+                                    dataset: ['data set "one"'],
+                                },
+                            },
+                        ],
+                    }),
+                ],
+            },
+        ];
+
+        const groupsOf = (nodes: TestNode[]): unknown[] =>
+            nodes.map((node) => [node.definition.id, node.groups, groupsOf(node.children)]);
+
+        expect(groupsOf(buildTestHierarchy(tests))).toEqual([
+            [
+                'namespace:App',
+                [],
+                [
+                    [
+                        'App\\GroupTest',
+                        ['slow'],
+                        [
+                            [
+                                'App\\GroupTest::test_add',
+                                ['fast', 'slow'],
+                                [
+                                    [
+                                        'App\\GroupTest::test_add with data set "one"',
+                                        ['fast', 'slow'],
+                                        [],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+    });
+
     it('leaves out a definition that is no namespace, class, describe or method', () => {
         const dataset: TestDefinition = {
             type: TestType.dataset,

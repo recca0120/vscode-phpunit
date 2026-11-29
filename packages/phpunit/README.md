@@ -258,6 +258,7 @@ const toItem = (node: TestNode) => {
 | `sortText` | sort key; `undefined` means after the siblings already in place |
 | `canResolveChildren` | `true` for testsuites, namespaces and classes |
 | `tags` | `group:<name>` (passed down to children) and `suite:<name>` |
+| `groups` | the test's own groups followed by those of its parents |
 | `children` | child nodes, including the data sets of a dataset test |
 
 **Tree transformation:**
