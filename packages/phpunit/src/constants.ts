@@ -14,13 +14,13 @@ export const VAR_PATH_SEPARATOR = '${pathSeparator}';
 
 export const VAR_PATH_SEPARATOR_SHORT = '${/}';
 
-export const VAR_PHP = '${php}';
+const VAR_PHP = '${php}';
 
-export const VAR_PHPARGS = '${phpargs}';
+const VAR_PHPARGS = '${phpargs}';
 
-export const VAR_PHPUNIT = '${phpunit}';
+const VAR_PHPUNIT = '${phpunit}';
 
-export const VAR_PHPUNITARGS = '${phpunitargs}';
+const VAR_PHPUNITARGS = '${phpunitargs}';
 
 export const CMD_TEMPLATE = `${VAR_PHP} ${VAR_PHPARGS} ${VAR_PHPUNIT} ${VAR_PHPUNITARGS}`;
 

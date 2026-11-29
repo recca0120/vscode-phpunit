@@ -93,10 +93,6 @@ export class AnsiStyle {
         return this.apply('bgRed.white.bold', ` ${text} `);
     }
 
-    warnBadge(text: string): string {
-        return this.apply('bgYellow.bold', ` ${text} `);
-    }
-
     keyword(text: string): string {
         return this.apply('magenta.bold', text);
     }
