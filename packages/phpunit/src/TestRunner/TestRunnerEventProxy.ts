@@ -1,52 +1,43 @@
-import type { EventResultMap } from './TestRunnerEvent';
+import { TeamcityEvent } from '../TestOutput';
+import { type EventResultMap, TestRunnerEvent } from './TestRunnerEvent';
 import type { TestRunnerObserver } from './TestRunnerObserver';
 
-type EventListeners = {
-    [K in keyof EventResultMap]?: Array<(result: EventResultMap[K]) => void>;
-};
+type EventName = keyof EventResultMap;
+type Listener<K extends EventName> = (result: EventResultMap[K]) => void;
 
 export interface TestRunnerEventProxy extends Required<TestRunnerObserver> {
-    on<K extends keyof EventResultMap>(
-        eventName: K,
-        fn: (result: EventResultMap[K]) => void,
-    ): TestRunnerEventProxy;
+    on<K extends EventName>(eventName: K, fn: Listener<K>): TestRunnerEventProxy;
 }
 
+const EVENT_NAMES: EventName[] = [
+    ...Object.values(TestRunnerEvent),
+    ...Object.values(TeamcityEvent),
+];
+
 export function createTestRunnerEventProxy(): TestRunnerEventProxy {
-    const listeners: EventListeners = {};
+    const listeners = new Map<EventName, Listener<EventName>[]>();
 
-    const on = <K extends keyof EventResultMap>(
-        eventName: K,
-        fn: (result: EventResultMap[K]) => void,
-    ): TestRunnerEventProxy => {
-        if (!listeners[eventName]) {
-            listeners[eventName] = [];
-        }
-        listeners[eventName]?.push(fn);
-        return proxy;
-    };
+    const notifiers = Object.fromEntries(
+        EVENT_NAMES.map((eventName) => [
+            eventName,
+            (result: EventResultMap[EventName]) => {
+                for (const listener of listeners.get(eventName) ?? []) {
+                    listener(result);
+                }
+            },
+        ]),
+    ) as Required<TestRunnerObserver>;
 
-    const notify = <K extends keyof EventResultMap>(
-        eventName: K,
-        result: EventResultMap[K],
-    ): void => {
-        const callbacks = listeners[eventName];
-        if (!callbacks) {
-            return;
-        }
-        for (const callback of callbacks) {
-            callback(result);
-        }
-    };
-
-    const proxy = new Proxy({} as TestRunnerEventProxy, {
-        get(_target, prop: string) {
-            if (prop === 'on') {
-                return on;
-            }
-            return (result: unknown) => notify(prop as keyof EventResultMap, result as never);
+    const proxy: TestRunnerEventProxy = {
+        ...notifiers,
+        on(eventName, fn) {
+            listeners.set(eventName, [
+                ...(listeners.get(eventName) ?? []),
+                fn as Listener<EventName>,
+            ]);
+            return proxy;
         },
-    });
+    };
 
     return proxy;
 }

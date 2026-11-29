@@ -67,4 +67,15 @@ describe('TestRunnerEventProxy notifies a listener of every event', () => {
             expect(listener).toHaveBeenCalledWith('payload');
         }
     });
+
+    it('answers only to the names of events and on', async () => {
+        const proxy = createTestRunnerEventProxy() as unknown as Record<string, unknown>;
+
+        expect(proxy.then).toBeUndefined();
+        expect(proxy.toJSON).toBeUndefined();
+        expect(Object.keys(proxy).sort()).toEqual(
+            ['on', ...Object.values(TestRunnerEvent), ...Object.values(TeamcityEvent)].sort(),
+        );
+        await expect(Promise.resolve(proxy)).resolves.toBe(proxy);
+    });
 });
