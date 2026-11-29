@@ -1,6 +1,7 @@
 import { datasetNaming } from '../Dataset/DatasetNaming';
 import type { TestResultIdentify } from '../TestOutput';
 import { type TestDefinition, TestType } from '../types';
+import { stripPestPrefix } from '../utils';
 
 function lastTestdox(annotations?: Record<string, unknown>): string | undefined {
     const testdox = annotations?.testdox as string[] | undefined;
@@ -32,11 +33,11 @@ export abstract class TestIdentifier {
         }
 
         if (type === TestType.namespace) {
-            return classFQN?.replace(/^P\\/g, '') ?? '';
+            return stripPestPrefix(classFQN ?? '');
         }
 
         if (type === TestType.class) {
-            return className ?? classFQN?.replace(/^P\\/g, '') ?? '';
+            return className ?? stripPestPrefix(classFQN ?? '');
         }
 
         return methodName?.replace(/`/g, '') ?? '';

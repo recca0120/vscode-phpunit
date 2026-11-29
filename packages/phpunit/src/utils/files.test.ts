@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkFileExists, findAsyncSequential } from './files';
+import { checkFileExists, findAsyncSequential, toPosixPath } from './files';
 
 describe('files', () => {
     describe('checkFileExists', () => {
@@ -21,6 +21,18 @@ describe('files', () => {
         it('should return undefined when no match', async () => {
             const result = await findAsyncSequential([1, 2, 3], async (n) => n === 5);
             expect(result).toBeUndefined();
+        });
+    });
+
+    describe('toPosixPath', () => {
+        it('turns backslashes into slashes', () => {
+            expect(toPosixPath('tests\\Unit\\ExampleTest.php')).toBe('tests/Unit/ExampleTest.php');
+        });
+
+        it('keeps a path that has no backslash', () => {
+            expect(toPosixPath('/var/www/tests/ExampleTest.php')).toBe(
+                '/var/www/tests/ExampleTest.php',
+            );
         });
     });
 });

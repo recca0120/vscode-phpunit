@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { splitFQN } from './fqn';
+import { fqnToPath, splitFQN, stripPestPrefix } from './fqn';
 
 describe('fqn', () => {
     describe('splitFQN', () => {
@@ -12,6 +12,23 @@ describe('fqn', () => {
 
         it('should handle no namespace', () => {
             expect(splitFQN('MyTest')).toEqual({ namespace: '', className: 'MyTest' });
+        });
+    });
+
+    describe('fqnToPath', () => {
+        it('turns the namespace separators into path separators', () => {
+            expect(fqnToPath('Tests\\Unit\\ExampleTest')).toBe('Tests/Unit/ExampleTest');
+        });
+    });
+
+    describe('stripPestPrefix', () => {
+        it('drops the P namespace Pest puts before the classes it generates', () => {
+            expect(stripPestPrefix('P\\Tests\\Unit\\ExampleTest')).toBe('Tests\\Unit\\ExampleTest');
+        });
+
+        it('keeps a class name that only starts with P', () => {
+            expect(stripPestPrefix('PaymentTest')).toBe('PaymentTest');
+            expect(stripPestPrefix('Tests\\P\\ExampleTest')).toBe('Tests\\P\\ExampleTest');
         });
     });
 });

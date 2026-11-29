@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { fqnToPath } from '../utils';
 
 type Psr4 = Record<string, string | string[]>;
 type Composer = {
@@ -20,7 +21,7 @@ export class ComposerAutoload {
             .sort(([a], [b]) => b.length - a.length)
             .filter(([prefix]) => fqn.startsWith(prefix))
             .flatMap(([prefix, dirs]) => {
-                const relative = `${fqn.slice(prefix.length).replace(/\\/g, '/')}.php`;
+                const relative = `${fqnToPath(fqn.slice(prefix.length))}.php`;
                 return [dirs].flat().map((dir) => join(this.root(), dir, relative));
             });
     }
