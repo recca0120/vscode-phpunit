@@ -9,14 +9,14 @@ export class TreeSitterAstParser implements AstParser {
             return undefined;
         }
 
+        let tree: ReturnType<typeof parsePhp> | undefined;
         try {
-            const tree = parsePhp(code);
-            const ast = adapt(tree.rootNode);
-            tree.delete();
-
-            return ast as AstNode;
+            tree = parsePhp(code);
+            return adapt(tree.rootNode) as AstNode;
         } catch {
             return undefined;
+        } finally {
+            tree?.delete();
         }
     }
 }
