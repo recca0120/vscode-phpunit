@@ -24,7 +24,7 @@
 
 - **Test Explorer 整合** — 從側邊欄探索、執行和除錯測試
 - **PHPUnit 7 – 12 & Pest 1 – 4** — 廣泛的版本支援
-- **自動偵測執行檔** — 讀取 `composer.json`，Pest 專案自動使用 `vendor/bin/pest`
+- **自動偵測執行檔** — 讀取 `composer.json`，Pest 專案自動使用 `vendor/bin/pest`；Pest 拒絕 PHPUnit 執行檔時，會詢問是否把 `phpunit.phpunit` 改成它
 - **自動重新載入** — `phpunit.xml`（或 `-c` 指定的檔案）、`composer.json`、`composer.lock` 變更時自動重新載入所有測試
 - **繼承的測試** — 類別從 abstract 父類別與 trait 繼承的測試會列在它底下，父類別或 trait 變更時跟著更新
 - **未存檔的編輯** — 在開啟中的測試檔裡打的測試，存檔前就會出現
