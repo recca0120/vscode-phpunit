@@ -257,6 +257,7 @@ const toItem = (node: TestNode) => {
 | `sortText` | 排序鍵；`undefined` 表示排在已存在的同層項目之後 |
 | `canResolveChildren` | testsuite、namespace、class 為 `true` |
 | `tags` | `group:<name>`（會傳給子節點）與 `suite:<name>` |
+| `groups` | 測試自己的 group，接著是父節點的 group |
 | `children` | 子節點，包含 dataset 測試的各個 data set |
 
 **樹轉換：**
