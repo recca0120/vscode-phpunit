@@ -63,10 +63,12 @@ export async function initTreeSitter(): Promise<void> {
 export function parsePhp(code: string): any {
     const TreeSitter = getTreeSitter();
     const parser = new TreeSitter.Parser();
-    parser.setLanguage(phpLanguage);
-    const tree = parser.parse(code);
-    parser.delete();
-    return tree;
+    try {
+        parser.setLanguage(phpLanguage);
+        return parser.parse(code);
+    } finally {
+        parser.delete();
+    }
 }
 
 export function isTreeSitterReady(): boolean {
