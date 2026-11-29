@@ -1,7 +1,7 @@
 import { PestV1Fixer } from '../TestOutput/Fixers/PestV1Fixer';
 import { PestV2Fixer } from '../TestOutput/Fixers/PestV2Fixer';
 import { type TestDefinition, TestType } from '../types';
-import { uncapitalize } from '../utils';
+import { fqnToPath, stripPestPrefix, toPosixPath, uncapitalize } from '../utils';
 import { isPest } from './isPest';
 import { PHPUnitTestIdentifier } from './PHPUnitTestIdentifier';
 
@@ -17,7 +17,7 @@ export class PestTestIdentifier extends PHPUnitTestIdentifier {
         }
 
         const { type } = testDefinition;
-        const classFQN = testDefinition.classFQN?.replace(/^P\\/, '') ?? '';
+        const classFQN = stripPestPrefix(testDefinition.classFQN ?? '');
 
         if (type === TestType.namespace) {
             return `namespace:${classFQN}`;
@@ -28,7 +28,7 @@ export class PestTestIdentifier extends PHPUnitTestIdentifier {
         }
 
         return [
-            `${uncapitalize(classFQN).replace(/\\/g, '/')}.php`,
+            `${fqnToPath(uncapitalize(classFQN))}.php`,
             this.getMethodName(testDefinition),
         ].join('::');
     }
@@ -42,8 +42,8 @@ export class PestTestIdentifier extends PHPUnitTestIdentifier {
             const sepIdx = raw.indexOf('::');
             const normalized =
                 sepIdx === -1
-                    ? raw.replace(/\\/g, '/')
-                    : raw.slice(0, sepIdx).replace(/\\/g, '/') + raw.slice(sepIdx);
+                    ? toPosixPath(raw)
+                    : toPosixPath(raw.slice(0, sepIdx)) + raw.slice(sepIdx);
             const location = PestV1Fixer.normalizeLocationHint(normalized, root);
             const id = this.normalizeMethodName(PestV2Fixer.decodeEvaluableId(location, name));
             const file = location.split('::')[0];

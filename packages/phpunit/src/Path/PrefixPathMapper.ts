@@ -1,3 +1,4 @@
+import { toPosixPath } from '../utils/files';
 import type { PathMapper } from './PathMapper';
 
 function escapeRegExp(str: string) {
@@ -74,9 +75,7 @@ export class PrefixPathMapper implements PathMapper {
     }
 
     private normalizeToPosix(path: string) {
-        return !/^[a-zA-Z]:/.test(path) && path.indexOf('\\') !== -1
-            ? path.replace(/\\/g, '/')
-            : path;
+        return !/^[a-zA-Z]:/.test(path) && path.indexOf('\\') !== -1 ? toPosixPath(path) : path;
     }
 
     private normalizeToWindows(path: string) {

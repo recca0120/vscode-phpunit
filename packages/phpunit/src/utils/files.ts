@@ -26,3 +26,5 @@ export const isInsideDirectory = (directory: string, path: string) => {
     const fromDirectory = relative(directory, path);
     return !fromDirectory.startsWith('..') && !isAbsolute(fromDirectory);
 };
+
+export const toPosixPath = (path: string): string => path.replace(/\\/g, '/');

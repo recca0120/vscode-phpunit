@@ -1,6 +1,6 @@
 import { dirname, isAbsolute, join, normalize, relative } from 'node:path';
 import { VAR_WORKSPACE_FOLDER } from '../constants';
-import { checkFileExists, findAsyncSequential, isInsideDirectory } from '../utils';
+import { checkFileExists, findAsyncSequential, isInsideDirectory, toPosixPath } from '../utils';
 import { parseArgumentGroups, quoteInlineOptionValue } from './arguments';
 import { BinaryDetector } from './BinaryDetector';
 
@@ -73,7 +73,7 @@ export abstract class BaseConfiguration implements IConfiguration {
             : join(root, configurationFile);
         const base = commonAncestor(root, dirname(file));
         const files = [file, ...COMPOSER_FILES.map((composerFile) => join(root, composerFile))].map(
-            (watched) => relative(base, watched).replace(/\\/g, '/'),
+            (watched) => toPosixPath(relative(base, watched)),
         );
 
         return { base, pattern: toPattern(files) };
