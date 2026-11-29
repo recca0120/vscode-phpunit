@@ -103,11 +103,9 @@ export class TestRunHandler {
     }
 
     private async collectCoverage(processes: TestRunnerProcess[], testRun: TestRun) {
-        for (const process of processes) {
-            const coverageData = await process.readCoverage();
-            for (const data of coverageData) {
-                testRun.addCoverage(new FileCoverageAdapter(data));
-            }
+        const coverages = await Promise.all(processes.map((process) => process.readCoverage()));
+        for (const data of coverages.flat()) {
+            testRun.addCoverage(new FileCoverageAdapter(data));
         }
     }
 

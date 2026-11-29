@@ -21,6 +21,7 @@ import { TYPES } from '../types';
 import { icon, TestHierarchyBuilder } from './TestHierarchyBuilder';
 import { TestItemRegistry } from './TestItemRegistry';
 
+const registryKey = (item: TestItem): string => item.uri?.toString() ?? item.id;
 @injectable()
 export class TestTree {
     private readonly registry = new TestItemRegistry();
@@ -52,7 +53,7 @@ export class TestTree {
         folderItem.canResolveChildren = true;
         this._rootItems = folderItem.children;
         this.folderItem = folderItem;
-        this.registry.register(folderItem.uri?.toString() ?? folderItem.id, folderItem, {
+        this.registry.register(registryKey(folderItem), folderItem, {
             type: TestType.workspace,
             id,
             label: folder.name,
@@ -107,7 +108,7 @@ export class TestTree {
         childItem.range = parentItem.range;
         parentItem.children.add(childItem);
 
-        const uri = parentItem.uri?.toString() ?? parentItem.id;
+        const uri = registryKey(parentItem);
         this.registry.register(uri, childItem, childDef);
 
         return childItem;
@@ -232,7 +233,7 @@ export class TestTree {
         this.registry.clear();
 
         for (const [testItem, testDef] of workspaceDefs) {
-            this.registry.register(testItem.uri?.toString() ?? testItem.id, testItem, testDef);
+            this.registry.register(registryKey(testItem), testItem, testDef);
         }
     }
 

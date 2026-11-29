@@ -47,12 +47,14 @@ function resolveTodoDescription(
     return parts.join(', ') || undefined;
 }
 
+export const GROUP_TAG_PREFIX = 'group:';
+
 const insertionSortText = (index: number): string => String(index).padStart(5, '0');
 
 const tagsOf = (node: TestNode): TestTag[] => {
     const suite = node.definition.testsuite;
     return [
-        ...node.groups.map((group) => `group:${group}`),
+        ...node.groups.map((group) => `${GROUP_TAG_PREFIX}${group}`),
         ...(suite ? [`suite:${suite}`] : []),
     ].map((tag) => new TestTag(tag));
 };
