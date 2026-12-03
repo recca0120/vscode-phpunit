@@ -53,14 +53,20 @@ export class DebugOutputObserver implements TestRunnerObserver {
 
     private logResult(
         event: string,
-        result: { id: string; name: string; locationHint: string; file?: string },
+        result: {
+            id: string;
+            name: string;
+            locationHint: string;
+            file?: string;
+            displayFile?: string;
+        },
     ) {
         const found = this.testItemById.has(result.id);
         this.writer.appendLine(`[${event}] ${result.name}`);
         this.writer.appendLine(`  id           : ${result.id}`);
         this.writer.appendLine(`  locationHint : ${result.locationHint}`);
         if (result.file) {
-            this.writer.appendLine(`  file         : ${result.file}`);
+            this.writer.appendLine(`  file         : ${result.displayFile ?? result.file}`);
         }
         this.writer.appendLine(`  find()       : ${found ? '✓ found' : '✗ not found'}`);
     }

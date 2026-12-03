@@ -492,7 +492,7 @@ export class Printer {
             this.phpUnitXML.resolvePath(detail.file),
             detail.line,
             style,
-            detail.file,
+            detail.displayFile ?? detail.file,
         )?.join(EOL);
     }
 
@@ -505,10 +505,10 @@ export class Printer {
 
         return [
             '',
-            ...result.details.map(({ file, line }, index) =>
+            ...result.details.map(({ file, line, displayFile }, index) =>
                 this.interpolate(this.format.error.detail.line, {
                     index: String(index + 1).padStart(maxIndexWidth),
-                    file: fileFormat(file, line),
+                    file: fileFormat(displayFile ?? file, line),
                 }),
             ),
         ].join(EOL);
