@@ -19,6 +19,7 @@ import {
 import { PHPUnitLinkProvider, TestCommandRegistry } from './Commands';
 import { Configuration } from './Configuration';
 import { createParentContainer } from './container';
+import { startLanguageClient } from './LanguageClient/startLanguageClient';
 import { TestFileWatcher } from './TestDiscovery';
 import { TestRunDispatcher } from './TestExecution';
 import { FileCoverageAdapter } from './TestExecution/FileCoverageAdapter';
@@ -30,6 +31,8 @@ export async function activate(context: ExtensionContext) {
     initTreeSitter().catch(() => {
         // tree-sitter init failed; TestParser will use php-parser fallback
     });
+
+    const languageClient = await startLanguageClient();
 
     const ctrl = tests.createTestController('phpunit', 'PHPUnit');
     const outputChannel = window.createOutputChannel('PHPUnit Debug', 'phpunit');
@@ -51,7 +54,7 @@ export async function activate(context: ExtensionContext) {
     const testCommandRegistry = new TestCommandRegistry(folderManager, testRunProfile);
     registerCommands(context, testCommandRegistry);
 
-    registerDisposables(context, ctrl, outputChannel, folderManager);
+    registerDisposables(context, ctrl, outputChannel, folderManager, languageClient);
 
     return {
         testController: ctrl,
@@ -221,6 +224,7 @@ function registerDisposables(
     ctrl: TestController,
     outputChannel: OutputChannel,
     folderManager: WorkspaceFolderManager,
+    languageClient: Disposable,
 ) {
     const linkProvider = new PHPUnitLinkProvider(() =>
         folderManager.getAll().map((c) => c.get(PHPUnitXML)),
@@ -230,6 +234,7 @@ function registerDisposables(
         ctrl,
         outputChannel,
         folderManager,
+        languageClient,
         workspace.onDidChangeConfiguration((event) => {
             if (event.affectsConfiguration('phpunit')) {
                 for (const child of folderManager) {

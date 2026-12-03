@@ -10,6 +10,8 @@ export default defineConfig({
             ),
             '@vscode-phpunit/phpunit': resolve(__dirname, '../phpunit/src/index.ts'),
             vscode: resolve(__dirname, 'fakes/vscode/index.ts'),
+            './createTransport': resolve(__dirname, 'fakes/inMemoryTransport.ts'),
+            '@vscode-phpunit/server': resolve(__dirname, '../server/src/index.ts'),
         },
     },
     test: {

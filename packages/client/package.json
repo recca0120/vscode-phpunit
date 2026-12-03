@@ -198,6 +198,7 @@
         "@types/node": "^26.6.11",
         "@types/sinon": "^22.0.2",
         "@vitest/coverage-v8": "^5.1.2",
+        "@vscode-phpunit/server": "workspace:*",
         "@vscode-phpunit/phpunit": "workspace:*",
         "@vscode/dts": "^0.4.1",
         "@vscode/test-cli": "^0.0.15",
@@ -217,6 +218,8 @@
         "strip-ansi": "^7.2.0",
         "typescript": "^7.0.2",
         "vitest": "^5.1.2",
+        "vscode-languageserver": "^11.0.2",
+        "vscode-languageserver-protocol": "^3.18.7",
         "vscode-uri": "^3.2.0"
     }
 }
