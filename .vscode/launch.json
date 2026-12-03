@@ -10,10 +10,10 @@
             "type": "extensionHost",
             "request": "launch",
             "args": [
-                "--extensionDevelopmentPath=${workspaceFolder}/packages/extension",
+                "--extensionDevelopmentPath=${workspaceFolder}/packages/client",
                 "${workspaceFolder}/packages/phpunit/tests/fixtures/phpunit-stub"
             ],
-            "outFiles": ["${workspaceFolder}/packages/extension/dist/**/*.js"],
+            "outFiles": ["${workspaceFolder}/packages/client/dist/**/*.js"],
             "preLaunchTask": "${defaultBuildTask}"
         },
         {
@@ -21,10 +21,10 @@
             "type": "extensionHost",
             "request": "launch",
             "args": [
-                "--extensionDevelopmentPath=${workspaceFolder}/packages/extension",
+                "--extensionDevelopmentPath=${workspaceFolder}/packages/client",
                 "${workspaceFolder}/packages/phpunit/tests/fixtures/pest-stub"
             ],
-            "outFiles": ["${workspaceFolder}/packages/extension/dist/**/*.js"],
+            "outFiles": ["${workspaceFolder}/packages/client/dist/**/*.js"],
             "preLaunchTask": "${defaultBuildTask}"
         },
         {
@@ -32,10 +32,10 @@
             "type": "extensionHost",
             "request": "launch",
             "args": [
-                "--extensionDevelopmentPath=${workspaceFolder}/packages/extension",
+                "--extensionDevelopmentPath=${workspaceFolder}/packages/client",
                 "${workspaceFolder}/packages/phpunit/tests/fixtures/workspaces/multi-workspace.code-workspace"
             ],
-            "outFiles": ["${workspaceFolder}/packages/extension/dist/**/*.js"],
+            "outFiles": ["${workspaceFolder}/packages/client/dist/**/*.js"],
             "preLaunchTask": "${defaultBuildTask}"
         },
         {
@@ -43,10 +43,10 @@
             "type": "extensionHost",
             "request": "launch",
             "args": [
-                "--extensionDevelopmentPath=${workspaceFolder}/packages/extension",
+                "--extensionDevelopmentPath=${workspaceFolder}/packages/client",
                 "${workspaceFolder}/packages/phpunit/tests/fixtures/workspaces/docker-multi-workspace.code-workspace"
             ],
-            "outFiles": ["${workspaceFolder}/packages/extension/dist/**/*.js"],
+            "outFiles": ["${workspaceFolder}/packages/client/dist/**/*.js"],
             "preLaunchTask": "${defaultBuildTask}"
         },
         {
@@ -54,10 +54,10 @@
             "type": "extensionHost",
             "request": "launch",
             "args": [
-                "--extensionDevelopmentPath=${workspaceFolder}/packages/extension",
-                "--extensionTestsPath=${workspaceFolder}/packages/extension/out/tests/suite/index"
+                "--extensionDevelopmentPath=${workspaceFolder}/packages/client",
+                "--extensionTestsPath=${workspaceFolder}/packages/client/out/tests/suite/index"
             ],
-            "outFiles": ["${workspaceFolder}/packages/extension/out/**/*.js", "${workspaceFolder}/packages/extension/dist/**/*.js"],
+            "outFiles": ["${workspaceFolder}/packages/client/out/**/*.js", "${workspaceFolder}/packages/client/dist/**/*.js"],
             "preLaunchTask": "tasks: watch-tests"
         }
     ]
