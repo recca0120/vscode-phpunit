@@ -4,11 +4,11 @@
 [![Installs](https://vsmarketplacebadges.dev/installs/recca0120.vscode-phpunit.svg)](https://marketplace.visualstudio.com/items?itemName=recca0120.vscode-phpunit)
 [![License](https://img.shields.io/github/license/recca0120/vscode-phpunit.svg?style=flat-square)](LICENSE.md)
 
-[English](https://github.com/recca0120/vscode-phpunit/blob/main/packages/extension/README.md)
+[English](https://github.com/recca0120/vscode-phpunit/blob/main/packages/client/README.md)
 
 在 VS Code 中使用原生 Test Explorer UI 直接執行 [PHPUnit](https://phpunit.de/) 和 [Pest](https://pestphp.com/) 測試。
 
-![PHPUnit](https://raw.githubusercontent.com/recca0120/vscode-phpunit/main/packages/extension/img/phpunit.gif)
+![PHPUnit](https://raw.githubusercontent.com/recca0120/vscode-phpunit/main/packages/client/img/phpunit.gif)
 
 ## 快速開始
 
@@ -42,7 +42,7 @@
 - **Pest `->only()`** — 因 `->only()` 而沒有執行的測試顯示為略過
 - **從 Test Explorer 開設定** — run profile 的齒輪會開啟本擴充套件的設定；多工作區時，每個資料夾重新載入測試期間會顯示忙碌狀態
 
-![Pest](https://raw.githubusercontent.com/recca0120/vscode-phpunit/main/packages/extension/img/pest.png)
+![Pest](https://raw.githubusercontent.com/recca0120/vscode-phpunit/main/packages/client/img/pest.png)
 
 ## 設定
 

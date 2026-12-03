@@ -39,7 +39,7 @@
 		{
 			"type": "npm",
 			"script": "watch",
-			"path": "packages/extension",
+			"path": "packages/client",
 			"problemMatcher": "$esbuild-watch",
 			"isBackground": true,
 			"presentation": {
@@ -55,7 +55,7 @@
 		{
 			"type": "npm",
 			"script": "watch-tests",
-			"path": "packages/extension",
+			"path": "packages/client",
 			"problemMatcher": "$tsc-watch",
 			"isBackground": true,
 			"presentation": {
@@ -67,8 +67,8 @@
 		{
 			"label": "tasks: watch-tests",
 			"dependsOn": [
-				"npm: watch - packages/extension",
-				"npm: watch-tests - packages/extension"
+				"npm: watch - packages/client",
+				"npm: watch-tests - packages/client"
 			],
 			"problemMatcher": []
 		}

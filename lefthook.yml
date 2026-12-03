@@ -2,7 +2,7 @@ pre-commit:
   parallel: true
   jobs:
     - name: lint-extension
-      root: "packages/extension/"
+      root: "packages/client/"
       glob: "*.{js,ts,jsx,tsx,json}"
       run: npx biome check --no-errors-on-unmatched {staged_files}
     - name: lint-phpunit
@@ -23,7 +23,7 @@ pre-commit:
             glob: "*.{ts,tsx}"
             run: npx tsup
           - name: typecheck-extension
-            root: "packages/extension/"
+            root: "packages/client/"
             glob: "*.{ts,tsx}"
             run: pnpm run typecheck
     - name: pint-phpunit-stub

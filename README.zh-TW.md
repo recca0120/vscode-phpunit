@@ -11,7 +11,7 @@
 | 套件 | 說明 |
 |---|---|
 | [`packages/phpunit`](packages/phpunit) | `@vscode-phpunit/phpunit` — PHPUnit/Pest 解析器、執行工具與 tree-sitter 工具。使用 **tsup** 建置（ESM + CJS）。 |
-| [`packages/extension`](packages/extension) | VS Code 擴充套件 — PHPUnit & Pest 的 Test Explorer 整合。使用 **esbuild** 打包。依賴 `@vscode-phpunit/phpunit`。 |
+| [`packages/client`](packages/client) | VS Code 擴充套件 — PHPUnit & Pest 的 Test Explorer 整合。使用 **esbuild** 打包。依賴 `@vscode-phpunit/phpunit`。 |
 
 ### packages/phpunit
 
@@ -20,7 +20,7 @@
 - **建置**：`tsup` 輸出 ESM/CJS 到 `dist/`，並複製 `tree-sitter.wasm` / `tree-sitter-php.wasm` 到 `dist/`。
 - **測試**：Vitest
 
-### packages/extension
+### packages/client
 
 VS Code 擴充套件，整合原生 Test Explorer UI。以 dev dependency 方式引用 `@vscode-phpunit/phpunit`；esbuild 將所有程式碼打包為單一 `dist/extension.js`。
 
@@ -63,7 +63,7 @@ pnpm typecheck
 pnpm package
 
 # 產出 .vsix 檔案
-cd packages/extension && pnpm exec vsce package --no-dependencies
+cd packages/client && pnpm exec vsce package --no-dependencies
 ```
 
 ### 偵錯擴充套件

@@ -12,7 +12,7 @@ importers:
         specifier: ^2.2.3
         version: 2.2.3
 
-  packages/extension:
+  packages/client:
     devDependencies:
       '@biomejs/biome':
         specifier: 2.6.9

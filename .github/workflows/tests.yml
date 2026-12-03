@@ -124,7 +124,7 @@ jobs:
         if: matrix.php == '8.4'
         uses: actions/cache@v4
         with:
-          path: packages/extension/.vscode-test
+          path: packages/client/.vscode-test
           key: vscode-test-${{ matrix.os }}-stable
 
       - name: Compile extension and tests
@@ -144,5 +144,5 @@ jobs:
         uses: codecov/codecov-action@v5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          files: packages/phpunit/coverage/coverage-final.json,packages/extension/coverage/coverage-final.json
+          files: packages/phpunit/coverage/coverage-final.json,packages/client/coverage/coverage-final.json
           flags: unittests
