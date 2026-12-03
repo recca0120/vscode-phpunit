@@ -39,6 +39,25 @@ describe('Printer error edge cases', () => {
         expect(printer.end()).toContain(' ➜ 27 ▕         $this->assertTrue(false);');
     });
 
+    it('testFailed shows the printed path of a detail instead of its resolved file', () => {
+        printer.testFinished({
+            event: TeamcityEvent.testFailed,
+            name: 'test_failed',
+            locationHint: '',
+            flowId: 2369,
+            id: 'Recca0120\\VSCode\\Tests\\AssertionsTest::test_failed',
+            file,
+            message: 'Failed asserting that false is true.',
+            details: [{ file, line: 27, displayFile: 'tests/AssertionsTest.php' }],
+            duration: 0,
+        });
+
+        const output = printer.end();
+
+        expect(output).toContain(`at ${fileFormat('tests/AssertionsTest.php', 27)}`);
+        expect(output).not.toContain(fileFormat(file, 27));
+    });
+
     it('testFailed and file not found omits snippet', () => {
         const notFoundFile = phpUnitProject('tests/NotFoundTest.php');
 

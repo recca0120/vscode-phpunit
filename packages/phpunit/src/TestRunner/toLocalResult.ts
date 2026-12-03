@@ -1,6 +1,13 @@
 import type { PathMapper } from '../Path/PathMapper';
 import type { TestResult } from '../TestOutput/types';
 
+function localize(paths: PathMapper, path: string) {
+    const local = paths.toLocal(path);
+    const file = paths.resolveSource(local);
+
+    return file === local ? { file } : { file, displayFile: local };
+}
+
 export function toLocalResult(result: TestResult, paths: PathMapper): TestResult {
     const replaced: Record<string, unknown> = {};
 
@@ -9,12 +16,12 @@ export function toLocalResult(result: TestResult, paths: PathMapper): TestResult
     }
 
     if ('file' in result && result.file) {
-        replaced.file = paths.toLocal(result.file);
+        Object.assign(replaced, localize(paths, result.file));
     }
 
     if ('details' in result) {
         replaced.details = result.details.map(({ file, line }) => ({
-            file: paths.toLocal(file),
+            ...localize(paths, file),
             line,
         }));
     }

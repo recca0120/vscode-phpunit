@@ -120,6 +120,24 @@ describe('DebugOutputObserver', () => {
         });
     });
 
+    describe('file', () => {
+        it('logs the printed path instead of the resolved file when both are present', () => {
+            const testItemById = new Map([[ID, createTestItem(ID)]]);
+            const observer = new DebugOutputObserver(outputChannel, configuration, testItemById);
+            observer.testStarted?.({
+                ...makeStarted(ID, LOCATION_HINT, FILE),
+                displayFile: 'tests/Feature/ExampleTest.php',
+            });
+
+            expect(outputChannel.appendLine).toHaveBeenCalledWith(
+                '  file         : tests/Feature/ExampleTest.php',
+            );
+            expect(outputChannel.appendLine).not.toHaveBeenCalledWith(
+                expect.stringContaining(FILE),
+            );
+        });
+    });
+
     describe('testStarted()', () => {
         it('logs ✓ found when testItem exists', () => {
             const testItemById = new Map([[ID, createTestItem(ID)]]);
