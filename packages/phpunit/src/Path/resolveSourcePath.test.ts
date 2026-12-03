@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { resolveSourcePath } from './resolveSourcePath';
 
@@ -28,9 +29,9 @@ describe('resolveSourcePath', () => {
             resolveSourcePath(
                 'tests/Feature/SomeTest.php',
                 ['/project', '/workspace'],
-                existing('/workspace/tests/Feature/SomeTest.php'),
+                existing(join('/workspace', 'tests/Feature/SomeTest.php')),
             ),
-        ).toBe('/workspace/tests/Feature/SomeTest.php');
+        ).toBe(join('/workspace', 'tests/Feature/SomeTest.php'));
     });
 
     it('prefers the first base that holds the file', () => {
@@ -39,11 +40,11 @@ describe('resolveSourcePath', () => {
                 'tests/Feature/SomeTest.php',
                 ['/project', '/workspace'],
                 existing(
-                    '/project/tests/Feature/SomeTest.php',
-                    '/workspace/tests/Feature/SomeTest.php',
+                    join('/project', 'tests/Feature/SomeTest.php'),
+                    join('/workspace', 'tests/Feature/SomeTest.php'),
                 ),
             ),
-        ).toBe('/project/tests/Feature/SomeTest.php');
+        ).toBe(join('/project', 'tests/Feature/SomeTest.php'));
     });
 
     it('keeps a relative path when no base holds the file', () => {
