@@ -18,6 +18,11 @@ Open a [Feature Request](https://github.com/recca0120/vscode-phpunit/issues/new?
 
 ## Submitting Pull Requests
 
+- `dev` is the default branch. Branch from `dev` and open the pull request against `dev`.
+- `main` holds released code. It only accepts pull requests, and releases are published from it.
+- Release: open a pull request from `dev` to `main`.
+- Hotfix: branch from `main`, open a pull request to `main`, then merge `main` back into `dev`.
+
 1. **Open an issue first** — this helps us discuss the approach before you invest time coding
 2. **Keep PRs focused** — one bug fix or feature per PR
 3. **Include tests** — make sure all tests pass before submitting
