@@ -31,6 +31,7 @@ type InfoResult = {
 export type TestResultIdentify = {
     id: string;
     file: string | undefined;
+    displayFile?: string;
 };
 
 export type TestSuiteStarted = BaseResult &
@@ -54,7 +55,7 @@ export type TestFailed = BaseResult &
     TestResultIdentify & {
         locationHint: string;
         message: string;
-        details: { file: string; line: number }[];
+        details: { file: string; line: number; displayFile?: string }[];
         duration: number;
         type?: string;
         actual?: string;

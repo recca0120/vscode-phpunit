@@ -14,10 +14,8 @@ export class RemotePathMapper implements PathResolver {
         workspaceFolder?: string,
     ) {
         const cwd = this.fixWindowsDriveLetter((this.options?.cwd as string) ?? process.cwd());
-        this.variables = new VariableResolver(
-            cwd,
-            workspaceFolder ? this.fixWindowsDriveLetter(workspaceFolder) : cwd,
-        );
+        const workspaceRoot = workspaceFolder ? this.fixWindowsDriveLetter(workspaceFolder) : cwd;
+        this.variables = new VariableResolver(cwd, workspaceRoot);
 
         const mappings: PathMapping[] = [];
         for (const [key, value] of Object.entries(paths ?? {})) {
@@ -32,7 +30,7 @@ export class RemotePathMapper implements PathResolver {
                 mappings.push({ local, remote });
             }
         }
-        this.mapper = new PrefixPathMapper(mappings, cwd);
+        this.mapper = new PrefixPathMapper(mappings, cwd, workspaceRoot);
     }
 
     resolveVariables(path: string) {
@@ -45,6 +43,10 @@ export class RemotePathMapper implements PathResolver {
 
     toRemote(path: string) {
         return this.mapper.toRemote(this.variables.resolve(path));
+    }
+
+    resolveSource(path: string) {
+        return this.mapper.resolveSource(path);
     }
 
     private fixWindowsDriveLetter(path: string) {

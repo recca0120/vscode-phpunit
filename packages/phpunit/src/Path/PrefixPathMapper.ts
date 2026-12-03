@@ -1,5 +1,6 @@
 import { toPosixPath } from '../utils/files';
 import type { PathMapper } from './PathMapper';
+import { resolveSourcePath } from './resolveSourcePath';
 
 function escapeRegExp(str: string) {
     return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -19,6 +20,7 @@ export class PrefixPathMapper implements PathMapper {
     constructor(
         private readonly mappings: PathMapping[],
         private readonly cwd: string,
+        private readonly workspaceFolder = cwd,
     ) {}
 
     toLocal(path: string) {
@@ -55,6 +57,10 @@ export class PrefixPathMapper implements PathMapper {
         path = this.normalizeToWindows(path);
 
         return path;
+    }
+
+    resolveSource(path: string) {
+        return resolveSourcePath(path, [...new Set([this.cwd, this.workspaceFolder])]);
     }
 
     private splitQualifiedName(path: string): {
