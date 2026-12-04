@@ -1,4 +1,7 @@
 import {
+    createTestCommand,
+    Mode,
+    PHPUnitXML,
     type TestCommand,
     type TestDefinition,
     TestRunner,
@@ -6,20 +9,23 @@ import {
     type TestRunnerProcess,
 } from '@vscode-phpunit/phpunit';
 import { inject, injectable } from 'inversify';
-import type {
-    CancellationToken,
-    Disposable,
-    TestController,
-    TestItem,
-    TestRun,
-    TestRunRequest,
+import {
+    type CancellationToken,
+    type Disposable,
+    type TestController,
+    type TestItem,
+    type TestRun,
+    TestRunProfileKind,
+    type TestRunRequest,
+    type WorkspaceFolder,
+    workspace,
 } from 'vscode';
+import { Configuration } from '../Configuration';
 import { ObserverFactory } from '../Observers';
 import { TestTree } from '../TestTree';
 import { TYPES } from '../types';
 import { DebugSessionManager } from './DebugSessionManager';
 import { FileCoverageAdapter } from './FileCoverageAdapter';
-import { TestCommandFactory } from './TestCommandFactory';
 import { TestQueueBuilder } from './TestQueueBuilder';
 
 @injectable()
@@ -29,7 +35,9 @@ export class TestRunHandler {
 
     constructor(
         @inject(TYPES.TestController) private ctrl: TestController,
-        @inject(TestCommandFactory) private testCommandFactory: TestCommandFactory,
+        @inject(Configuration) private config: Configuration,
+        @inject(PHPUnitXML) private phpUnitXML: PHPUnitXML,
+        @inject(TYPES.WorkspaceFolder) private workspaceFolder: WorkspaceFolder,
         @inject(TestTree) private testTree: TestTree,
         @inject(ObserverFactory) private observerFactory: ObserverFactory,
         @inject(TestQueueBuilder) private testQueueBuilder: TestQueueBuilder,
@@ -49,7 +57,12 @@ export class TestRunHandler {
         include?: readonly TestItem[],
         cancellation?: CancellationToken,
     ) {
-        const command = await this.testCommandFactory.create(request.profile?.kind);
+        const command = await createTestCommand(this.config, {
+            cwd: this.phpUnitXML.root(),
+            folder: this.workspaceFolder.uri.fsPath,
+            mode: this.modeOf(request.profile?.kind),
+            launchPort: this.launchPort(),
+        });
 
         await this.debugSession.wrap(command.debug(), async () => {
             const testRun = this.ctrl.createTestRun(request);
@@ -62,6 +75,31 @@ export class TestRunHandler {
 
         this.previousRequest = request;
         this.lastRunAt = Date.now();
+    }
+
+    private launchPort(): number | undefined {
+        const name = this.config.get('debuggerConfig') as string | undefined;
+        if (!name) {
+            return undefined;
+        }
+
+        const configurations =
+            workspace
+                .getConfiguration('launch', this.workspaceFolder.uri)
+                .get<{ name: string; port?: number }[]>('configurations') ?? [];
+
+        return configurations.find((configuration) => configuration.name === name)?.port;
+    }
+
+    private modeOf(profileKind?: TestRunProfileKind): Mode | undefined {
+        switch (profileKind) {
+            case TestRunProfileKind.Debug:
+                return Mode.debug;
+            case TestRunProfileKind.Coverage:
+                return Mode.coverage;
+            default:
+                return undefined;
+        }
     }
 
     private async runTestQueue(
