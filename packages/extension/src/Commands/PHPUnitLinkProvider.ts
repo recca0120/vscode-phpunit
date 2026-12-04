@@ -1,5 +1,5 @@
 import { isAbsolute, join } from 'node:path';
-import { type PHPUnitXML, resolveSourcePath } from '@vscode-phpunit/phpunit';
+import { type PHPUnitXML, PrefixPathMapper } from '@vscode-phpunit/phpunit';
 import {
     type CancellationToken,
     DocumentLink,
@@ -46,11 +46,13 @@ export class PHPUnitLinkProvider implements DocumentLinkProvider {
 
     private resolvePath(filePath: string, phpUnitXMLs: PHPUnitXML[]): string {
         const roots = phpUnitXMLs.map((xml) => xml.root());
-        const resolved = resolveSourcePath(filePath, roots);
-        if (resolved !== filePath || isAbsolute(filePath) || roots.length === 0) {
-            return resolved;
+        for (const root of roots) {
+            const resolved = new PrefixPathMapper([], root).resolveSource(filePath);
+            if (resolved !== filePath) {
+                return resolved;
+            }
         }
 
-        return join(roots[0], filePath);
+        return roots.length === 0 || isAbsolute(filePath) ? filePath : join(roots[0], filePath);
     }
 }
