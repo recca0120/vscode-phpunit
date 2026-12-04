@@ -26,8 +26,7 @@ export class TestFileDiscovery {
         @inject(PHPUnitXML) private phpUnitXML: PHPUnitXML,
         @inject(TestTree) private testTree: TestTree,
         @inject(TYPES.WorkspaceFolder) private workspaceFolder: WorkspaceFolder,
-        @inject(ComposerAutoload)
-        private autoload = new ComposerAutoload(() => phpUnitXML.root()),
+        @inject(ComposerAutoload) private autoload: ComposerAutoload,
     ) {}
 
     async loadWorkspaceConfiguration(): Promise<void> {

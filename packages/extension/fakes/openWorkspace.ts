@@ -3,7 +3,7 @@ import { glob } from 'glob';
 import { Uri, type WorkspaceFolder, window, workspace } from 'vscode';
 import { createTextDocument } from './textDocument';
 
-export type FolderSetup = {
+type FolderSetup = {
     root: string;
     name?: string;
     settings?: Record<string, unknown>;
