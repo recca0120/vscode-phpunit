@@ -137,8 +137,10 @@ at src/Calculator.php:7
             {} as unknown as CancellationToken,
         ) as DocumentLink[];
 
-        expect(links.map((link) => link.target?.fsPath)).toEqual([
-            pestProject('tests/Feature/ExampleTest.php'),
-        ]);
+        expect(
+            links.map((link) =>
+                relative(pestProject(''), link.target?.fsPath ?? '').replace(/\\/g, '/'),
+            ),
+        ).toEqual(['tests/Feature/ExampleTest.php']);
     });
 });
