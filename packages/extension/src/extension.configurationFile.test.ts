@@ -1,25 +1,13 @@
-import { mkdir, mkdtemp, realpath, rm, unlink, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { rm } from 'node:fs/promises';
+import { join } from 'node:path';
 import { initTreeSitter, VAR_WORKSPACE_FOLDER } from '@vscode-phpunit/phpunit';
-import {
-    afterEach,
-    beforeAll,
-    beforeEach,
-    describe,
-    expect,
-    it,
-    type Mock,
-    onTestFinished,
-    vi,
-} from 'vitest';
-import { type ExtensionContext, type TestItem, Uri, window } from 'vscode';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { type ExtensionContext, Uri, window } from 'vscode';
 import { createExtensionContext } from '../fakes/extensionContext';
-import { fireFileEvent } from '../fakes/fileSystemWatchers';
 import { invalidatedResults } from '../fakes/invalidatedResults';
 import { openWorkspace } from '../fakes/openWorkspace';
 import { activateExtension } from '../test-support/harness';
-import { stubs } from '../test-support/support';
+import { createTemporaryDirectory, temporaryFiles } from '../test-support/temporaryWorkspace';
 import { allIds, filesOf, findItem } from '../test-support/testItems';
 
 const testsuite = (directory: string) => `<?xml version="1.0" encoding="UTF-8"?>
@@ -30,43 +18,6 @@ const testsuite = (directory: string) => `<?xml version="1.0" encoding="UTF-8"?>
         </testsuite>
     </testsuites>
 </phpunit>
-`;
-
-const suffixedTestsuite = `<?xml version="1.0" encoding="UTF-8"?>
-<phpunit>
-    <testsuites>
-        <testsuite name="default">
-            <directory suffix="Test.php">tests</directory>
-        </testsuite>
-    </testsuites>
-</phpunit>
-`;
-
-const greetingTest = `<?php
-
-require_once __DIR__.'/Concerns/Greets.php';
-
-use PHPUnit\\Framework\\TestCase;
-
-class GreetingTest extends TestCase
-{
-    use Greets;
-}
-`;
-
-const greetsTrait = (...methods: string[]) => `<?php
-
-trait Greets
-{
-${methods
-    .map(
-        (method) => `    public function ${method}(): void
-    {
-        $this->assertTrue(true);
-    }
-`,
-    )
-    .join('\n')}}
 `;
 
 const baseCase = `<?php
@@ -117,54 +68,15 @@ class ${name} extends TestCase
 }
 `;
 
-const testCaseWithSecond = (name: string) => `<?php
-
-use PHPUnit\\Framework\\TestCase;
-
-class ${name} extends TestCase
-{
-    public function test_it_works(): void
-    {
-        $this->assertTrue(true);
-    }
-
-    public function test_second(): void
-    {
-        $this->assertTrue(true);
-    }
-}
-`;
-
 describe('phpunit.xml and the files it points to', () => {
     let tmp: string;
     let context: ExtensionContext;
-
-    const writeFiles = async (files: Record<string, string>) => {
-        for (const [file, content] of Object.entries(files)) {
-            await mkdir(dirname(join(tmp, file)), { recursive: true });
-            await writeFile(join(tmp, file), content);
-        }
-    };
-
-    const createFile = async (file: string, content: string) => {
-        await writeFiles({ [file]: content });
-        fireFileEvent('create', join(tmp, file));
-    };
-
-    const changeFile = async (file: string, content: string) => {
-        await writeFile(join(tmp, file), content);
-        fireFileEvent('change', join(tmp, file));
-    };
-
-    const deleteFile = async (file: string) => {
-        await unlink(join(tmp, file));
-        fireFileEvent('delete', join(tmp, file));
-    };
+    const { writeFiles, createFile, changeFile, deleteFile } = temporaryFiles(() => tmp);
 
     beforeAll(async () => initTreeSitter());
 
     beforeEach(async () => {
-        tmp = Uri.file(await realpath(await mkdtemp(join(tmpdir(), 'vscode-phpunit-')))).fsPath;
+        tmp = await createTemporaryDirectory();
         context = createExtensionContext();
     });
     afterEach(async () => {
@@ -404,161 +316,6 @@ describe('phpunit.xml and the files it points to', () => {
         });
     });
 
-    describe('creating and deleting test files', () => {
-        it('adds the tests of a created test file', async () => {
-            await writeFiles({
-                'phpunit.xml': testsuite('tests'),
-                'tests/ATest.php': testCase('ATest'),
-            });
-            await openWorkspace({ root: tmp, settings: { php: 'php' } });
-            const extension = await activateExtension(context);
-            await extension.resolve();
-            const { items } = extension.controller;
-
-            await createFile('tests/BTest.php', testCase('BTest'));
-
-            await vi.waitFor(() =>
-                expect(filesOf(items)).toEqual([
-                    join(tmp, 'tests/ATest.php'),
-                    join(tmp, 'tests/BTest.php'),
-                ]),
-            );
-        });
-
-        it('removes the tests of a deleted test file', async () => {
-            await writeFiles({
-                'phpunit.xml': testsuite('tests'),
-                'tests/ATest.php': testCase('ATest'),
-                'tests/BTest.php': testCase('BTest'),
-            });
-            await openWorkspace({ root: tmp, settings: { php: 'php' } });
-            const extension = await activateExtension(context);
-            await extension.resolve();
-            const { items } = extension.controller;
-
-            await deleteFile('tests/BTest.php');
-
-            await vi.waitFor(() => expect(filesOf(items)).toEqual([join(tmp, 'tests/ATest.php')]));
-        });
-
-        it('marks the results of a changed test file as outdated', async () => {
-            await writeFiles({
-                'phpunit.xml': testsuite('tests'),
-                'tests/ATest.php': testCase('ATest'),
-                'tests/BTest.php': testCase('BTest'),
-            });
-            await openWorkspace({ root: tmp, settings: { php: 'php' } });
-            const extension = await activateExtension(context);
-            await extension.resolve();
-            const { controller } = extension;
-            invalidatedResults(controller).length = 0;
-
-            await changeFile('tests/ATest.php', testCaseWithSecond('ATest'));
-
-            await vi.waitFor(() =>
-                expect([...invalidatedResults(controller)].sort()).toEqual([
-                    'A',
-                    'A::It works',
-                    'A::Second',
-                ]),
-            );
-        });
-
-        it('re-parses a listed test file that is reported as created', async () => {
-            await writeFiles({
-                'phpunit.xml': testsuite('tests'),
-                'tests/ATest.php': testCase('ATest'),
-            });
-            await openWorkspace({ root: tmp, settings: { php: 'php' } });
-            const extension = await activateExtension(context);
-            await extension.resolve();
-            const { items } = extension.controller;
-            expect(allIds(items)).toEqual(['A', 'A::It works']);
-
-            await createFile('tests/ATest.php', testCaseWithSecond('ATest'));
-
-            await vi.waitFor(() =>
-                expect(allIds(items)).toEqual(['A', 'A::It works', 'A::Second']),
-            );
-        });
-    });
-
-    describe('continuous runs', () => {
-        const [phpUnitStub] = stubs.phpUnit;
-        const phpunit = join(phpUnitStub.root, phpUnitStub.binary);
-
-        it('reruns when a test file is created during a continuous run of everything', async () => {
-            await writeFiles({
-                'phpunit.xml': testsuite('tests'),
-                'tests/ATest.php': testCase('ATest'),
-            });
-            await openWorkspace({ root: tmp, settings: { php: 'php', phpunit } });
-            const extension = await activateExtension(context);
-            await extension.resolve();
-            await extension.run(undefined, { continuous: true });
-
-            await createFile('tests/BTest.php', testCase('BTest'));
-
-            await vi.waitFor(
-                () => {
-                    expect(extension.testRuns()).toHaveLength(1);
-                    expect(extension.testRuns()[0].end).toHaveBeenCalled();
-                },
-                { timeout: 10_000 },
-            );
-        });
-
-        it('marks the tests of a file created during a continuous run of everything', async () => {
-            await writeFiles({
-                'phpunit.xml': testsuite('tests'),
-                'tests/ATest.php': testCase('ATest'),
-            });
-            await openWorkspace({ root: tmp, settings: { php: 'php', phpunit } });
-            const extension = await activateExtension(context);
-            await extension.resolve();
-            await extension.run(undefined, { continuous: true });
-
-            await createFile('tests/BTest.php', testCase('BTest'));
-
-            await vi.waitFor(
-                () => {
-                    const [testRun] = extension.testRuns();
-                    expect(testRun.end).toHaveBeenCalled();
-                    const passed = (testRun.passed as Mock).mock.calls.map(
-                        ([item]) => (item as TestItem).id,
-                    );
-                    expect(passed).toEqual(expect.arrayContaining(['A::It works', 'B::It works']));
-                },
-                { timeout: 10_000 },
-            );
-        });
-
-        it('marks a method added to a test file during a continuous run of everything', async () => {
-            await writeFiles({
-                'phpunit.xml': testsuite('tests'),
-                'tests/ATest.php': testCase('ATest'),
-            });
-            await openWorkspace({ root: tmp, settings: { php: 'php', phpunit } });
-            const extension = await activateExtension(context);
-            await extension.resolve();
-            await extension.run(undefined, { continuous: true });
-
-            await changeFile('tests/ATest.php', testCaseWithSecond('ATest'));
-
-            await vi.waitFor(
-                () => {
-                    const [testRun] = extension.testRuns();
-                    expect(testRun.end).toHaveBeenCalled();
-                    const passed = (testRun.passed as Mock).mock.calls.map(
-                        ([item]) => (item as TestItem).id,
-                    );
-                    expect(passed).toEqual(expect.arrayContaining(['A::It works', 'A::Second']));
-                },
-                { timeout: 10_000 },
-            );
-        });
-    });
-
     describe('a malformed phpunit.xml', () => {
         const malformed = `<?xml version="1.0" encoding="UTF-8"?>
 <phpunit>
@@ -643,45 +400,4 @@ describe('phpunit.xml and the files it points to', () => {
             ]);
         });
     });
-
-    describe.each(stubs.phpUnit)(
-        'a testsuite directory with a suffix on PHPUnit $name',
-        ({ root, binary }) => {
-            it('updates and runs the tests a class takes from a trait file without the suffix', async () => {
-                await writeFiles({
-                    'phpunit.xml': suffixedTestsuite,
-                    'tests/GreetingTest.php': greetingTest,
-                    'tests/Concerns/Greets.php': greetsTrait('test_greets'),
-                });
-                await openWorkspace({
-                    root: tmp,
-                    settings: { php: 'php', phpunit: join(root, binary) },
-                });
-                const extension = await activateExtension(context);
-                await extension.resolve();
-                const { items } = extension.controller;
-                expect(allIds(items)).toEqual(['Greeting', 'Greeting::Greets']);
-
-                await changeFile(
-                    'tests/Concerns/Greets.php',
-                    greetsTrait('test_greets', 'test_waves'),
-                );
-                await vi.waitFor(() =>
-                    expect(allIds(items)).toEqual([
-                        'Greeting',
-                        'Greeting::Greets',
-                        'Greeting::Waves',
-                    ]),
-                );
-                await extension.run();
-
-                const passed = (extension.testRuns()[0].passed as Mock).mock.calls.map(
-                    ([item]) => (item as TestItem).id,
-                );
-                expect(passed).toEqual(
-                    expect.arrayContaining(['Greeting::Greets', 'Greeting::Waves']),
-                );
-            });
-        },
-    );
 });
