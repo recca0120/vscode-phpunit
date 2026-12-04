@@ -8,7 +8,7 @@ import { TestTree } from './TestTree';
 import { TYPES } from './types';
 
 export class WorkspaceFolderContext {
-    constructor(readonly container: Container) {}
+    constructor(private readonly container: Container) {}
 
     get folder(): WorkspaceFolder {
         return this.container.get<WorkspaceFolder>(TYPES.WorkspaceFolder);

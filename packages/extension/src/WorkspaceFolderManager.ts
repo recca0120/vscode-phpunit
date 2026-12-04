@@ -1,4 +1,4 @@
-import { type Container, inject, injectable } from 'inversify';
+import { inject, injectable } from 'inversify';
 import {
     type Disposable,
     type Event,
@@ -38,14 +38,6 @@ export class WorkspaceFolderManager {
     contextAt(uri: Uri): WorkspaceFolderContext | undefined {
         const folder = workspace.getWorkspaceFolder(uri);
         return folder ? this.folders.get(folder.uri.toString()) : undefined;
-    }
-
-    getByKey(key: string): Container | undefined {
-        return this.contextOf(key)?.container;
-    }
-
-    getAll(): Container[] {
-        return this.contexts().map((folderContext) => folderContext.container);
     }
 
     async initialize(): Promise<void> {
