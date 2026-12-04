@@ -128,6 +128,9 @@ describe('finalizeResult failure analysis', () => {
             ['PHPUnit 10+ and Pest exception', 'RuntimeException: boom'],
             ['PHPUnit 10+ namespaced exception', 'App\\Tests\\DomainFailure: bad state'],
             ['PHPUnit 10+ and Pest PHP error', 'Error: Call to a member function method() on null'],
+            ['an exception without a message', 'Exception'],
+            ['a namespaced exception without a message', 'App\\Tests\\DomainException'],
+            ['a PHP error without a message', 'TypeError'],
         ])('takes a %s for an error', (_kind, message) => {
             expect(categoryOf(message)).toBe('error');
         });
@@ -139,6 +142,7 @@ describe('finalizeResult failure analysis', () => {
                 'Config: missing key\nFailed asserting that false is true.',
             ],
             ['an explicit fail()', 'plain reason'],
+            ['an explicit fail() with a single word', 'Boom'],
         ])('takes %s for a failure', (_kind, message) => {
             expect(categoryOf(message)).toBe('failure');
         });
