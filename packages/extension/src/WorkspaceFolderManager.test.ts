@@ -12,8 +12,7 @@ import {
 } from 'vscode';
 import { changeWorkspaceFolders } from '../fakes/vscodeEvents';
 import { createParentContainer } from './container';
-import { TestWatchManager } from './TestDiscovery';
-import { TestRunHandler } from './TestExecution';
+import { TestRunHandler, TestWatchManager } from './TestExecution';
 import { TYPES } from './types';
 import { WorkspaceFolderManager } from './WorkspaceFolderManager';
 

@@ -10,7 +10,8 @@ import {
     window,
     workspace,
 } from 'vscode';
-import { TestFileDiscovery, TestFileWatcher, TestWatchManager } from './TestDiscovery';
+import { TestFileDiscovery, TestFileWatcher } from './TestDiscovery';
+import { TestWatchManager } from './TestExecution';
 import { TestTree } from './TestTree';
 import type { ChildContainerFactory } from './types';
 import { TYPES } from './types';
