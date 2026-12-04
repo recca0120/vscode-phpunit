@@ -10,7 +10,7 @@ import {
     window,
     workspace,
 } from 'vscode';
-import type { FolderScope } from '../FolderScope';
+import type { FolderProject } from '../FolderProject';
 import type { FolderTestContext } from '../types';
 import type { WorkspaceFolderManager } from '../WorkspaceFolderManager';
 
@@ -91,19 +91,19 @@ export class TestCommandRegistry {
 
     private findAllGroups(): string[] {
         return [
-            ...new Set(this.folderManager.scopes().flatMap((scope) => scope.tree.groups())),
+            ...new Set(this.folderManager.projects().flatMap((project) => project.tree.groups())),
         ].sort();
     }
 
     private findTestsByGroup(group: string): TestItem[] {
-        return this.folderManager.scopes().flatMap((scope) => scope.tree.itemsInGroup(group));
+        return this.folderManager.projects().flatMap((project) => project.tree.itemsInGroup(group));
     }
 
     private findMostRecentRequest(): TestRunRequest | undefined {
         let mostRecent: TestRunRequest | undefined;
         let mostRecentTime = -1;
 
-        for (const { runHandler } of this.folderManager.scopes()) {
+        for (const { runHandler } of this.folderManager.projects()) {
             const request = runHandler.getPreviousRequest();
             if (request && runHandler.getLastRunAt() > mostRecentTime) {
                 mostRecentTime = runHandler.getLastRunAt();
@@ -116,8 +116,8 @@ export class TestCommandRegistry {
 
     private findTestsByRequest(request: TestRunRequest): TestItem[] | undefined {
         const tests = this.folderManager
-            .scopes()
-            .flatMap((scope) => scope.tree.itemsOf(request) ?? []);
+            .projects()
+            .flatMap((project) => project.tree.itemsOf(request) ?? []);
 
         return tests.length > 0 ? tests : undefined;
     }
@@ -128,14 +128,14 @@ export class TestCommandRegistry {
             return undefined;
         }
 
-        const scope = this.folderManager.scopeOf(folder.uri.toString());
-        return scope ? this.toContext(scope) : undefined;
+        const project = this.folderManager.projectOf(folder.uri.toString());
+        return project ? this.toContext(project) : undefined;
     }
 
-    private toContext(scope: FolderScope): FolderTestContext {
+    private toContext(project: FolderProject): FolderTestContext {
         return {
-            findTestsByFile: (uri) => scope.tree.itemsInFile(uri),
-            findTestsByPosition: (uri, pos) => scope.tree.itemsAt(uri, pos),
+            findTestsByFile: (uri) => project.tree.itemsInFile(uri),
+            findTestsByPosition: (uri, pos) => project.tree.itemsAt(uri, pos),
         };
     }
 

@@ -75,14 +75,14 @@ function setupControllerHandlers(
                 await folderManager.reload();
 
                 activeWatchers = await Promise.all(
-                    folderManager.scopes().map((scope) => scope.watcher.startWatching()),
+                    folderManager.projects().map((project) => project.watcher.startWatching()),
                 );
             });
             return;
         }
 
         if (item.uri) {
-            await folderManager.scopeAt(item.uri)?.tree.add(item.uri);
+            await folderManager.projectAt(item.uri)?.tree.add(item.uri);
         }
     };
 
@@ -99,8 +99,8 @@ function setupControllerHandlers(
 async function addOpenDocuments(folderManager: WorkspaceFolderManager): Promise<void> {
     await Promise.all(
         workspace.textDocuments.flatMap((document) => {
-            const scope = folderManager.scopeAt(document.uri);
-            return scope ? [scope.tree.add(document.uri)] : [];
+            const project = folderManager.projectAt(document.uri);
+            return project ? [project.tree.add(document.uri)] : [];
         }),
     );
 }
@@ -115,7 +115,7 @@ function registerDocumentListeners(
 
     context.subscriptions.push(
         workspace.onDidOpenTextDocument((document) => {
-            folderManager.scopeAt(document.uri)?.tree.add(document.uri);
+            folderManager.projectAt(document.uri)?.tree.add(document.uri);
         }),
         workspace.onDidChangeTextDocument((e) => {
             if (e.contentChanges.length === 0) {
@@ -127,7 +127,7 @@ function registerDocumentListeners(
                 uri.toString(),
                 setTimeout(() => {
                     typingTimers.delete(uri.toString());
-                    folderManager.scopeAt(uri)?.tree.update(uri);
+                    folderManager.projectAt(uri)?.tree.update(uri);
                 }, TYPING_PAUSE_MS),
             );
         }),
@@ -212,7 +212,7 @@ function registerDisposables(
     folderManager: WorkspaceFolderManager,
 ) {
     const linkProvider = new PHPUnitLinkProvider(() =>
-        folderManager.scopes().map((scope) => scope.phpUnitXML),
+        folderManager.projects().map((project) => project.phpUnitXML),
     );
 
     context.subscriptions.push(
@@ -221,9 +221,9 @@ function registerDisposables(
         folderManager,
         workspace.onDidChangeConfiguration((event) => {
             if (event.affectsConfiguration('phpunit')) {
-                for (const scope of folderManager) {
-                    scope.configuration.updateWorkspaceConfiguration(
-                        workspace.getConfiguration('phpunit', scope.folder.uri),
+                for (const project of folderManager) {
+                    project.configuration.updateWorkspaceConfiguration(
+                        workspace.getConfiguration('phpunit', project.folder.uri),
                     );
                 }
             }

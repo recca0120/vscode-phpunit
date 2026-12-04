@@ -6,7 +6,7 @@ import {
     type Uri,
     workspace,
 } from 'vscode';
-import type { FolderScope } from '../FolderScope';
+import type { FolderProject } from '../FolderProject';
 import { WorkspaceFolderManager } from '../WorkspaceFolderManager';
 
 @injectable()
@@ -14,19 +14,19 @@ export class TestRunDispatcher {
     constructor(@inject(WorkspaceFolderManager) private folderManager: WorkspaceFolderManager) {}
 
     async dispatch(request: TestRunRequest, cancellation: CancellationToken): Promise<void> {
-        const scopes = this.folderManager.scopes();
+        const projects = this.folderManager.projects();
 
         if (request.continuous) {
-            for (const scope of scopes) {
-                await scope.watchManager.handleContinuousRun(request, cancellation);
+            for (const project of projects) {
+                await project.watchManager.handleContinuousRun(request, cancellation);
             }
             return;
         }
 
         if (!request.include) {
             await Promise.all(
-                scopes.map((scope) =>
-                    scope.runHandler.startTestRun(request, undefined, cancellation),
+                projects.map((project) =>
+                    project.runHandler.startTestRun(request, undefined, cancellation),
                 ),
             );
             return;
@@ -35,16 +35,16 @@ export class TestRunDispatcher {
         const groups = this.groupTestItemsByFolder(request.include);
 
         await Promise.all(
-            [...groups.values()].map(({ scope, items }) =>
-                scope.runHandler.startTestRun(request, items, cancellation),
+            [...groups.values()].map(({ project, items }) =>
+                project.runHandler.startTestRun(request, items, cancellation),
             ),
         );
     }
 
     private groupTestItemsByFolder(
         testItems: readonly TestItem[],
-    ): Map<string, { scope: FolderScope; items: TestItem[] }> {
-        const groups = new Map<string, { scope: FolderScope; items: TestItem[] }>();
+    ): Map<string, { project: FolderProject; items: TestItem[] }> {
+        const groups = new Map<string, { project: FolderProject; items: TestItem[] }>();
 
         for (const testItem of testItems) {
             const uri = this.findTestItemUri(testItem);
@@ -57,9 +57,9 @@ export class TestRunDispatcher {
             }
 
             if (!groups.has(key)) {
-                const scope = this.folderManager.scopeOf(key);
-                if (scope) {
-                    groups.set(key, { scope, items: [] });
+                const project = this.folderManager.projectOf(key);
+                if (project) {
+                    groups.set(key, { project, items: [] });
                 }
             }
             groups.get(key)?.items.push(testItem);
@@ -70,13 +70,13 @@ export class TestRunDispatcher {
 
     private addToAllContainers(
         testItem: TestItem,
-        groups: Map<string, { scope: FolderScope; items: TestItem[] }>,
+        groups: Map<string, { project: FolderProject; items: TestItem[] }>,
     ): void {
-        for (const scope of this.folderManager.scopes()) {
-            if (!groups.has(scope.key)) {
-                groups.set(scope.key, { scope, items: [] });
+        for (const project of this.folderManager.projects()) {
+            if (!groups.has(project.key)) {
+                groups.set(project.key, { project, items: [] });
             }
-            groups.get(scope.key)?.items.push(testItem);
+            groups.get(project.key)?.items.push(testItem);
         }
     }
 

@@ -7,7 +7,7 @@ import { TestRunHandler, TestWatchManager } from './TestExecution';
 import { TestTree } from './TestTree';
 import { TYPES } from './types';
 
-export class FolderScope {
+export class FolderProject {
     constructor(readonly container: Container) {}
 
     get folder(): WorkspaceFolder {
