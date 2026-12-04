@@ -39,14 +39,14 @@ export class Xdebug {
         return this.coverage.isEnabled();
     }
 
-    async setMode(mode?: Mode, launchPort?: number) {
+    async setMode(mode?: Mode, launch?: { port?: number }) {
         const port =
             mode === Mode.debug
                 ? (this.configuration.get('xdebugPort', 0) as number) ||
-                  launchPort ||
-                  (this.name ? undefined : await getFreePort())
+                  launch?.port ||
+                  (launch ? undefined : await getFreePort())
                 : this.debug.port;
-        this.debug = new XdebugDebug(mode === Mode.debug, port, this.name);
+        this.debug = new XdebugDebug(mode === Mode.debug, port);
         this.coverage = this.coverage.withEnabled(mode === Mode.coverage);
 
         return this;
@@ -54,9 +54,5 @@ export class Xdebug {
 
     options(): CommandOption[] {
         return [this.debug, this.coverage];
-    }
-
-    private get name() {
-        return this.configuration.get('debuggerConfig') as string | undefined;
     }
 }

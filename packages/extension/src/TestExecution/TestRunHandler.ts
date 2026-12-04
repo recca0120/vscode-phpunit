@@ -57,17 +57,22 @@ export class TestRunHandler {
         include?: readonly TestItem[],
         cancellation?: CancellationToken,
     ) {
+        const launch = this.launchConfiguration();
         const command = await createTestCommand(this.config, {
             cwd: this.phpUnitXML.root(),
             folder: this.workspaceFolder.uri.fsPath,
             mode: this.modeOf(request.profile?.kind),
-            launchPort: this.launchPort(),
+            launch: launch && { port: launch.port },
         });
 
-        await this.debugSession.wrap(command.debug(), async () => {
-            const testRun = this.ctrl.createTestRun(request);
-            await this.runTestQueue(command, testRun, request, include, cancellation);
-        });
+        await this.debugSession.wrap(
+            command.debug(),
+            async () => {
+                const testRun = this.ctrl.createTestRun(request);
+                await this.runTestQueue(command, testRun, request, include, cancellation);
+            },
+            launch?.name,
+        );
 
         if (request.continuous) {
             return;
@@ -77,7 +82,7 @@ export class TestRunHandler {
         this.lastRunAt = Date.now();
     }
 
-    private launchPort(): number | undefined {
+    private launchConfiguration(): { name: string; port?: number } | undefined {
         const name = this.config.get('debuggerConfig') as string | undefined;
         if (!name) {
             return undefined;
@@ -88,7 +93,7 @@ export class TestRunHandler {
                 .getConfiguration('launch', this.workspaceFolder.uri)
                 .get<{ name: string; port?: number }[]>('configurations') ?? [];
 
-        return configurations.find((configuration) => configuration.name === name)?.port;
+        return configurations.find((configuration) => configuration.name === name) ?? { name };
     }
 
     private modeOf(profileKind?: TestRunProfileKind): Mode | undefined {

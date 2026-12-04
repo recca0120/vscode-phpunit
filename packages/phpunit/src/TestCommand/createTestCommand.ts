@@ -7,12 +7,12 @@ export type TestCommandInputs = {
     cwd: string;
     folder: string;
     mode?: Mode;
-    launchPort?: number;
+    launch?: { port?: number };
 };
 
 export async function createTestCommand(
     configuration: IConfiguration,
-    { cwd, folder, mode, launchPort }: TestCommandInputs,
+    { cwd, folder, mode, launch }: TestCommandInputs,
 ): Promise<TestCommand> {
     const options = { cwd };
     const pathMapper = new RemotePathMapper(
@@ -20,7 +20,7 @@ export async function createTestCommand(
         configuration.get('paths') as PathMappings,
         folder,
     );
-    const xdebug = await new Xdebug(configuration).setMode(mode, launchPort);
+    const xdebug = await new Xdebug(configuration).setMode(mode, launch);
 
     return new TestCommand(configuration, options, pathMapper, xdebug.options());
 }

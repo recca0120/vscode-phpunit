@@ -4,7 +4,7 @@ import { Configuration } from '../Configuration';
 import { createTestCommand } from './createTestCommand';
 import { Mode } from './Option/Xdebug';
 
-const givenInputs = (inputs: { mode?: Mode; launchPort?: number } = {}) => ({
+const givenInputs = (inputs: { mode?: Mode; launch?: { port?: number } } = {}) => ({
     cwd: phpUnitProject(''),
     folder: phpUnitProject(''),
     ...inputs,
@@ -27,7 +27,7 @@ describe('createTestCommand', () => {
     it('starts Xdebug in debug mode on the port of the launch configuration', async () => {
         const command = await createTestCommand(
             givenConfiguration(),
-            givenInputs({ mode: Mode.debug, launchPort: 9333 }),
+            givenInputs({ mode: Mode.debug, launch: { port: 9333 } }),
         );
 
         expect(command.build().args).toEqual(
