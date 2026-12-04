@@ -2,10 +2,10 @@ import { spawn } from 'node:child_process';
 import { initTreeSitter } from '@vscode-phpunit/phpunit';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { debug, type ExtensionContext, TestRunProfileKind, Uri, workspace } from 'vscode';
-import { createExtensionContext } from '../../../fakes/extensionContext';
-import { openWorkspace } from '../../../fakes/openWorkspace';
-import { expectSpawned } from '../../../test-support/process';
-import { activateAndRun, stubs } from '../support';
+import { createExtensionContext } from '../fakes/extensionContext';
+import { openWorkspace } from '../fakes/openWorkspace';
+import { expectSpawned } from '../test-support/process';
+import { activateAndRun, stubs } from '../test-support/support';
 
 describe.each(stubs.phpUnit)('PHPUnit $name ($phpUnitVersion)', ({ root, binary, args }) => {
     let context: ExtensionContext;

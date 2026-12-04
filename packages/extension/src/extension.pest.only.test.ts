@@ -4,9 +4,9 @@ import { dirname, join } from 'node:path';
 import { initTreeSitter } from '@vscode-phpunit/phpunit';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type ExtensionContext, type TestItem, type TestRun, Uri } from 'vscode';
-import { createExtensionContext } from '../../../fakes/extensionContext';
-import { openWorkspace } from '../../../fakes/openWorkspace';
-import { activateAndRun, stubs } from '../support';
+import { createExtensionContext } from '../fakes/extensionContext';
+import { openWorkspace } from '../fakes/openWorkspace';
+import { activateAndRun, stubs } from '../test-support/support';
 
 const COPY_PEST_TIMEOUT = 120_000;
 

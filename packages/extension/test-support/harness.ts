@@ -11,8 +11,8 @@ import {
     TestRunProfileKind,
     window,
 } from 'vscode';
-import { findItem } from '../../test-support/testItems';
-import { activate } from '../extension';
+import { activate } from '../src/extension';
+import { findItem } from './testItems';
 
 export type RunOptions = {
     kind?: TestRunProfileKind;

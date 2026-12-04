@@ -14,13 +14,13 @@ import {
     vi,
 } from 'vitest';
 import { type ExtensionContext, type TestItem, Uri, window } from 'vscode';
-import { createExtensionContext } from '../../../fakes/extensionContext';
-import { fireFileEvent } from '../../../fakes/fileSystemWatchers';
-import { invalidatedResults } from '../../../fakes/invalidatedResults';
-import { openWorkspace } from '../../../fakes/openWorkspace';
-import { allIds, filesOf, findItem } from '../../../test-support/testItems';
-import { activateExtension } from '../harness';
-import { stubs } from '../support';
+import { createExtensionContext } from '../fakes/extensionContext';
+import { fireFileEvent } from '../fakes/fileSystemWatchers';
+import { invalidatedResults } from '../fakes/invalidatedResults';
+import { openWorkspace } from '../fakes/openWorkspace';
+import { activateExtension } from '../test-support/harness';
+import { stubs } from '../test-support/support';
+import { allIds, filesOf, findItem } from '../test-support/testItems';
 
 const testsuite = (directory: string) => `<?xml version="1.0" encoding="UTF-8"?>
 <phpunit>

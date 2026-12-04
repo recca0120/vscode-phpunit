@@ -3,12 +3,12 @@ import { initTreeSitter } from '@vscode-phpunit/phpunit';
 import { phpUnitProject } from '@vscode-phpunit/phpunit/testing';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { CancellationTokenSource, type ExtensionContext, Uri } from 'vscode';
-import { createExtensionContext } from '../../../fakes/extensionContext';
-import { fireFileEvent } from '../../../fakes/fileSystemWatchers';
-import { openWorkspace } from '../../../fakes/openWorkspace';
-import { findItem } from '../../../test-support/testItems';
-import { activateExtension, type Extension } from '../harness';
-import { stubs } from '../support';
+import { createExtensionContext } from '../fakes/extensionContext';
+import { fireFileEvent } from '../fakes/fileSystemWatchers';
+import { openWorkspace } from '../fakes/openWorkspace';
+import { activateExtension, type Extension } from '../test-support/harness';
+import { stubs } from '../test-support/support';
+import { findItem } from '../test-support/testItems';
 
 describe.each(stubs.phpUnit)('PHPUnit $name ($phpUnitVersion)', ({ root, binary, args }) => {
     let context: ExtensionContext;

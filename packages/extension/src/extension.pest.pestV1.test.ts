@@ -4,10 +4,10 @@ import { initTreeSitter } from '@vscode-phpunit/phpunit';
 import { fixturePath } from '@vscode-phpunit/phpunit/testing';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import type { ExtensionContext, TestItem } from 'vscode';
-import { createExtensionContext } from '../../../fakes/extensionContext';
-import { openWorkspace } from '../../../fakes/openWorkspace';
-import { allIds } from '../../../test-support/testItems';
-import { activateExtension } from '../harness';
+import { createExtensionContext } from '../fakes/extensionContext';
+import { openWorkspace } from '../fakes/openWorkspace';
+import { activateExtension } from '../test-support/harness';
+import { allIds } from '../test-support/testItems';
 
 const root = fixturePath('pest-v1-stub');
 const php = process.env.PEST_V1_PHP ?? 'php';

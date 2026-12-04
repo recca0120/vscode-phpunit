@@ -1,12 +1,12 @@
 import { initTreeSitter } from '@vscode-phpunit/phpunit';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExtensionContext } from 'vscode';
-import { createExtensionContext } from '../../../fakes/extensionContext';
-import { openWorkspace } from '../../../fakes/openWorkspace';
-import { configurationListener } from '../../../fakes/vscodeEvents';
-import { Configuration } from '../../Configuration';
-import { activateExtension } from '../harness';
-import { stubs } from '../support';
+import { createExtensionContext } from '../fakes/extensionContext';
+import { openWorkspace } from '../fakes/openWorkspace';
+import { configurationListener } from '../fakes/vscodeEvents';
+import { activateExtension } from '../test-support/harness';
+import { stubs } from '../test-support/support';
+import { Configuration } from './Configuration';
 
 describe.each(stubs.phpUnit)('PHPUnit $name ($phpUnitVersion)', ({ root, binary, args }) => {
     let context: ExtensionContext;

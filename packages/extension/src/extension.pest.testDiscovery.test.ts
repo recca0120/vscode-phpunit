@@ -2,13 +2,13 @@ import { join } from 'node:path';
 import { initTreeSitter, TestType } from '@vscode-phpunit/phpunit';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExtensionContext } from 'vscode';
-import { createExtensionContext } from '../../../fakes/extensionContext';
-import { isWatched } from '../../../fakes/fileSystemWatchers';
-import { openWorkspace } from '../../../fakes/openWorkspace';
-import { childLabels } from '../../../test-support/testItems';
-import { icon } from '../../TestTree/TestHierarchyBuilder';
-import { activateExtension } from '../harness';
-import { stubs } from '../support';
+import { createExtensionContext } from '../fakes/extensionContext';
+import { isWatched } from '../fakes/fileSystemWatchers';
+import { openWorkspace } from '../fakes/openWorkspace';
+import { activateExtension } from '../test-support/harness';
+import { stubs } from '../test-support/support';
+import { childLabels } from '../test-support/testItems';
+import { icon } from './TestTree/TestHierarchyBuilder';
 
 describe.skipIf(stubs.pest.length === 0)('Pest', () => {
     describe.each(stubs.pest)('Pest $name ($pestVersion)', ({ root, binary, args }) => {

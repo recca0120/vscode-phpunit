@@ -3,9 +3,9 @@ import { initTreeSitter } from '@vscode-phpunit/phpunit';
 import { fixturePath } from '@vscode-phpunit/phpunit/testing';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import type { ExtensionContext, TestItem, TestItemCollection } from 'vscode';
-import { createExtensionContext } from '../../fakes/extensionContext';
-import { openWorkspace } from '../../fakes/openWorkspace';
-import { activateAndRun, stubs } from './support';
+import { createExtensionContext } from '../fakes/extensionContext';
+import { openWorkspace } from '../fakes/openWorkspace';
+import { activateAndRun, stubs } from '../test-support/support';
 
 const leafIds = (items: TestItemCollection): string[] => {
     const ids: string[] = [];

@@ -11,12 +11,12 @@ import {
     type TestItem,
     TestRunProfileKind,
 } from 'vscode';
-import { createExtensionContext } from '../../../fakes/extensionContext';
-import { openWorkspace } from '../../../fakes/openWorkspace';
-import { expectSpawned } from '../../../test-support/process';
-import { findItem } from '../../../test-support/testItems';
-import { activateExtension } from '../harness';
-import { stubs } from '../support';
+import { createExtensionContext } from '../fakes/extensionContext';
+import { openWorkspace } from '../fakes/openWorkspace';
+import { activateExtension } from '../test-support/harness';
+import { expectSpawned } from '../test-support/process';
+import { stubs } from '../test-support/support';
+import { findItem } from '../test-support/testItems';
 
 describe.each(stubs.phpUnit)('PHPUnit $name ($phpUnitVersion)', ({ root, binary, args }) => {
     let context: ExtensionContext;

@@ -4,11 +4,11 @@ import { dirname, join } from 'node:path';
 import { initTreeSitter } from '@vscode-phpunit/phpunit';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExtensionContext } from 'vscode';
-import { createExtensionContext } from '../../../fakes/extensionContext';
-import { openWorkspace } from '../../../fakes/openWorkspace';
-import { editTextDocument } from '../../../fakes/vscodeEvents';
-import { allIds } from '../../../test-support/testItems';
-import { activateExtension } from '../harness';
+import { createExtensionContext } from '../fakes/extensionContext';
+import { openWorkspace } from '../fakes/openWorkspace';
+import { editTextDocument } from '../fakes/vscodeEvents';
+import { activateExtension } from '../test-support/harness';
+import { allIds } from '../test-support/testItems';
 
 const phpunitXml = `<?xml version="1.0" encoding="UTF-8"?>
 <phpunit>

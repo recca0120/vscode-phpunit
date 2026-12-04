@@ -25,7 +25,7 @@ Core library that parses PHPUnit/Pest test files (via tree-sitter WASM, with php
 VS Code extension that integrates with the native Test Explorer UI. Consumes `@vscode-phpunit/phpunit` as a dev dependency; esbuild bundles everything into a single `dist/extension.js`.
 
 - **Build**: `esbuild` bundles to `dist/extension.js`, and copies WASM files from `node_modules/@vscode/tree-sitter-wasm/wasm/` to `dist/`.
-- **Test**: Vitest — unit tests, and acceptance tests that run real PHPUnit/Pest against a fake `vscode` (`src/acceptance`) — plus `@vscode/test-cli` e2e tests in real VS Code (`tests/`)
+- **Test**: Vitest — unit tests, and acceptance tests that run real PHPUnit/Pest against a fake `vscode` (`src/extension.*.test.ts`) — plus `@vscode/test-cli` e2e tests in real VS Code (`tests/`)
 - **Package**: `@vscode/vsce` produces `.vsix`
 
 ## Development
