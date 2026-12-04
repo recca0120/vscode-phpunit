@@ -7,10 +7,10 @@ import {
     type WorkspaceFolder,
     workspace,
 } from 'vscode';
-import { TestWatchManager } from '../TestDiscovery';
 import { TYPES } from '../types';
 import { WorkspaceFolderManager } from '../WorkspaceFolderManager';
 import { TestRunHandler } from './TestRunHandler';
+import { TestWatchManager } from './TestWatchManager';
 
 @injectable()
 export class TestRunDispatcher {

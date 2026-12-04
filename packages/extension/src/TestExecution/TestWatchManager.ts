@@ -8,9 +8,9 @@ import {
     type Uri,
     window,
 } from 'vscode';
-import { TestRunHandler } from '../TestExecution';
 import { TestTree } from '../TestTree';
 import { TYPES } from '../types';
+import { TestRunHandler } from './TestRunHandler';
 
 @injectable()
 export class TestWatchManager {
