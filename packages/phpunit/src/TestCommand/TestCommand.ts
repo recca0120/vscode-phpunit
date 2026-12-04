@@ -1,6 +1,6 @@
 import type { SpawnOptions } from 'node:child_process';
 import type { IConfiguration } from '../Configuration';
-import type { PathMapper, PathResolver } from '../Path';
+import { type PathMapper, type PathMappings, type PathResolver, RemotePathMapper } from '../Path';
 import { CoverageFiles } from '../TestCoverage/CoverageFiles';
 import type { TestDefinition } from '../types';
 import { cloneInstance } from '../utils';
@@ -8,8 +8,16 @@ import { type CommandLauncher, TemplateCommandLauncher } from './CommandLauncher
 import { FilterStrategyFactory } from './Filter/FilterStrategyFactory';
 import { type Arg, type Invocation, intactArg, pathArg } from './Invocation';
 import type { CommandOption } from './Option/CommandOption';
+import { type Mode, Xdebug } from './Option/Xdebug';
 import { XdebugCoverage } from './Option/XdebugCoverage';
 import { XdebugDebug } from './Option/XdebugDebug';
+
+export type TestCommandInputs = {
+    cwd: string;
+    folder: string;
+    mode?: Mode;
+    launch?: { port?: number };
+};
 
 export class TestCommand {
     private arguments = '';
@@ -20,6 +28,21 @@ export class TestCommand {
         private readonly pathResolver: PathResolver,
         private commandOptions: CommandOption[] = [],
     ) {}
+
+    static async create(
+        configuration: IConfiguration,
+        { cwd, folder, mode, launch }: TestCommandInputs,
+    ): Promise<TestCommand> {
+        const options = { cwd };
+        const pathMapper = new RemotePathMapper(
+            options,
+            configuration.get('paths') as PathMappings,
+            folder,
+        );
+        const xdebug = await new Xdebug(configuration).setMode(mode, launch);
+
+        return new TestCommand(configuration, options, pathMapper, xdebug.options());
+    }
 
     withArguments(args: string): TestCommand {
         const cloned = this.clone();
