@@ -14,10 +14,14 @@ function localizePath(paths: PathMapper, path: string) {
 }
 
 const THROWABLE_PATTERN = /^\\?[A-Za-z_][\w\\]*\s?: /;
+const BARE_THROWABLE_PATTERN = /^\\?[\w\\]*(Exception|Error)$/;
 
 function categorize({ message, details }: TestFailed): TestFailed['category'] {
     if (message === 'This test did not perform any assertions' && details.length === 0) {
         return 'risky';
+    }
+    if (BARE_THROWABLE_PATTERN.test(message.trim())) {
+        return 'error';
     }
     if (THROWABLE_PATTERN.test(message.trim()) && !message.includes('Failed asserting')) {
         return 'error';

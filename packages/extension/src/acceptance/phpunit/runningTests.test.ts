@@ -81,8 +81,8 @@ describe.each(stubs.phpUnit)(
                     end: 1,
                 });
 
-                const { failed } = extension.testRuns()[0];
-                const call = (failed as Mock).mock.calls.find(
+                const { errored } = extension.testRuns()[0];
+                const call = (errored as Mock).mock.calls.find(
                     ([test]: { id: string }[]) => test.id === id,
                 );
                 expect(call).toBeDefined();
