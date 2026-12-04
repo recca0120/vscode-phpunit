@@ -2,7 +2,6 @@ import {
     Configuration,
     type OutputWriter,
     type PathMappings,
-    PHPUnitXML,
     PRESET_PROGRESS,
     Printer,
     RemotePathMapper,
@@ -59,10 +58,7 @@ describe.each(writers)('PrinterObserver with $writerName', ({ createWriter }) =>
                 testRunner = new TestRunner();
                 const { writer, spy: s } = createWriter();
                 spy = s;
-                const observer = new PrinterObserver(
-                    writer,
-                    new Printer(new PHPUnitXML(), PRESET_PROGRESS),
-                );
+                const observer = new PrinterObserver(writer, new Printer(PRESET_PROGRESS));
                 testRunner.observe(observer);
             });
 
@@ -202,7 +198,7 @@ describe('PrinterObserver passes location and testId to writer', () => {
             append: appendSpy as OutputWriter['append'],
             appendLine: () => {},
         };
-        observer = new PrinterObserver(writer, new Printer(new PHPUnitXML(), PRESET_PROGRESS));
+        observer = new PrinterObserver(writer, new Printer(PRESET_PROGRESS));
     });
 
     function startTest(name: string, id: string) {

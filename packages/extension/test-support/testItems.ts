@@ -1,6 +1,6 @@
 import type { TestItem, TestItemCollection } from 'vscode';
 
-export type TreeNode = { id: string; label: string; children: TreeNode[] };
+type TreeNode = { id: string; label: string; children: TreeNode[] };
 
 export const childrenOf = (items: TestItemCollection): TestItem[] =>
     [...items].map(([, item]) => item);

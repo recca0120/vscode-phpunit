@@ -4,7 +4,6 @@ export class XdebugDebug implements CommandOption {
     constructor(
         private readonly enabled: boolean,
         readonly port?: number,
-        readonly launchConfiguration?: string,
     ) {}
 
     isEnabled() {
@@ -29,13 +28,5 @@ export class XdebugDebug implements CommandOption {
 
     phpUnitArgs() {
         return [];
-    }
-
-    debugConfiguration() {
-        return { type: 'php', request: 'launch', name: 'PHPUnit', port: this.port };
-    }
-
-    debugTarget() {
-        return this.launchConfiguration ?? this.debugConfiguration();
     }
 }

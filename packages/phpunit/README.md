@@ -147,6 +147,7 @@ Build a command line from a `TestDefinition`, execute PHPUnit/Pest, and receive 
 ```typescript
 import {
   TestCommand,
+  Mode,
   RemotePathMapper,
   TestRunner,
   TestRunnerEvent,
@@ -159,6 +160,9 @@ const options = { cwd: projectRoot };
 const command = new TestCommand(configuration, options, new RemotePathMapper(options, {}));
 const [testCommand] = await command.forTests([testDefinition]);
 // → php vendor/bin/phpunit --filter="^ExampleTest::test_add" --teamcity --colors=never
+// or assemble it from the working directory, the workspace folder and the settings
+// (the `paths` mapping and the Xdebug options of the mode are applied for you):
+// const command = await TestCommand.create(configuration, { cwd: projectRoot, folder: workspaceFolder, mode: Mode.debug, launch: { port: 9003 } });
 
 // 2. Create runner and listen to events
 const runner = new TestRunner();

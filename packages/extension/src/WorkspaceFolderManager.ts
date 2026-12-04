@@ -1,8 +1,7 @@
-import { type Container, inject, injectable } from 'inversify';
+import { inject, injectable } from 'inversify';
 import {
     type Disposable,
     type Event,
-    type EventEmitter,
     type TestController,
     type Uri,
     EventEmitter as VscodeEventEmitter,
@@ -10,15 +9,14 @@ import {
     window,
     workspace,
 } from 'vscode';
-import { TestFileDiscovery, TestFileWatcher, TestWatchManager } from './TestDiscovery';
-import { TestTree } from './TestTree';
 import type { ChildContainerFactory } from './types';
 import { TYPES } from './types';
+import { WorkspaceFolderContext } from './WorkspaceFolderContext';
 
 @injectable()
 export class WorkspaceFolderManager {
     readonly onDidReload: Event<void>;
-    private folders = new Map<string, Container>();
+    private folders = new Map<string, WorkspaceFolderContext>();
     private pendingOperation = Promise.resolve();
     private readonly _onDidReload = new VscodeEventEmitter<void>();
 
@@ -29,17 +27,17 @@ export class WorkspaceFolderManager {
         this.onDidReload = this._onDidReload.event;
     }
 
-    getByKey(key: string): Container | undefined {
+    contexts(): WorkspaceFolderContext[] {
+        return [...this.folders.values()];
+    }
+
+    contextOf(key: string): WorkspaceFolderContext | undefined {
         return this.folders.get(key);
     }
 
-    getByUri(uri: Uri): Container | undefined {
+    contextAt(uri: Uri): WorkspaceFolderContext | undefined {
         const folder = workspace.getWorkspaceFolder(uri);
         return folder ? this.folders.get(folder.uri.toString()) : undefined;
-    }
-
-    getAll(): Container[] {
-        return [...this.folders.values()];
     }
 
     async initialize(): Promise<void> {
@@ -48,10 +46,12 @@ export class WorkspaceFolderManager {
         }
 
         await Promise.all(
-            this.getAll().map((child) => child.get(TestFileDiscovery).loadWorkspaceConfiguration()),
+            this.contexts().map((folderContext) =>
+                folderContext.discovery.loadWorkspaceConfiguration(),
+            ),
         );
 
-        this.applyFolderRoots();
+        this.attachAll();
         this.setupFileChangeListeners();
     }
 
@@ -71,19 +71,19 @@ export class WorkspaceFolderManager {
     registerFolderChangeListener(): Disposable {
         return workspace.onDidChangeWorkspaceFolders((event) => {
             this.runExclusive(async () => {
-                const { needsReload, addedContainers } = this.handleFolderChange(event);
+                const { needsReload, addedContexts } = this.handleFolderChange(event);
 
                 if (needsReload) {
                     await this.reloadContainers();
                 } else {
-                    for (const child of addedContainers) {
-                        await child.get(TestFileDiscovery).loadWorkspaceConfiguration();
-                        await child.get(TestFileDiscovery).reloadAll();
+                    for (const folderContext of addedContexts) {
+                        await folderContext.discovery.loadWorkspaceConfiguration();
+                        await folderContext.discovery.reloadAll();
                     }
                 }
 
-                for (const child of addedContainers) {
-                    await this.startWatchingFolder(child);
+                for (const folderContext of addedContexts) {
+                    await this.startWatchingFolder(folderContext);
                 }
                 this._onDidReload.fire();
             }).catch((err) => {
@@ -94,8 +94,8 @@ export class WorkspaceFolderManager {
     }
 
     dispose(): void {
-        for (const container of this.folders.values()) {
-            this.cleanupContainer(container);
+        for (const folderContext of this.folders.values()) {
+            this.cleanupContext(folderContext);
         }
         this.folders.clear();
         this.ctrl.items.replace([]);
@@ -106,16 +106,16 @@ export class WorkspaceFolderManager {
         return this.folders.values();
     }
 
-    private add(folder: WorkspaceFolder): Container {
+    private add(folder: WorkspaceFolder): WorkspaceFolderContext {
         const key = folder.uri.toString();
         const existing = this.folders.get(key);
         if (existing) {
             return existing;
         }
 
-        const container = this.createChildContainer(folder);
-        this.folders.set(key, container);
-        return container;
+        const folderContext = new WorkspaceFolderContext(this.createChildContainer(folder));
+        this.folders.set(key, folderContext);
+        return folderContext;
     }
 
     private runExclusive(fn: () => Promise<void>): Promise<void> {
@@ -125,52 +125,37 @@ export class WorkspaceFolderManager {
     }
 
     private async reloadContainers(): Promise<void> {
-        await Promise.all(this.getAll().map((c) => c.get(TestFileDiscovery).reloadAll()));
+        await Promise.all(
+            this.contexts().map((folderContext) => folderContext.discovery.reloadAll()),
+        );
     }
 
-    private async startWatchingFolder(child: Container): Promise<void> {
-        await child.get(TestFileWatcher).startWatching();
-        child.get(TestWatchManager).setupFileChangeListener();
+    private async startWatchingFolder(folderContext: WorkspaceFolderContext): Promise<void> {
+        await folderContext.watcher.startWatching();
+        folderContext.watchManager.setupFileChangeListener();
     }
 
     private setupFileChangeListeners(): void {
-        for (const child of this.getAll()) {
-            child.get(TestWatchManager).setupFileChangeListener();
+        for (const folderContext of this.contexts()) {
+            folderContext.watchManager.setupFileChangeListener();
         }
     }
 
     private remove(folder: WorkspaceFolder): void {
         const key = folder.uri.toString();
-        const container = this.folders.get(key);
-        if (container) {
-            this.cleanupContainer(container);
+        const folderContext = this.folders.get(key);
+        if (folderContext) {
+            this.cleanupContext(folderContext);
+            folderContext.detach(this.ctrl);
         }
-        this.ctrl.items.delete(`folder:${key}`);
         this.folders.delete(key);
-    }
-
-    private applyFolderRoots(): void {
-        const containers = this.getAll();
-        const isMulti = containers.length > 1;
-
-        for (const child of containers) {
-            child.get(TestTree).setRootItems(undefined);
-        }
-
-        this.ctrl.items.replace([]);
-
-        if (isMulti) {
-            for (const child of containers) {
-                this.createFolderRoot(child);
-            }
-        }
     }
 
     private handleFolderChange(event: {
         added: readonly WorkspaceFolder[];
         removed: readonly WorkspaceFolder[];
-    }): { needsReload: boolean; addedContainers: Container[] } {
-        const prevCount = this.getAll().length;
+    }): { needsReload: boolean; addedContexts: WorkspaceFolderContext[] } {
+        const wasMultiRoot = this.isMultiRoot();
 
         for (const folder of event.added) {
             this.add(folder);
@@ -179,38 +164,40 @@ export class WorkspaceFolderManager {
             this.remove(folder);
         }
 
-        const newCount = this.getAll().length;
-        const wasMulti = prevCount > 1;
-        const isMulti = newCount > 1;
-        const crossedBoundary = wasMulti !== isMulti;
-        const addedContainers = event.added.flatMap((folder) => {
-            const child = this.getByKey(folder.uri.toString());
-            return child ? [child] : [];
+        const addedContexts = event.added.flatMap((folder) => {
+            const folderContext = this.contextOf(folder.uri.toString());
+            return folderContext ? [folderContext] : [];
         });
 
-        if (crossedBoundary) {
-            this.applyFolderRoots();
-            return { needsReload: true, addedContainers };
+        if (wasMultiRoot !== this.isMultiRoot()) {
+            this.attachAll();
+            return { needsReload: true, addedContexts };
         }
 
-        if (isMulti) {
-            for (const child of addedContainers) {
-                this.createFolderRoot(child);
+        if (this.isMultiRoot()) {
+            for (const folderContext of addedContexts) {
+                folderContext.attach(this.ctrl, true);
             }
         }
 
-        return { needsReload: false, addedContainers };
+        return { needsReload: false, addedContexts };
     }
 
-    private cleanupContainer(container: Container): void {
-        container.get(TestFileWatcher).dispose();
-        container.get(TestTree).clear();
-        container.get<EventEmitter<Uri>>(TYPES.FileChangedEmitter).dispose();
+    private isMultiRoot(): boolean {
+        return this.folders.size > 1;
     }
 
-    private createFolderRoot(child: Container): void {
-        const folder = child.get<WorkspaceFolder>(TYPES.WorkspaceFolder);
-        const folderItem = child.get(TestTree).createFolderRoot(folder);
-        this.ctrl.items.add(folderItem);
+    private attachAll(): void {
+        this.ctrl.items.replace([]);
+
+        for (const folderContext of this.contexts()) {
+            folderContext.attach(this.ctrl, this.isMultiRoot());
+        }
+    }
+
+    private cleanupContext(folderContext: WorkspaceFolderContext): void {
+        folderContext.watcher.dispose();
+        folderContext.tree.clear();
+        folderContext.fileChanged.dispose();
     }
 }

@@ -146,6 +146,7 @@ TestDefinition[]
 ```typescript
 import {
   TestCommand,
+  Mode,
   RemotePathMapper,
   TestRunner,
   TestRunnerEvent,
@@ -158,6 +159,9 @@ const options = { cwd: projectRoot };
 const command = new TestCommand(configuration, options, new RemotePathMapper(options, {}));
 const [testCommand] = await command.forTests([testDefinition]);
 // → php vendor/bin/phpunit --filter="^ExampleTest::test_add" --teamcity --colors=never
+// 或由套件依工作目錄、workspace folder 與設定組裝
+// （`paths` 映射與該模式的 Xdebug 選項會自動套用）：
+// const command = await TestCommand.create(configuration, { cwd: projectRoot, folder: workspaceFolder, mode: Mode.debug, launch: { port: 9003 } });
 
 // 2. 建立 runner 並監聽事件
 const runner = new TestRunner();

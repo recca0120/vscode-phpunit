@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { parseArguments, parseArgv } from './arguments';
+import { parseArgumentGroups, parseArgv } from './arguments';
+
+const parse = (parameters: string[], excludes: string[]) =>
+    parseArgumentGroups([parameters], excludes);
 
 describe('arguments', () => {
     describe('parseArgv', () => {
@@ -37,99 +40,88 @@ describe('arguments', () => {
         });
     });
 
-    describe('parseArguments', () => {
+    describe('parseArgumentGroups', () => {
         it('should parse long option with =', () => {
-            expect(parseArguments(['--configuration=/app/phpunit.xml'], [])).toEqual([
+            expect(parse(['--configuration=/app/phpunit.xml'], [])).toEqual([
                 '--configuration=/app/phpunit.xml',
             ]);
         });
 
         it('should parse long option with space value', () => {
-            expect(parseArguments(['--configuration', '/app/phpunit.xml'], [])).toEqual([
+            expect(parse(['--configuration', '/app/phpunit.xml'], [])).toEqual([
                 '--configuration=/app/phpunit.xml',
             ]);
         });
 
         it('should parse boolean flag', () => {
-            expect(parseArguments(['--verbose'], [])).toEqual(['--verbose']);
+            expect(parse(['--verbose'], [])).toEqual(['--verbose']);
         });
 
         it('should parse short option with alias expansion', () => {
-            expect(parseArguments(['-c', '/app/phpunit.xml'], [])).toEqual([
+            expect(parse(['-c', '/app/phpunit.xml'], [])).toEqual([
                 '--configuration=/app/phpunit.xml',
             ]);
         });
 
         it('should parse short option without alias', () => {
-            expect(parseArguments(['-v'], [])).toEqual(['-v']);
+            expect(parse(['-v'], [])).toEqual(['-v']);
         });
 
         it('should exclude specified options', () => {
             expect(
-                parseArguments(
-                    ['--teamcity', '--colors=always', '--verbose'],
-                    ['teamcity', 'colors'],
-                ),
+                parse(['--teamcity', '--colors=always', '--verbose'], ['teamcity', 'colors']),
             ).toEqual(['--verbose']);
         });
 
         it('should exclude option with space value', () => {
-            expect(parseArguments(['--colors', 'never', '--verbose'], ['colors'])).toEqual([
+            expect(parse(['--colors', 'never', '--verbose'], ['colors'])).toEqual(['--verbose']);
+        });
+
+        it('should exclude aliased short option', () => {
+            expect(parse(['-c', '/app/phpunit.xml', '--verbose'], ['configuration'])).toEqual([
                 '--verbose',
             ]);
         });
 
-        it('should exclude aliased short option', () => {
-            expect(
-                parseArguments(['-c', '/app/phpunit.xml', '--verbose'], ['configuration']),
-            ).toEqual(['--verbose']);
-        });
-
         it('should treat non-dash token after flag as its value', () => {
-            expect(parseArguments(['--filter', 'test_passed'], [])).toEqual([
-                '--filter=test_passed',
-            ]);
+            expect(parse(['--filter', 'test_passed'], [])).toEqual(['--filter=test_passed']);
         });
 
         it('should put options before positionals', () => {
-            expect(parseArguments(['/path/to/test.php', '--verbose'], [])).toEqual([
+            expect(parse(['/path/to/test.php', '--verbose'], [])).toEqual([
                 '--verbose',
                 '/path/to/test.php',
             ]);
         });
 
         it('should strip single quotes from option values', () => {
-            expect(parseArguments(["'--filter=test_passed'"], [])).toEqual([
-                '--filter=test_passed',
-            ]);
+            expect(parse(["'--filter=test_passed'"], [])).toEqual(['--filter=test_passed']);
         });
 
         it('should strip double quotes from option values', () => {
-            expect(parseArguments(['"--filter=test_passed"'], [])).toEqual([
-                '--filter=test_passed',
-            ]);
+            expect(parse(['"--filter=test_passed"'], [])).toEqual(['--filter=test_passed']);
         });
 
         it('should strip single quotes from value after =', () => {
-            expect(
-                parseArguments(["--filter='^.*::(test_passed)( with data set .*)?$'"], []),
-            ).toEqual(['--filter=^.*::(test_passed)( with data set .*)?$']);
+            expect(parse(["--filter='^.*::(test_passed)( with data set .*)?$'"], [])).toEqual([
+                '--filter=^.*::(test_passed)( with data set .*)?$',
+            ]);
         });
 
         it('should strip double quotes from value after =', () => {
-            expect(
-                parseArguments(['--filter="^.*::(test_passed)( with data set .*)?$"'], []),
-            ).toEqual(['--filter=^.*::(test_passed)( with data set .*)?$']);
+            expect(parse(['--filter="^.*::(test_passed)( with data set .*)?$"'], [])).toEqual([
+                '--filter=^.*::(test_passed)( with data set .*)?$',
+            ]);
         });
 
         it('should join multiple parameters', () => {
-            expect(parseArguments(['-c /app/phpunit.xml', '--verbose'], ['configuration'])).toEqual(
-                ['--verbose'],
-            );
+            expect(parse(['-c /app/phpunit.xml', '--verbose'], ['configuration'])).toEqual([
+                '--verbose',
+            ]);
         });
 
         it('should decode URI-encoded positionals', () => {
-            expect(parseArguments(['tests%2FUnit'], [])).toEqual(['tests/Unit']);
+            expect(parse(['tests%2FUnit'], [])).toEqual(['tests/Unit']);
         });
     });
 });

@@ -1,17 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { phpUnitProject } from '../../test-support/fixtures';
 import { EOL } from '../constants';
-import { PHPUnitXML } from '../PHPUnitXML/PHPUnitXML';
 import { TeamcityEvent, type TestSuiteFinished, type TestSuiteStarted } from '../TestOutput/types';
 import { Printer } from './Printer';
 import { PRESET_COLLISION } from './PrinterConfig';
 
 describe('Printer suite filtering', () => {
-    const phpUnitXML = new PHPUnitXML().setRoot(phpUnitProject(''));
     let printer: Printer;
 
     beforeEach(() => {
-        printer = new Printer(phpUnitXML, { ...PRESET_COLLISION, colors: false });
+        printer = new Printer({ ...PRESET_COLLISION, colors: false });
         printer.start('command');
     });
 

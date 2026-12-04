@@ -8,8 +8,14 @@ import { TYPES } from '../types';
 export class DebugSessionManager {
     constructor(@inject(TYPES.WorkspaceFolder) private workspaceFolder: WorkspaceFolder) {}
 
-    async wrap<T>(xdebug: XdebugDebug | undefined, fn: () => Promise<T>): Promise<T> {
-        const session = xdebug?.isEnabled() ? await this.startDebugging(xdebug) : undefined;
+    async wrap<T>(
+        xdebug: XdebugDebug | undefined,
+        fn: () => Promise<T>,
+        launchName?: string,
+    ): Promise<T> {
+        const session = xdebug?.isEnabled()
+            ? await this.startDebugging(xdebug, launchName)
+            : undefined;
 
         try {
             return await fn();
@@ -20,7 +26,10 @@ export class DebugSessionManager {
         }
     }
 
-    private async startDebugging(xdebug: XdebugDebug): Promise<DebugSession | undefined> {
+    private async startDebugging(
+        xdebug: XdebugDebug,
+        launchName?: string,
+    ): Promise<DebugSession | undefined> {
         let session: DebugSession | undefined;
         const listener = debug.onDidStartDebugSession((started) => {
             if (!session && this.belongsToFolder(started)) {
@@ -29,7 +38,15 @@ export class DebugSessionManager {
         });
 
         try {
-            await debug.startDebugging(this.workspaceFolder, xdebug.debugTarget());
+            await debug.startDebugging(
+                this.workspaceFolder,
+                launchName ?? {
+                    type: 'php',
+                    request: 'launch',
+                    name: 'PHPUnit',
+                    port: xdebug.port,
+                },
+            );
         } finally {
             listener.dispose();
         }

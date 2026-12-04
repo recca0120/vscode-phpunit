@@ -17,18 +17,13 @@ import {
 } from 'vscode';
 import { Configuration } from './Configuration';
 import { ObserverFactory } from './Observers';
-import {
-    readEditorText,
-    TestFileDiscovery,
-    TestFileWatcher,
-    TestWatchManager,
-} from './TestDiscovery';
+import { readEditorText, TestFileDiscovery, TestFileWatcher } from './TestDiscovery';
 import {
     DebugSessionManager,
-    TestCommandFactory,
     TestQueueBuilder,
     TestRunDispatcher,
     TestRunHandler,
+    TestWatchManager,
 } from './TestExecution';
 import { TestTree } from './TestTree';
 import { TYPES } from './types';
@@ -85,7 +80,6 @@ function createChildContainer(parent: Container, workspaceFolder: WorkspaceFolde
         })
         .inSingletonScope();
 
-    child.bind(TestCommandFactory).toSelf().inSingletonScope();
     child.bind(ObserverFactory).toSelf().inSingletonScope();
     child
         .bind(ComposerAutoload)
