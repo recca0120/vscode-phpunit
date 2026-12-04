@@ -25,7 +25,6 @@ import {
 } from './TestDiscovery';
 import {
     DebugSessionManager,
-    TestCommandFactory,
     TestQueueBuilder,
     TestRunDispatcher,
     TestRunHandler,
@@ -85,7 +84,6 @@ function createChildContainer(parent: Container, workspaceFolder: WorkspaceFolde
         })
         .inSingletonScope();
 
-    child.bind(TestCommandFactory).toSelf().inSingletonScope();
     child.bind(ObserverFactory).toSelf().inSingletonScope();
     child
         .bind(ComposerAutoload)
