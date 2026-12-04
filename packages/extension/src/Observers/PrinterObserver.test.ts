@@ -252,6 +252,8 @@ describe('PrinterObserver passes location and testId to writer', () => {
                 { file: 'vendor/phpunit/phpunit/src/Framework/Assert.php', line: 198 },
                 { file: '/app/tests/MyTest.php', line: 27 },
             ],
+            category: 'failure',
+            stackTrace: [],
             duration: 0,
         });
 

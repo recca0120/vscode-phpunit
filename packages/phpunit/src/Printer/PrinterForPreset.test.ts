@@ -85,6 +85,7 @@ function runLifecycle(printer: Printer) {
                 { file: 'vendor/phpunit/phpunit/src/Framework/Assert.php', line: 218 },
                 { file, line: 32 },
             ],
+            category: 'failure',
             duration: 29,
             type: 'comparisonFailure',
             actual: "Array &0 [\n    'e' => 'f',\n    0 => 'g',\n    1 => 'h',\n]",
@@ -110,6 +111,7 @@ function runLifecycle(printer: Printer) {
                 { file: 'vendor/phpunit/phpunit/src/Framework/Assert.php', line: 198 },
                 { file, line: 27 },
             ],
+            category: 'failure',
             duration: 0,
         }),
         printer.testIgnored({

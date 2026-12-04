@@ -51,18 +51,25 @@ export type TestFinished = BaseResult &
         duration: number;
     };
 
+export type FailureCategory = 'risky' | 'failure' | 'error';
+
+export type FailureFrame = { file: string; line: number };
+
 export type TestFailed = BaseResult &
     TestResultIdentify & {
         locationHint: string;
         message: string;
         details: { file: string; line: number; displayFile?: string }[];
+        category: FailureCategory;
+        location?: FailureFrame;
+        stackTrace: FailureFrame[];
         duration: number;
         type?: string;
         actual?: string;
         expected?: string;
     };
 
-export type TestIgnored = TestFailed;
+export type TestIgnored = Omit<TestFailed, 'category' | 'location' | 'stackTrace'>;
 
 export type TestSuiteFinished = BaseResult &
     Partial<

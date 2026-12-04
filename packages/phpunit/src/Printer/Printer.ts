@@ -1,6 +1,5 @@
 import { EOL } from '../constants';
 import type { PHPUnitXML } from '../PHPUnitXML/PHPUnitXML';
-import { classifyFailure } from '../TestOutput/classifyFailure';
 import {
     TeamcityEvent,
     type TestConfiguration,
@@ -319,7 +318,7 @@ export class Printer {
     }
 
     private classify(result: TestFailed): ErrorCategory {
-        return classifyFailure(result);
+        return result.category;
     }
 
     private formatError(result: TestFailed, index: number) {

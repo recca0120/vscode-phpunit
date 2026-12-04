@@ -11,7 +11,7 @@ Used by the [PHPUnit & Pest Test Explorer](https://marketplace.visualstudio.com/
 - **PHPUnit XML** — parse `phpunit.xml` / `phpunit.xml.dist` for testsuites, coverage, and configuration; a malformed file throws `XmlParseError` with its line
 - **Configuration files to watch** — `configurationFilesPattern(root)` gives the base directory and glob of `phpunit.xml` (or the file given with `-c`), `composer.json` and `composer.lock`
 - **Test command** — construct PHPUnit/Pest command lines with filter encoding, Xdebug support, and path mapping; `forTests` splits a run into one command per test, each with its own clover file in coverage mode
-- **Test output parsing** — parse Teamcity-formatted output into structured test results; `classifyFailure` tells an error from a failure, `locateFailure` finds the failing line and the rest of the stack, `requiredPestBinary` reads the binary Pest asks for when run with the PHPUnit one
+- **Test output parsing** — parse Teamcity-formatted output into structured test results; each failure carries a `category` (error, failure or risky), the `location` of the failing line and the rest of the `stackTrace`; `requiredPestBinary` reads the binary Pest asks for when run with the PHPUnit one
 - **Formatted output** — configurable Printer with format-string presets (`progress`, `collision`, `pretty`) and ANSI color support
 - **Test index** — `TestIndex` tracks the test files, class inheritance and traits; `notRunByOnly` tells which tests Pest's `->only()` keeps from running
 - **Test hierarchy** — `buildTestHierarchy` arranges the definitions into plain `TestNode` trees (testsuite / namespace / class / method / dataset)
@@ -151,8 +151,6 @@ import {
   TestRunner,
   TestRunnerEvent,
   TeamcityEvent,
-  classifyFailure,
-  locateFailure,
   requiredPestBinary,
 } from '@vscode-phpunit/phpunit';
 
@@ -173,8 +171,9 @@ runner.on(TeamcityEvent.testFailed, (result) => {
   console.log('Failed:', result.name, result.message);
   // result.details — [{file, line}] stack trace
   // result.actual / result.expected — for comparison failures
-  classifyFailure(result); // 'error' | 'failure' | 'risky'
-  locateFailure(result);   // { location?: {file, line}, stackTrace: [{file, line}] }
+  // result.category — 'error' | 'failure' | 'risky'
+  // result.location — {file, line} of the failing frame in the test file, if any
+  // result.stackTrace — the remaining [{file, line}] frames
 });
 runner.on(TeamcityEvent.testFinished, (result) => {
   console.log('Passed:', result.name, `${result.duration}ms`);

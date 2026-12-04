@@ -7,7 +7,13 @@ import type {
     TestSuiteFinished,
     TestSuiteStarted,
 } from '@vscode-phpunit/phpunit';
-import { AliasMap, TestOutputParser, TestType } from '@vscode-phpunit/phpunit';
+import {
+    AliasMap,
+    finalizeResult,
+    RemotePathMapper,
+    TestOutputParser,
+    TestType,
+} from '@vscode-phpunit/phpunit';
 import { phpUnitProjectWin } from '@vscode-phpunit/phpunit/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -31,6 +37,8 @@ function createTestFailed(overrides: Partial<TestFailed> = {}): TestFailed {
         locationHint: 'php_qn:///project/tests/ExampleTest.php::Tests\\ExampleTest::test_example',
         message: 'Failed asserting that false is true.',
         details: [],
+        category: 'failure',
+        stackTrace: [],
         duration: 0.1,
         ...overrides,
     };
@@ -228,6 +236,8 @@ describe('TestResultObserver', () => {
                     { file: '/project/tests/ExampleTest.php', line: 10 },
                     { file: '/project/tests/ExampleTest.php', line: 20 },
                 ],
+                location: { file: '/project/tests/ExampleTest.php', line: 10 },
+                stackTrace: [{ file: '/project/tests/ExampleTest.php', line: 20 }],
             }),
         );
 
@@ -244,6 +254,8 @@ describe('TestResultObserver', () => {
                 locationHint:
                     'php_qn:///project/tests/TestCase.php::\\Tests\\ExampleTest::test_example',
                 details: [{ file: '/project/tests/TestCase.php', line: 7 }],
+                location: { file: '/project/tests/TestCase.php', line: 7 },
+                stackTrace: [],
             }),
         );
 
@@ -260,6 +272,8 @@ describe('TestResultObserver', () => {
                     { file: '/project/tests/ExampleTest.php', line: 10 },
                     { file: '/project/tests/ExampleTest.php', line: 20 },
                 ],
+                location: { file: '/project/tests/ExampleTest.php', line: 10 },
+                stackTrace: [{ file: '/project/tests/ExampleTest.php', line: 20 }],
             }),
         );
 
@@ -275,6 +289,7 @@ describe('TestResultObserver', () => {
             createTestFailed({
                 file: '/project/tests/Unit/ArchTest.php',
                 details: [{ file: '/project/src/Calculator.php', line: 7 }],
+                stackTrace: [{ file: '/project/src/Calculator.php', line: 7 }],
             }),
         );
 
@@ -411,8 +426,11 @@ describe('TestResultObserver', () => {
         parser.parse(
             `##teamcity[testFailed name='${testName}' message='Failed asserting that two arrays are identical.' details='' duration='0' flowId='${flowId}']`,
         );
-        const childFinished = parser.parse(
-            `##teamcity[testFinished name='${testName}' duration='0' flowId='${flowId}']`,
+        const childFinished = finalizeResult(
+            parser.parse(
+                `##teamcity[testFinished name='${testName}' duration='0' flowId='${flowId}']`,
+            ) as TestFailed,
+            new RemotePathMapper({ cwd: '/' }, {}),
         ) as TestFailed;
         obs.testFailed(childFinished);
 

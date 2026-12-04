@@ -6,10 +6,10 @@ import { StringDecoder } from 'node:string_decoder';
 import { CloverParser, type FileCoverageData } from '../TestCoverage';
 import { TestOutputParser, type TestResult } from '../TestOutput';
 import { OutputLineParser } from '../TestOutput/OutputLineParser';
+import { finalizeResult } from './finalizeResult';
 import type { ProcessCommand } from './ProcessCommand';
 import { TestRunnerEvent } from './TestRunnerEvent';
 import type { TestRunnerEmitter } from './TestRunnerObserver';
-import { toLocalResult } from './toLocalResult';
 
 const TEAMCITY_PATTERN = /##teamcity\[/i;
 
@@ -155,7 +155,7 @@ export class TestRunnerProcess {
             return;
         }
 
-        const replaced = toLocalResult(result, this.command.paths);
+        const replaced = finalizeResult(result, this.command.paths);
         if ('event' in replaced) {
             events.emit(replaced.event, replaced);
         }

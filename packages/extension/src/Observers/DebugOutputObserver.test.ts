@@ -54,6 +54,8 @@ const makeFailed = (id: string, locationHint: string, file: string): TestFailed 
     locationHint,
     message: 'assertion failed',
     details: [],
+    category: 'failure',
+    stackTrace: [],
     duration: 10,
 });
 
