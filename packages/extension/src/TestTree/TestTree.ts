@@ -16,7 +16,7 @@ import type {
     TestRunRequest,
     Uri,
 } from 'vscode';
-import type { URI } from 'vscode-uri';
+import { URI } from 'vscode-uri';
 import { TYPES } from '../types';
 import { icon, TestHierarchyBuilder } from './TestHierarchyBuilder';
 import { TestItemRegistry } from './TestItemRegistry';
@@ -79,6 +79,12 @@ export class TestTree {
 
     definitionOf(testItem: TestItem): TestDefinition | undefined {
         return this.registry.definitionOf(testItem.id);
+    }
+
+    definitionsIn(file: string): TestDefinition[] {
+        return this.registry
+            .entriesIn(URI.file(file).toString())
+            .map(([, definition]) => definition);
     }
 
     addDatasetChild(result: TestStarted): TestItem | undefined {

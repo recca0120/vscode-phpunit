@@ -11,7 +11,6 @@ import type { IndexChange } from './IndexChange';
 import type { IndexedFile } from './IndexedFile';
 import { IndexStore } from './IndexStore';
 import { InheritanceResolver } from './InheritanceResolver';
-import { notRunByOnly } from './notRunByOnly';
 import { TestSuiteMatcher } from './TestSuiteMatcher';
 
 export class TestIndex {
@@ -89,10 +88,6 @@ export class TestIndex {
 
     find(uri: URI): IndexedFile<TestDefinition> | undefined {
         return this.store.find(uri);
-    }
-
-    notRunByOnly(queued: TestDefinition[]): TestDefinition[] {
-        return notRunByOnly(queued, (file) => this.find(URI.file(file))?.tests ?? []);
     }
 
     *files() {
