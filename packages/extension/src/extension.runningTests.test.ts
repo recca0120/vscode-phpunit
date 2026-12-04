@@ -1,10 +1,10 @@
 import { initTreeSitter } from '@vscode-phpunit/phpunit';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import type { ExtensionContext } from 'vscode';
-import { createExtensionContext } from '../../../fakes/extensionContext';
-import { openWorkspace } from '../../../fakes/openWorkspace';
-import { expectSpawned } from '../../../test-support/process';
-import { activateAndRun, byVersion, expectTestResultCalled, stubs } from '../support';
+import { createExtensionContext } from '../fakes/extensionContext';
+import { openWorkspace } from '../fakes/openWorkspace';
+import { expectSpawned } from '../test-support/process';
+import { activateAndRun, byVersion, expectTestResultCalled, stubs } from '../test-support/support';
 
 describe.each(stubs.phpUnit)(
     'PHPUnit $name ($phpUnitVersion)',

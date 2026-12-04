@@ -1,16 +1,16 @@
 import { initTreeSitter } from '@vscode-phpunit/phpunit';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { commands, type ExtensionContext, Uri, type WorkspaceFolder, workspace } from 'vscode';
-import { createExtensionContext } from '../../fakes/extensionContext';
+import { createExtensionContext } from '../fakes/extensionContext';
 import {
     fileSystemWatchers,
     maxConcurrentFindFiles,
     resetFindFilesConcurrency,
-} from '../../fakes/fileSystemWatchers';
-import { openWorkspace } from '../../fakes/openWorkspace';
-import { changeWorkspaceFolders, workspaceFoldersListener } from '../../fakes/vscodeEvents';
-import { activateExtension } from './harness';
-import { stubs } from './support';
+} from '../fakes/fileSystemWatchers';
+import { openWorkspace } from '../fakes/openWorkspace';
+import { changeWorkspaceFolders, workspaceFoldersListener } from '../fakes/vscodeEvents';
+import { activateExtension } from '../test-support/harness';
+import { stubs } from '../test-support/support';
 
 let context: ExtensionContext;
 

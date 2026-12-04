@@ -2,11 +2,11 @@ import { initTreeSitter } from '@vscode-phpunit/phpunit';
 import { phpUnitProject } from '@vscode-phpunit/phpunit/testing';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { commands, type ExtensionContext, Uri, window, workspace } from 'vscode';
-import { createExtensionContext } from '../../../fakes/extensionContext';
-import { openWorkspace, setActiveTextEditor } from '../../../fakes/openWorkspace';
-import { expectSpawned } from '../../../test-support/process';
-import { activateExtension } from '../harness';
-import { activateAndRun, methodFilter, stubs } from '../support';
+import { createExtensionContext } from '../fakes/extensionContext';
+import { openWorkspace, setActiveTextEditor } from '../fakes/openWorkspace';
+import { activateExtension } from '../test-support/harness';
+import { expectSpawned } from '../test-support/process';
+import { activateAndRun, methodFilter, stubs } from '../test-support/support';
 
 describe.each(stubs.phpUnit)('PHPUnit $name ($phpUnitVersion)', ({ root, binary, args }) => {
     let context: ExtensionContext;

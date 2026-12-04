@@ -3,13 +3,13 @@ import { CloverParser, initTreeSitter } from '@vscode-phpunit/phpunit';
 import { phpUnitProject } from '@vscode-phpunit/phpunit/testing';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { commands, type ExtensionContext, TestRunProfileKind, Uri } from 'vscode';
-import { createExtensionContext } from '../../../fakes/extensionContext';
-import { fireFileEvent } from '../../../fakes/fileSystemWatchers';
-import { openWorkspace, setActiveTextEditor } from '../../../fakes/openWorkspace';
-import { expectSpawned } from '../../../test-support/process';
-import { findItem } from '../../../test-support/testItems';
-import { activateExtension } from '../harness';
-import { methodFilter, stubs } from '../support';
+import { createExtensionContext } from '../fakes/extensionContext';
+import { fireFileEvent } from '../fakes/fileSystemWatchers';
+import { openWorkspace, setActiveTextEditor } from '../fakes/openWorkspace';
+import { activateExtension } from '../test-support/harness';
+import { expectSpawned } from '../test-support/process';
+import { methodFilter, stubs } from '../test-support/support';
+import { findItem } from '../test-support/testItems';
 
 describe.each(stubs.phpUnit)('PHPUnit $name ($phpUnitVersion)', ({ root, binary, args }) => {
     let context: ExtensionContext;

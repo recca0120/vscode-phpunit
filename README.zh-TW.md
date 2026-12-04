@@ -25,7 +25,7 @@
 VS Code 擴充套件，整合原生 Test Explorer UI。以 dev dependency 方式引用 `@vscode-phpunit/phpunit`；esbuild 將所有程式碼打包為單一 `dist/extension.js`。
 
 - **建置**：`esbuild` 打包至 `dist/extension.js`，並從 `node_modules/@vscode/tree-sitter-wasm/wasm/` 複製 WASM 檔到 `dist/`。
-- **測試**：Vitest — 單元測試，以及用假的 `vscode` 跑真實 PHPUnit/Pest 的驗收測試（`src/acceptance`）— 加上在真實 VS Code 跑的 `@vscode/test-cli` e2e 測試（`tests/`）
+- **測試**：Vitest — 單元測試，以及用假的 `vscode` 跑真實 PHPUnit/Pest 的驗收測試（`src/extension.*.test.ts`）— 加上在真實 VS Code 跑的 `@vscode/test-cli` e2e 測試（`tests/`）
 - **打包**：`@vscode/vsce` 產出 `.vsix`
 
 ## 開發

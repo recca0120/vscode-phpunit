@@ -28,14 +28,14 @@ export default defineConfig({
                 test: {
                     name: 'unit',
                     include: ['**/__tests__/**/*.test.[jt]s?(x)', '**/?(*.)+(spec|test).[tj]s?(x)'],
-                    exclude: ['src/acceptance/**'],
+                    exclude: ['src/extension.*.test.ts'],
                 },
             },
             {
                 extends: true,
                 test: {
                     name: 'acceptance',
-                    include: ['src/acceptance/**/*.test.ts'],
+                    include: ['src/extension.*.test.ts'],
                     testTimeout: 30_000,
                 },
             },

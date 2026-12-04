@@ -3,11 +3,11 @@ import { initTreeSitter } from '@vscode-phpunit/phpunit';
 import { fixturePath } from '@vscode-phpunit/phpunit/testing';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import type { ExtensionContext, TestItem } from 'vscode';
-import { createExtensionContext } from '../../fakes/extensionContext';
-import { openWorkspace } from '../../fakes/openWorkspace';
-import { childIds } from '../../test-support/testItems';
-import { activateExtension } from './harness';
-import { stubs } from './support';
+import { createExtensionContext } from '../fakes/extensionContext';
+import { openWorkspace } from '../fakes/openWorkspace';
+import { activateExtension } from '../test-support/harness';
+import { stubs } from '../test-support/support';
+import { childIds } from '../test-support/testItems';
 
 const method = 'Newline Data Set (Regressions\\NewlineDataSet)::Key';
 

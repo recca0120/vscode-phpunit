@@ -3,10 +3,10 @@ import { initTreeSitter } from '@vscode-phpunit/phpunit';
 import { phpUnitProject } from '@vscode-phpunit/phpunit/testing';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CancellationTokenSource, type ExtensionContext, type TestItem, window } from 'vscode';
-import { createExtensionContext } from '../../fakes/extensionContext';
-import { openWorkspace } from '../../fakes/openWorkspace';
-import { findItem } from '../../test-support/testItems';
-import { activateExtension } from './harness';
+import { createExtensionContext } from '../fakes/extensionContext';
+import { openWorkspace } from '../fakes/openWorkspace';
+import { activateExtension } from '../test-support/harness';
+import { findItem } from '../test-support/testItems';
 
 let context: ExtensionContext;
 

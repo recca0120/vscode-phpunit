@@ -2,15 +2,15 @@ import { type ChildProcess, type SpawnOptions, spawn } from 'node:child_process'
 import { initTreeSitter, TestType } from '@vscode-phpunit/phpunit';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { commands, type ExtensionContext, type TestItem, TestRunProfileKind, Uri } from 'vscode';
-import { busyChangesOf } from '../../fakes/busyChanges';
-import { startOneDebugSessionPerFolder, stoppedDebugSessions } from '../../fakes/debugSessions';
-import { createExtensionContext } from '../../fakes/extensionContext';
-import { openWorkspace } from '../../fakes/openWorkspace';
-import { expectSpawned } from '../../test-support/process';
-import { findItem } from '../../test-support/testItems';
-import { icon } from '../TestTree/TestHierarchyBuilder';
-import { activateExtension } from './harness';
-import { stubs } from './support';
+import { busyChangesOf } from '../fakes/busyChanges';
+import { startOneDebugSessionPerFolder, stoppedDebugSessions } from '../fakes/debugSessions';
+import { createExtensionContext } from '../fakes/extensionContext';
+import { openWorkspace } from '../fakes/openWorkspace';
+import { activateExtension } from '../test-support/harness';
+import { expectSpawned } from '../test-support/process';
+import { stubs } from '../test-support/support';
+import { findItem } from '../test-support/testItems';
+import { icon } from './TestTree/TestHierarchyBuilder';
 
 let context: ExtensionContext;
 

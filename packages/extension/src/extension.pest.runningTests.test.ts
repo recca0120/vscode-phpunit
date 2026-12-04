@@ -1,10 +1,16 @@
 import { initTreeSitter } from '@vscode-phpunit/phpunit';
 import { afterEach, beforeAll, beforeEach, describe, it, vi } from 'vitest';
 import type { ExtensionContext } from 'vscode';
-import { createExtensionContext } from '../../../fakes/extensionContext';
-import { openWorkspace } from '../../../fakes/openWorkspace';
-import { expectSpawned } from '../../../test-support/process';
-import { activateAndRun, byVersion, expectTestResultCalled, methodFilter, stubs } from '../support';
+import { createExtensionContext } from '../fakes/extensionContext';
+import { openWorkspace } from '../fakes/openWorkspace';
+import { expectSpawned } from '../test-support/process';
+import {
+    activateAndRun,
+    byVersion,
+    expectTestResultCalled,
+    methodFilter,
+    stubs,
+} from '../test-support/support';
 
 describe.skipIf(stubs.pest.length === 0)('Pest', () => {
     describe.each(stubs.pest)(

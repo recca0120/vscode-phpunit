@@ -2,9 +2,9 @@ import { join } from 'node:path';
 import { initTreeSitter } from '@vscode-phpunit/phpunit';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { type ExtensionContext, Uri, window, workspace } from 'vscode';
-import { createExtensionContext } from '../../../fakes/extensionContext';
-import { openWorkspace } from '../../../fakes/openWorkspace';
-import { activateAndRun, stubs } from '../support';
+import { createExtensionContext } from '../fakes/extensionContext';
+import { openWorkspace } from '../fakes/openWorkspace';
+import { activateAndRun, stubs } from '../test-support/support';
 
 describe.skipIf(stubs.pest.length === 0)('Pest', () => {
     describe.each(stubs.pest)('Pest $name ($pestVersion)', ({ name, root, binary }) => {

@@ -2,12 +2,12 @@ import { initTreeSitter, TestType } from '@vscode-phpunit/phpunit';
 import { phpUnitProject } from '@vscode-phpunit/phpunit/testing';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type ExtensionContext, Uri, workspace } from 'vscode';
-import { createExtensionContext } from '../../../fakes/extensionContext';
-import { openWorkspace } from '../../../fakes/openWorkspace';
-import { childIds, childLabels, countItems, findItem } from '../../../test-support/testItems';
-import { icon } from '../../TestTree/TestHierarchyBuilder';
-import { activateExtension } from '../harness';
-import { stubs } from '../support';
+import { createExtensionContext } from '../fakes/extensionContext';
+import { openWorkspace } from '../fakes/openWorkspace';
+import { activateExtension } from '../test-support/harness';
+import { stubs } from '../test-support/support';
+import { childIds, childLabels, countItems, findItem } from '../test-support/testItems';
+import { icon } from './TestTree/TestHierarchyBuilder';
 
 describe.each(stubs.phpUnit)('PHPUnit $name ($phpUnitVersion)', ({ root, binary, args }) => {
     let context: ExtensionContext;
