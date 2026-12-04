@@ -1,6 +1,6 @@
 import { relative } from 'node:path';
 import { PHPUnitXML } from '@vscode-phpunit/phpunit';
-import { phpUnitProject } from '@vscode-phpunit/phpunit/testing';
+import { pestProject, phpUnitProject } from '@vscode-phpunit/phpunit/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { CancellationToken, DocumentLink } from 'vscode';
 import { createTextDocument } from '../../fakes/textDocument';
@@ -126,5 +126,21 @@ at src/Calculator.php:7
         ) as DocumentLink[];
 
         expect(links).toHaveLength(1);
+    });
+
+    it('resolves relative paths from the project root when phpunit.xml lives in a subdirectory', async () => {
+        const nested = await new PHPUnitXML().loadFile(pestProject('v2/phpunit.xml'));
+        const nestedProvider = new PHPUnitLinkProvider(() => [nested]);
+
+        const links = nestedProvider.provideDocumentLinks(
+            createTextDocument('at tests/Feature/ExampleTest.php:10'),
+            {} as unknown as CancellationToken,
+        ) as DocumentLink[];
+
+        expect(
+            links.map((link) =>
+                relative(pestProject(''), link.target?.fsPath ?? '').replace(/\\/g, '/'),
+            ),
+        ).toEqual(['tests/Feature/ExampleTest.php']);
     });
 });
