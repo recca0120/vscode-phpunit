@@ -51,7 +51,7 @@ export class WorkspaceFolderManager {
             ),
         );
 
-        this.applyFolderRoots();
+        this.attachAll();
         this.setupFileChangeListeners();
     }
 
@@ -146,33 +146,16 @@ export class WorkspaceFolderManager {
         const folderContext = this.folders.get(key);
         if (folderContext) {
             this.cleanupContext(folderContext);
+            folderContext.detach(this.ctrl);
         }
-        this.ctrl.items.delete(`folder:${key}`);
         this.folders.delete(key);
-    }
-
-    private applyFolderRoots(): void {
-        const folderContexts = this.contexts();
-        const isMulti = folderContexts.length > 1;
-
-        for (const folderContext of folderContexts) {
-            folderContext.tree.setRootItems(undefined);
-        }
-
-        this.ctrl.items.replace([]);
-
-        if (isMulti) {
-            for (const folderContext of folderContexts) {
-                this.createFolderRoot(folderContext);
-            }
-        }
     }
 
     private handleFolderChange(event: {
         added: readonly WorkspaceFolder[];
         removed: readonly WorkspaceFolder[];
     }): { needsReload: boolean; addedContexts: WorkspaceFolderContext[] } {
-        const prevCount = this.folders.size;
+        const wasMultiRoot = this.isMultiRoot();
 
         for (const folder of event.added) {
             this.add(folder);
@@ -181,36 +164,40 @@ export class WorkspaceFolderManager {
             this.remove(folder);
         }
 
-        const newCount = this.folders.size;
-        const wasMulti = prevCount > 1;
-        const isMulti = newCount > 1;
-        const crossedBoundary = wasMulti !== isMulti;
         const addedContexts = event.added.flatMap((folder) => {
             const folderContext = this.contextOf(folder.uri.toString());
             return folderContext ? [folderContext] : [];
         });
 
-        if (crossedBoundary) {
-            this.applyFolderRoots();
+        if (wasMultiRoot !== this.isMultiRoot()) {
+            this.attachAll();
             return { needsReload: true, addedContexts };
         }
 
-        if (isMulti) {
+        if (this.isMultiRoot()) {
             for (const folderContext of addedContexts) {
-                this.createFolderRoot(folderContext);
+                folderContext.attach(this.ctrl, true);
             }
         }
 
         return { needsReload: false, addedContexts };
     }
 
+    private isMultiRoot(): boolean {
+        return this.folders.size > 1;
+    }
+
+    private attachAll(): void {
+        this.ctrl.items.replace([]);
+
+        for (const folderContext of this.contexts()) {
+            folderContext.attach(this.ctrl, this.isMultiRoot());
+        }
+    }
+
     private cleanupContext(folderContext: WorkspaceFolderContext): void {
         folderContext.watcher.dispose();
         folderContext.tree.clear();
         folderContext.fileChanged.dispose();
-    }
-
-    private createFolderRoot(folderContext: WorkspaceFolderContext): void {
-        this.ctrl.items.add(folderContext.tree.createFolderRoot(folderContext.folder));
     }
 }
