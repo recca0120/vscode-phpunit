@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { phpUnitProject } from '../../test-support/fixtures';
 import { Configuration } from '../Configuration';
-import { createTestCommand } from './createTestCommand';
 import { Mode } from './Option/Xdebug';
+import { TestCommand } from './TestCommand';
 
 const givenInputs = (inputs: { mode?: Mode; launch?: { port?: number } } = {}) => ({
     cwd: phpUnitProject(''),
@@ -13,11 +13,11 @@ const givenInputs = (inputs: { mode?: Mode; launch?: { port?: number } } = {}) =
 const givenConfiguration = (settings: Record<string, unknown> = {}) =>
     new Configuration({ php: 'php', phpunit: 'vendor/bin/phpunit', ...settings });
 
-describe('createTestCommand', () => {
+describe('TestCommand.create', () => {
     it('maps the local paths of the command with the paths setting', async () => {
         const configuration = givenConfiguration({ paths: { [phpUnitProject('')]: '/var/www' } });
 
-        const command = await createTestCommand(configuration, givenInputs());
+        const command = await TestCommand.create(configuration, givenInputs());
 
         expect(command.withArguments(phpUnitProject('tests/FooTest.php')).build().args).toContain(
             '/var/www/tests/FooTest.php',
@@ -25,7 +25,7 @@ describe('createTestCommand', () => {
     });
 
     it('starts Xdebug in debug mode on the port of the launch configuration', async () => {
-        const command = await createTestCommand(
+        const command = await TestCommand.create(
             givenConfiguration(),
             givenInputs({ mode: Mode.debug, launch: { port: 9333 } }),
         );
@@ -36,7 +36,7 @@ describe('createTestCommand', () => {
     });
 
     it('starts Xdebug in coverage mode', async () => {
-        const command = await createTestCommand(
+        const command = await TestCommand.create(
             givenConfiguration(),
             givenInputs({ mode: Mode.coverage }),
         );
@@ -45,7 +45,7 @@ describe('createTestCommand', () => {
     });
 
     it('leaves Xdebug out without a mode', async () => {
-        const command = await createTestCommand(givenConfiguration(), givenInputs());
+        const command = await TestCommand.create(givenConfiguration(), givenInputs());
 
         expect(command.build().args.filter((arg) => arg.startsWith('-dxdebug'))).toEqual([]);
     });

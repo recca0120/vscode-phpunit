@@ -1,8 +1,7 @@
 import {
-    createTestCommand,
     Mode,
     PHPUnitXML,
-    type TestCommand,
+    TestCommand,
     type TestDefinition,
     TestRunner,
     TestRunnerEvent,
@@ -58,7 +57,7 @@ export class TestRunHandler {
         cancellation?: CancellationToken,
     ) {
         const launch = this.launchConfiguration();
-        const command = await createTestCommand(this.config, {
+        const command = await TestCommand.create(this.config, {
             cwd: this.phpUnitXML.root(),
             folder: this.workspaceFolder.uri.fsPath,
             mode: this.modeOf(request.profile?.kind),
