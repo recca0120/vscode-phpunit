@@ -1,6 +1,6 @@
 import { PHPUnitXML } from '@vscode-phpunit/phpunit';
 import type { Container } from 'inversify';
-import type { EventEmitter, Uri, WorkspaceFolder } from 'vscode';
+import type { EventEmitter, TestController, Uri, WorkspaceFolder } from 'vscode';
 import { Configuration } from './Configuration';
 import { TestFileDiscovery, TestFileWatcher } from './TestDiscovery';
 import { TestRunHandler, TestWatchManager } from './TestExecution';
@@ -48,5 +48,17 @@ export class WorkspaceFolderContext {
 
     get runHandler(): TestRunHandler {
         return this.container.get(TestRunHandler);
+    }
+
+    attach(ctrl: TestController, multiRoot: boolean): void {
+        this.tree.setRootItems(undefined);
+
+        if (multiRoot) {
+            ctrl.items.add(this.tree.createFolderRoot(this.folder));
+        }
+    }
+
+    detach(ctrl: TestController): void {
+        ctrl.items.delete(`folder:${this.key}`);
     }
 }

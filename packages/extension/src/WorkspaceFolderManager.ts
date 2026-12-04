@@ -2,13 +2,13 @@ import { inject, injectable } from 'inversify';
 import {
     type Disposable,
     type Event,
+    type TestController,
     type Uri,
     EventEmitter as VscodeEventEmitter,
     type WorkspaceFolder,
     window,
     workspace,
 } from 'vscode';
-import { TestExplorerLayout } from './TestExplorerLayout';
 import type { ChildContainerFactory } from './types';
 import { TYPES } from './types';
 import { WorkspaceFolderContext } from './WorkspaceFolderContext';
@@ -22,7 +22,7 @@ export class WorkspaceFolderManager {
 
     constructor(
         @inject(TYPES.ChildContainerFactory) private createChildContainer: ChildContainerFactory,
-        @inject(TestExplorerLayout) private layout: TestExplorerLayout,
+        @inject(TYPES.TestController) private ctrl: TestController,
     ) {
         this.onDidReload = this._onDidReload.event;
     }
@@ -51,7 +51,7 @@ export class WorkspaceFolderManager {
             ),
         );
 
-        this.layout.rebuild(this.contexts());
+        this.attachAll();
         this.setupFileChangeListeners();
     }
 
@@ -98,7 +98,7 @@ export class WorkspaceFolderManager {
             this.cleanupContext(folderContext);
         }
         this.folders.clear();
-        this.layout.clear();
+        this.ctrl.items.replace([]);
         this._onDidReload.dispose();
     }
 
@@ -146,8 +146,8 @@ export class WorkspaceFolderManager {
         const folderContext = this.folders.get(key);
         if (folderContext) {
             this.cleanupContext(folderContext);
+            folderContext.detach(this.ctrl);
         }
-        this.layout.detach(key);
         this.folders.delete(key);
     }
 
@@ -155,6 +155,8 @@ export class WorkspaceFolderManager {
         added: readonly WorkspaceFolder[];
         removed: readonly WorkspaceFolder[];
     }): { needsReload: boolean; addedContexts: WorkspaceFolderContext[] } {
+        const wasMultiRoot = this.isMultiRoot();
+
         for (const folder of event.added) {
             this.add(folder);
         }
@@ -167,10 +169,30 @@ export class WorkspaceFolderManager {
             return folderContext ? [folderContext] : [];
         });
 
-        return {
-            needsReload: this.layout.sync(this.contexts(), addedContexts),
-            addedContexts,
-        };
+        if (wasMultiRoot !== this.isMultiRoot()) {
+            this.attachAll();
+            return { needsReload: true, addedContexts };
+        }
+
+        if (this.isMultiRoot()) {
+            for (const folderContext of addedContexts) {
+                folderContext.attach(this.ctrl, true);
+            }
+        }
+
+        return { needsReload: false, addedContexts };
+    }
+
+    private isMultiRoot(): boolean {
+        return this.folders.size > 1;
+    }
+
+    private attachAll(): void {
+        this.ctrl.items.replace([]);
+
+        for (const folderContext of this.contexts()) {
+            folderContext.attach(this.ctrl, this.isMultiRoot());
+        }
     }
 
     private cleanupContext(folderContext: WorkspaceFolderContext): void {
