@@ -1,6 +1,4 @@
 import {
-    classifyFailure,
-    locateFailure,
     notRunByOnly,
     type TestDefinition,
     type TestFailed,
@@ -64,8 +62,7 @@ export class TestResultObserver implements TestRunnerObserver {
     }
 
     testFailed(result: TestFailed): void {
-        const report =
-            classifyFailure(result) === 'error' ? this.testRun.errored : this.testRun.failed;
+        const report = result.category === 'error' ? this.testRun.errored : this.testRun.failed;
         this.doRun(
             result,
             (test) => report.call(this.testRun, test, this.message(result, test), result.duration),
@@ -92,13 +89,13 @@ export class TestResultObserver implements TestRunnerObserver {
         );
     }
 
-    private message(result: TestFailed | TestIgnored, test: TestItem) {
+    private message(result: TestFailed, test: TestItem) {
         const message =
             result.expected !== undefined && result.actual !== undefined
                 ? TestMessage.diff(result.message, result.expected, result.actual)
                 : new TestMessage(result.message);
 
-        const { location, stackTrace } = locateFailure(result);
+        const { location, stackTrace } = result;
         if (!test.uri || (!location && stackTrace.length === 0)) {
             return message;
         }

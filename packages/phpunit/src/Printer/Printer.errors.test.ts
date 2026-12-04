@@ -179,6 +179,7 @@ describe('Printer error grouping', () => {
             id: 'App\\Test::test_throw',
             file: '',
             message: 'Exception: something went wrong',
+            category: 'error',
             details: [],
             duration: 0,
         });
@@ -191,6 +192,7 @@ describe('Printer error grouping', () => {
             file: '',
             message: 'Failed asserting that false is true.',
             details: [],
+            category: 'failure',
             duration: 0,
         });
 
@@ -212,6 +214,7 @@ describe('Printer error grouping', () => {
             file: '',
             message: 'Failed asserting that 1 is 2.',
             details: [],
+            category: 'failure',
             duration: 0,
         });
         printer.testFinished({
@@ -223,6 +226,7 @@ describe('Printer error grouping', () => {
             file: '',
             message: 'Failed asserting that 3 is 4.',
             details: [],
+            category: 'failure',
             duration: 0,
         });
 
@@ -239,6 +243,7 @@ describe('Printer error grouping', () => {
             id: 'App\\Test::test_risky',
             file: '',
             message: 'This test did not perform any assertions',
+            category: 'risky',
             details: [],
             duration: 0,
         });
@@ -258,6 +263,7 @@ describe('Printer error grouping', () => {
             file: '',
             message: 'Failed asserting that false is true.',
             details: [],
+            category: 'failure',
             duration: 0,
         });
 
@@ -276,6 +282,7 @@ describe('Printer error grouping', () => {
             id: 'App\\Test::test_err',
             file: '',
             message: 'Exception: boom',
+            category: 'error',
             details: [],
             duration: 0,
         });
@@ -288,6 +295,7 @@ describe('Printer error grouping', () => {
             file: '',
             message: 'Failed asserting that false is true.',
             details: [],
+            category: 'failure',
             duration: 0,
         });
 
