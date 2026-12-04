@@ -22,12 +22,6 @@ interface ParsedOption {
     option?: string;
 }
 
-export function parseArguments(parameters: string[], excludes: string[]): string[] {
-    const { options, positionals } = splitArguments(parameters, excludes);
-
-    return [...options, ...positionals];
-}
-
 export function parseArgumentGroups(groups: string[][], excludes: string[]): string[] {
     const parsed = groups.map((parameters) => splitArguments(parameters, excludes));
 
