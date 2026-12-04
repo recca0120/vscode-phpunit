@@ -4,7 +4,7 @@ import { TYPES } from './types';
 import type { WorkspaceFolderContext } from './WorkspaceFolderContext';
 
 @injectable()
-export class FolderRoots {
+export class TestExplorerLayout {
     private multi = false;
 
     constructor(@inject(TYPES.TestController) private ctrl: TestController) {}

@@ -8,7 +8,7 @@ import {
     window,
     workspace,
 } from 'vscode';
-import { FolderRoots } from './FolderRoots';
+import { TestExplorerLayout } from './TestExplorerLayout';
 import type { ChildContainerFactory } from './types';
 import { TYPES } from './types';
 import { WorkspaceFolderContext } from './WorkspaceFolderContext';
@@ -22,7 +22,7 @@ export class WorkspaceFolderManager {
 
     constructor(
         @inject(TYPES.ChildContainerFactory) private createChildContainer: ChildContainerFactory,
-        @inject(FolderRoots) private roots: FolderRoots,
+        @inject(TestExplorerLayout) private layout: TestExplorerLayout,
     ) {
         this.onDidReload = this._onDidReload.event;
     }
@@ -51,7 +51,7 @@ export class WorkspaceFolderManager {
             ),
         );
 
-        this.roots.rebuild(this.contexts());
+        this.layout.rebuild(this.contexts());
         this.setupFileChangeListeners();
     }
 
@@ -98,7 +98,7 @@ export class WorkspaceFolderManager {
             this.cleanupContext(folderContext);
         }
         this.folders.clear();
-        this.roots.clear();
+        this.layout.clear();
         this._onDidReload.dispose();
     }
 
@@ -147,7 +147,7 @@ export class WorkspaceFolderManager {
         if (folderContext) {
             this.cleanupContext(folderContext);
         }
-        this.roots.detach(key);
+        this.layout.detach(key);
         this.folders.delete(key);
     }
 
@@ -168,7 +168,7 @@ export class WorkspaceFolderManager {
         });
 
         return {
-            needsReload: this.roots.sync(this.contexts(), addedContexts),
+            needsReload: this.layout.sync(this.contexts(), addedContexts),
             addedContexts,
         };
     }

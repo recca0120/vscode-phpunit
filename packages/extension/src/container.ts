@@ -16,7 +16,6 @@ import {
     workspace,
 } from 'vscode';
 import { Configuration } from './Configuration';
-import { FolderRoots } from './FolderRoots';
 import { ObserverFactory } from './Observers';
 import { readEditorText, TestFileDiscovery, TestFileWatcher } from './TestDiscovery';
 import {
@@ -26,6 +25,7 @@ import {
     TestRunHandler,
     TestWatchManager,
 } from './TestExecution';
+import { TestExplorerLayout } from './TestExplorerLayout';
 import { TestTree } from './TestTree';
 import { TYPES } from './types';
 import { WorkspaceFolderManager } from './WorkspaceFolderManager';
@@ -43,7 +43,7 @@ export function createParentContainer(
         .bind(TYPES.ChildContainerFactory)
         .toConstantValue((folder: WorkspaceFolder) => createChildContainer(container, folder));
 
-    container.bind(FolderRoots).toSelf().inSingletonScope();
+    container.bind(TestExplorerLayout).toSelf().inSingletonScope();
     container.bind(WorkspaceFolderManager).toSelf().inSingletonScope();
     container.bind(TestRunDispatcher).toSelf().inSingletonScope();
     return container;
