@@ -104,20 +104,18 @@ export class PrinterObserver implements TestRunnerObserver {
 
     private isIdentifiable(
         result: TestResult,
-    ): result is TestResult & TestResultIdentify & { details?: TestFailed['details'] } {
+    ): result is TestResult & TestResultIdentify & { location?: TestFailed['location'] } {
         return 'id' in result && 'file' in result;
     }
 
     private toLocation(
-        result: TestResultIdentify & { details?: TestFailed['details'] },
+        result: TestResultIdentify & { location?: TestFailed['location'] },
     ): OutputLocation | undefined {
         if (!result.file) {
             return undefined;
         }
 
-        const detail = result.details?.find(({ file }) => file === result.file);
-
-        return { file: result.file, line: detail?.line ?? 1 };
+        return { file: result.file, line: result.location?.line ?? 1 };
     }
 
     private append(text: string | undefined, location?: OutputLocation, testId?: string) {

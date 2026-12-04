@@ -253,6 +253,7 @@ describe('PrinterObserver passes location and testId to writer', () => {
                 { file: '/app/tests/MyTest.php', line: 27 },
             ],
             category: 'failure',
+            location: { file: '/app/tests/MyTest.php', line: 27 },
             stackTrace: [],
             duration: 0,
         });
