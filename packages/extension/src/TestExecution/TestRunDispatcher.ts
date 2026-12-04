@@ -1,35 +1,32 @@
-import { type Container, inject, injectable } from 'inversify';
+import { inject, injectable } from 'inversify';
 import {
     type CancellationToken,
     type TestItem,
     type TestRunRequest,
     type Uri,
-    type WorkspaceFolder,
     workspace,
 } from 'vscode';
-import { TYPES } from '../types';
+import type { FolderScope } from '../FolderScope';
 import { WorkspaceFolderManager } from '../WorkspaceFolderManager';
-import { TestRunHandler } from './TestRunHandler';
-import { TestWatchManager } from './TestWatchManager';
 
 @injectable()
 export class TestRunDispatcher {
     constructor(@inject(WorkspaceFolderManager) private folderManager: WorkspaceFolderManager) {}
 
     async dispatch(request: TestRunRequest, cancellation: CancellationToken): Promise<void> {
-        const containers = this.folderManager.getAll();
+        const scopes = this.folderManager.scopes();
 
         if (request.continuous) {
-            for (const child of containers) {
-                await child.get(TestWatchManager).handleContinuousRun(request, cancellation);
+            for (const scope of scopes) {
+                await scope.watchManager.handleContinuousRun(request, cancellation);
             }
             return;
         }
 
         if (!request.include) {
             await Promise.all(
-                containers.map((child) =>
-                    child.get(TestRunHandler).startTestRun(request, undefined, cancellation),
+                scopes.map((scope) =>
+                    scope.runHandler.startTestRun(request, undefined, cancellation),
                 ),
             );
             return;
@@ -38,16 +35,16 @@ export class TestRunDispatcher {
         const groups = this.groupTestItemsByFolder(request.include);
 
         await Promise.all(
-            [...groups.values()].map(({ container, items }) =>
-                container.get(TestRunHandler).startTestRun(request, items, cancellation),
+            [...groups.values()].map(({ scope, items }) =>
+                scope.runHandler.startTestRun(request, items, cancellation),
             ),
         );
     }
 
     private groupTestItemsByFolder(
         testItems: readonly TestItem[],
-    ): Map<string, { container: Container; items: TestItem[] }> {
-        const groups = new Map<string, { container: Container; items: TestItem[] }>();
+    ): Map<string, { scope: FolderScope; items: TestItem[] }> {
+        const groups = new Map<string, { scope: FolderScope; items: TestItem[] }>();
 
         for (const testItem of testItems) {
             const uri = this.findTestItemUri(testItem);
@@ -60,9 +57,9 @@ export class TestRunDispatcher {
             }
 
             if (!groups.has(key)) {
-                const container = this.folderManager.getByKey(key);
-                if (container) {
-                    groups.set(key, { container, items: [] });
+                const scope = this.folderManager.scopeOf(key);
+                if (scope) {
+                    groups.set(key, { scope, items: [] });
                 }
             }
             groups.get(key)?.items.push(testItem);
@@ -73,14 +70,13 @@ export class TestRunDispatcher {
 
     private addToAllContainers(
         testItem: TestItem,
-        groups: Map<string, { container: Container; items: TestItem[] }>,
+        groups: Map<string, { scope: FolderScope; items: TestItem[] }>,
     ): void {
-        for (const child of this.folderManager.getAll()) {
-            const childKey = child.get<WorkspaceFolder>(TYPES.WorkspaceFolder).uri.toString();
-            if (!groups.has(childKey)) {
-                groups.set(childKey, { container: child, items: [] });
+        for (const scope of this.folderManager.scopes()) {
+            if (!groups.has(scope.key)) {
+                groups.set(scope.key, { scope, items: [] });
             }
-            groups.get(childKey)?.items.push(testItem);
+            groups.get(scope.key)?.items.push(testItem);
         }
     }
 

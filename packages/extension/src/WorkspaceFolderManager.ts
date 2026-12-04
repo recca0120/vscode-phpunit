@@ -2,7 +2,6 @@ import { type Container, inject, injectable } from 'inversify';
 import {
     type Disposable,
     type Event,
-    type EventEmitter,
     type TestController,
     type Uri,
     EventEmitter as VscodeEventEmitter,
@@ -10,16 +9,14 @@ import {
     window,
     workspace,
 } from 'vscode';
-import { TestFileDiscovery, TestFileWatcher } from './TestDiscovery';
-import { TestWatchManager } from './TestExecution';
-import { TestTree } from './TestTree';
+import { FolderScope } from './FolderScope';
 import type { ChildContainerFactory } from './types';
 import { TYPES } from './types';
 
 @injectable()
 export class WorkspaceFolderManager {
     readonly onDidReload: Event<void>;
-    private folders = new Map<string, Container>();
+    private folders = new Map<string, FolderScope>();
     private pendingOperation = Promise.resolve();
     private readonly _onDidReload = new VscodeEventEmitter<void>();
 
@@ -30,17 +27,25 @@ export class WorkspaceFolderManager {
         this.onDidReload = this._onDidReload.event;
     }
 
-    getByKey(key: string): Container | undefined {
+    scopes(): FolderScope[] {
+        return [...this.folders.values()];
+    }
+
+    scopeOf(key: string): FolderScope | undefined {
         return this.folders.get(key);
     }
 
-    getByUri(uri: Uri): Container | undefined {
+    scopeAt(uri: Uri): FolderScope | undefined {
         const folder = workspace.getWorkspaceFolder(uri);
         return folder ? this.folders.get(folder.uri.toString()) : undefined;
     }
 
+    getByKey(key: string): Container | undefined {
+        return this.scopeOf(key)?.container;
+    }
+
     getAll(): Container[] {
-        return [...this.folders.values()];
+        return this.scopes().map((scope) => scope.container);
     }
 
     async initialize(): Promise<void> {
@@ -49,7 +54,7 @@ export class WorkspaceFolderManager {
         }
 
         await Promise.all(
-            this.getAll().map((child) => child.get(TestFileDiscovery).loadWorkspaceConfiguration()),
+            this.scopes().map((scope) => scope.discovery.loadWorkspaceConfiguration()),
         );
 
         this.applyFolderRoots();
@@ -72,19 +77,19 @@ export class WorkspaceFolderManager {
     registerFolderChangeListener(): Disposable {
         return workspace.onDidChangeWorkspaceFolders((event) => {
             this.runExclusive(async () => {
-                const { needsReload, addedContainers } = this.handleFolderChange(event);
+                const { needsReload, addedScopes } = this.handleFolderChange(event);
 
                 if (needsReload) {
                     await this.reloadContainers();
                 } else {
-                    for (const child of addedContainers) {
-                        await child.get(TestFileDiscovery).loadWorkspaceConfiguration();
-                        await child.get(TestFileDiscovery).reloadAll();
+                    for (const scope of addedScopes) {
+                        await scope.discovery.loadWorkspaceConfiguration();
+                        await scope.discovery.reloadAll();
                     }
                 }
 
-                for (const child of addedContainers) {
-                    await this.startWatchingFolder(child);
+                for (const scope of addedScopes) {
+                    await this.startWatchingFolder(scope);
                 }
                 this._onDidReload.fire();
             }).catch((err) => {
@@ -95,8 +100,8 @@ export class WorkspaceFolderManager {
     }
 
     dispose(): void {
-        for (const container of this.folders.values()) {
-            this.cleanupContainer(container);
+        for (const scope of this.folders.values()) {
+            this.cleanupScope(scope);
         }
         this.folders.clear();
         this.ctrl.items.replace([]);
@@ -107,16 +112,16 @@ export class WorkspaceFolderManager {
         return this.folders.values();
     }
 
-    private add(folder: WorkspaceFolder): Container {
+    private add(folder: WorkspaceFolder): FolderScope {
         const key = folder.uri.toString();
         const existing = this.folders.get(key);
         if (existing) {
             return existing;
         }
 
-        const container = this.createChildContainer(folder);
-        this.folders.set(key, container);
-        return container;
+        const scope = new FolderScope(this.createChildContainer(folder));
+        this.folders.set(key, scope);
+        return scope;
     }
 
     private runExclusive(fn: () => Promise<void>): Promise<void> {
@@ -126,43 +131,43 @@ export class WorkspaceFolderManager {
     }
 
     private async reloadContainers(): Promise<void> {
-        await Promise.all(this.getAll().map((c) => c.get(TestFileDiscovery).reloadAll()));
+        await Promise.all(this.scopes().map((scope) => scope.discovery.reloadAll()));
     }
 
-    private async startWatchingFolder(child: Container): Promise<void> {
-        await child.get(TestFileWatcher).startWatching();
-        child.get(TestWatchManager).setupFileChangeListener();
+    private async startWatchingFolder(scope: FolderScope): Promise<void> {
+        await scope.watcher.startWatching();
+        scope.watchManager.setupFileChangeListener();
     }
 
     private setupFileChangeListeners(): void {
-        for (const child of this.getAll()) {
-            child.get(TestWatchManager).setupFileChangeListener();
+        for (const scope of this.scopes()) {
+            scope.watchManager.setupFileChangeListener();
         }
     }
 
     private remove(folder: WorkspaceFolder): void {
         const key = folder.uri.toString();
-        const container = this.folders.get(key);
-        if (container) {
-            this.cleanupContainer(container);
+        const scope = this.folders.get(key);
+        if (scope) {
+            this.cleanupScope(scope);
         }
         this.ctrl.items.delete(`folder:${key}`);
         this.folders.delete(key);
     }
 
     private applyFolderRoots(): void {
-        const containers = this.getAll();
-        const isMulti = containers.length > 1;
+        const scopes = this.scopes();
+        const isMulti = scopes.length > 1;
 
-        for (const child of containers) {
-            child.get(TestTree).setRootItems(undefined);
+        for (const scope of scopes) {
+            scope.tree.setRootItems(undefined);
         }
 
         this.ctrl.items.replace([]);
 
         if (isMulti) {
-            for (const child of containers) {
-                this.createFolderRoot(child);
+            for (const scope of scopes) {
+                this.createFolderRoot(scope);
             }
         }
     }
@@ -170,8 +175,8 @@ export class WorkspaceFolderManager {
     private handleFolderChange(event: {
         added: readonly WorkspaceFolder[];
         removed: readonly WorkspaceFolder[];
-    }): { needsReload: boolean; addedContainers: Container[] } {
-        const prevCount = this.getAll().length;
+    }): { needsReload: boolean; addedScopes: FolderScope[] } {
+        const prevCount = this.folders.size;
 
         for (const folder of event.added) {
             this.add(folder);
@@ -180,38 +185,36 @@ export class WorkspaceFolderManager {
             this.remove(folder);
         }
 
-        const newCount = this.getAll().length;
+        const newCount = this.folders.size;
         const wasMulti = prevCount > 1;
         const isMulti = newCount > 1;
         const crossedBoundary = wasMulti !== isMulti;
-        const addedContainers = event.added.flatMap((folder) => {
-            const child = this.getByKey(folder.uri.toString());
-            return child ? [child] : [];
+        const addedScopes = event.added.flatMap((folder) => {
+            const scope = this.scopeOf(folder.uri.toString());
+            return scope ? [scope] : [];
         });
 
         if (crossedBoundary) {
             this.applyFolderRoots();
-            return { needsReload: true, addedContainers };
+            return { needsReload: true, addedScopes };
         }
 
         if (isMulti) {
-            for (const child of addedContainers) {
-                this.createFolderRoot(child);
+            for (const scope of addedScopes) {
+                this.createFolderRoot(scope);
             }
         }
 
-        return { needsReload: false, addedContainers };
+        return { needsReload: false, addedScopes };
     }
 
-    private cleanupContainer(container: Container): void {
-        container.get(TestFileWatcher).dispose();
-        container.get(TestTree).clear();
-        container.get<EventEmitter<Uri>>(TYPES.FileChangedEmitter).dispose();
+    private cleanupScope(scope: FolderScope): void {
+        scope.watcher.dispose();
+        scope.tree.clear();
+        scope.fileChanged.dispose();
     }
 
-    private createFolderRoot(child: Container): void {
-        const folder = child.get<WorkspaceFolder>(TYPES.WorkspaceFolder);
-        const folderItem = child.get(TestTree).createFolderRoot(folder);
-        this.ctrl.items.add(folderItem);
+    private createFolderRoot(scope: FolderScope): void {
+        this.ctrl.items.add(scope.tree.createFolderRoot(scope.folder));
     }
 }

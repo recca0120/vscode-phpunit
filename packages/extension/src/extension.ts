@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { initTreeSitter, PHPUnitXML } from '@vscode-phpunit/phpunit';
+import { initTreeSitter } from '@vscode-phpunit/phpunit';
 import {
     type CancellationToken,
     commands,
@@ -12,18 +12,13 @@ import {
     TestRunProfileKind,
     type TestRunRequest,
     tests,
-    type WorkspaceFolder,
     window,
     workspace,
 } from 'vscode';
 import { PHPUnitLinkProvider, TestCommandRegistry } from './Commands';
-import { Configuration } from './Configuration';
 import { createParentContainer } from './container';
-import { TestFileWatcher } from './TestDiscovery';
 import { TestRunDispatcher } from './TestExecution';
 import { FileCoverageAdapter } from './TestExecution/FileCoverageAdapter';
-import { TestTree } from './TestTree';
-import { TYPES } from './types';
 import { WorkspaceFolderManager } from './WorkspaceFolderManager';
 
 export async function activate(context: ExtensionContext) {
@@ -80,17 +75,14 @@ function setupControllerHandlers(
                 await folderManager.reload();
 
                 activeWatchers = await Promise.all(
-                    folderManager.getAll().map((c) => c.get(TestFileWatcher).startWatching()),
+                    folderManager.scopes().map((scope) => scope.watcher.startWatching()),
                 );
             });
             return;
         }
 
         if (item.uri) {
-            const container = folderManager.getByUri(item.uri);
-            if (container) {
-                await container.get(TestTree).add(item.uri);
-            }
+            await folderManager.scopeAt(item.uri)?.tree.add(item.uri);
         }
     };
 
@@ -107,8 +99,8 @@ function setupControllerHandlers(
 async function addOpenDocuments(folderManager: WorkspaceFolderManager): Promise<void> {
     await Promise.all(
         workspace.textDocuments.flatMap((document) => {
-            const container = folderManager.getByUri(document.uri);
-            return container ? [container.get(TestTree).add(document.uri)] : [];
+            const scope = folderManager.scopeAt(document.uri);
+            return scope ? [scope.tree.add(document.uri)] : [];
         }),
     );
 }
@@ -123,10 +115,7 @@ function registerDocumentListeners(
 
     context.subscriptions.push(
         workspace.onDidOpenTextDocument((document) => {
-            const container = folderManager.getByUri(document.uri);
-            if (container) {
-                container.get(TestTree).add(document.uri);
-            }
+            folderManager.scopeAt(document.uri)?.tree.add(document.uri);
         }),
         workspace.onDidChangeTextDocument((e) => {
             if (e.contentChanges.length === 0) {
@@ -138,7 +127,7 @@ function registerDocumentListeners(
                 uri.toString(),
                 setTimeout(() => {
                     typingTimers.delete(uri.toString());
-                    folderManager.getByUri(uri)?.get(TestTree).update(uri);
+                    folderManager.scopeAt(uri)?.tree.update(uri);
                 }, TYPING_PAUSE_MS),
             );
         }),
@@ -223,7 +212,7 @@ function registerDisposables(
     folderManager: WorkspaceFolderManager,
 ) {
     const linkProvider = new PHPUnitLinkProvider(() =>
-        folderManager.getAll().map((c) => c.get(PHPUnitXML)),
+        folderManager.scopes().map((scope) => scope.phpUnitXML),
     );
 
     context.subscriptions.push(
@@ -232,13 +221,10 @@ function registerDisposables(
         folderManager,
         workspace.onDidChangeConfiguration((event) => {
             if (event.affectsConfiguration('phpunit')) {
-                for (const child of folderManager) {
-                    const folder = child.get<WorkspaceFolder>(TYPES.WorkspaceFolder);
-                    child
-                        .get(Configuration)
-                        .updateWorkspaceConfiguration(
-                            workspace.getConfiguration('phpunit', folder.uri),
-                        );
+                for (const scope of folderManager) {
+                    scope.configuration.updateWorkspaceConfiguration(
+                        workspace.getConfiguration('phpunit', scope.folder.uri),
+                    );
                 }
             }
         }),

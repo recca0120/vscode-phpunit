@@ -1,4 +1,3 @@
-import type { Container } from 'inversify';
 import {
     CancellationTokenSource,
     commands,
@@ -11,8 +10,7 @@ import {
     window,
     workspace,
 } from 'vscode';
-import { TestRunHandler } from '../TestExecution/TestRunHandler';
-import { TestTree } from '../TestTree/TestTree';
+import type { FolderScope } from '../FolderScope';
 import type { FolderTestContext } from '../types';
 import type { WorkspaceFolderManager } from '../WorkspaceFolderManager';
 
@@ -93,20 +91,19 @@ export class TestCommandRegistry {
 
     private findAllGroups(): string[] {
         return [
-            ...new Set(this.folderManager.getAll().flatMap((c) => c.get(TestTree).groups())),
+            ...new Set(this.folderManager.scopes().flatMap((scope) => scope.tree.groups())),
         ].sort();
     }
 
     private findTestsByGroup(group: string): TestItem[] {
-        return this.folderManager.getAll().flatMap((c) => c.get(TestTree).itemsInGroup(group));
+        return this.folderManager.scopes().flatMap((scope) => scope.tree.itemsInGroup(group));
     }
 
     private findMostRecentRequest(): TestRunRequest | undefined {
         let mostRecent: TestRunRequest | undefined;
         let mostRecentTime = -1;
 
-        for (const child of this.folderManager.getAll()) {
-            const runHandler = child.get(TestRunHandler);
+        for (const { runHandler } of this.folderManager.scopes()) {
             const request = runHandler.getPreviousRequest();
             if (request && runHandler.getLastRunAt() > mostRecentTime) {
                 mostRecentTime = runHandler.getLastRunAt();
@@ -119,8 +116,8 @@ export class TestCommandRegistry {
 
     private findTestsByRequest(request: TestRunRequest): TestItem[] | undefined {
         const tests = this.folderManager
-            .getAll()
-            .flatMap((c) => c.get(TestTree).itemsOf(request) ?? []);
+            .scopes()
+            .flatMap((scope) => scope.tree.itemsOf(request) ?? []);
 
         return tests.length > 0 ? tests : undefined;
     }
@@ -131,14 +128,14 @@ export class TestCommandRegistry {
             return undefined;
         }
 
-        const container = this.folderManager.getByKey(folder.uri.toString());
-        return container ? this.toContext(container) : undefined;
+        const scope = this.folderManager.scopeOf(folder.uri.toString());
+        return scope ? this.toContext(scope) : undefined;
     }
 
-    private toContext(container: Container): FolderTestContext {
+    private toContext(scope: FolderScope): FolderTestContext {
         return {
-            findTestsByFile: (uri) => container.get(TestTree).itemsInFile(uri),
-            findTestsByPosition: (uri, pos) => container.get(TestTree).itemsAt(uri, pos),
+            findTestsByFile: (uri) => scope.tree.itemsInFile(uri),
+            findTestsByPosition: (uri, pos) => scope.tree.itemsAt(uri, pos),
         };
     }
 
