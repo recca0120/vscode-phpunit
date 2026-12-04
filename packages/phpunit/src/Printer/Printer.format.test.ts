@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { phpUnitProject } from '../../test-support/fixtures';
 import { EOL } from '../constants';
-import { PHPUnitXML } from '../PHPUnitXML/PHPUnitXML';
 import {
     TeamcityEvent,
     type TestConfiguration,
@@ -17,14 +15,13 @@ import { Printer } from './Printer';
 import { resolveFormat } from './PrinterConfig';
 
 describe('Printer with custom started/duration/summary format', () => {
-    const phpUnitXML = new PHPUnitXML().setRoot(phpUnitProject(''));
     const format = resolveFormat('collision', {
         colors: false,
         started: '{name}',
         duration: '{icon} {text}',
         resultSummary: '{icon} {text}',
     });
-    const printer = new Printer(phpUnitXML, format);
+    const printer = new Printer(format);
 
     beforeEach(() => printer.start());
     afterEach(() => printer.close());
@@ -60,7 +57,6 @@ describe('Printer with custom started/duration/summary format', () => {
 
     it('testStarted returns undefined when format is false', () => {
         const noStartPrinter = new Printer(
-            phpUnitXML,
             resolveFormat('collision', { colors: false, started: false }),
         );
         noStartPrinter.start();
@@ -80,7 +76,6 @@ describe('Printer with custom started/duration/summary format', () => {
 });
 
 describe('Printer uses icons from format config', () => {
-    const phpUnitXML = new PHPUnitXML().setRoot(phpUnitProject(''));
     const format = resolveFormat('collision', {
         colors: false,
         version: '{icon} {text}',
@@ -94,7 +89,7 @@ describe('Printer uses icons from format config', () => {
             ignored: ['S', 'SKIP'],
         },
     });
-    const printer = new Printer(phpUnitXML, format);
+    const printer = new Printer(format);
 
     beforeEach(() => printer.start());
     afterEach(() => printer.close());
@@ -179,14 +174,12 @@ describe('Printer uses icons from format config', () => {
 });
 
 describe('Printer exposes all type fields as template variables', () => {
-    const phpUnitXML = new PHPUnitXML().setRoot(phpUnitProject(''));
-
     it('testVersion exposes phpunit and paratest variables', () => {
         const format = resolveFormat('collision', {
             colors: false,
             version: '{phpunit} ({paratest})',
         });
-        const printer = new Printer(phpUnitXML, format);
+        const printer = new Printer(format);
         printer.start();
 
         const output = printer.testVersion({
@@ -204,7 +197,7 @@ describe('Printer exposes all type fields as template variables', () => {
             colors: false,
             version: '{phpunit} {paratest}',
         });
-        const printer = new Printer(phpUnitXML, format);
+        const printer = new Printer(format);
         printer.start();
 
         const output = printer.testVersion({
@@ -218,7 +211,7 @@ describe('Printer exposes all type fields as template variables', () => {
 
     it('testRuntime exposes runtime variable', () => {
         const format = resolveFormat('collision', { colors: false, runtime: 'PHP {runtime}' });
-        const printer = new Printer(phpUnitXML, format);
+        const printer = new Printer(format);
         printer.start();
 
         const output = printer.testRuntime({
@@ -234,7 +227,7 @@ describe('Printer exposes all type fields as template variables', () => {
             colors: false,
             configuration: 'Config: {configuration}',
         });
-        const printer = new Printer(phpUnitXML, format);
+        const printer = new Printer(format);
         printer.start();
 
         const output = printer.testConfiguration({
@@ -250,7 +243,7 @@ describe('Printer exposes all type fields as template variables', () => {
             colors: false,
             processes: 'Workers: {processes}',
         });
-        const printer = new Printer(phpUnitXML, format);
+        const printer = new Printer(format);
         printer.start();
 
         const output = printer.testProcesses({
@@ -263,7 +256,7 @@ describe('Printer exposes all type fields as template variables', () => {
 
     it('suiteStarted exposes name variable', () => {
         const format = resolveFormat('collision', { colors: false, suiteStarted: '{name} ({id})' });
-        const printer = new Printer(phpUnitXML, format);
+        const printer = new Printer(format);
         printer.start();
 
         const output = printer.testSuiteStarted({
@@ -281,7 +274,7 @@ describe('Printer exposes all type fields as template variables', () => {
             colors: false,
             duration: 'T={time} M={memory}',
         });
-        const printer = new Printer(phpUnitXML, format);
+        const printer = new Printer(format);
         printer.start();
 
         const output = printer.testDuration({
@@ -298,7 +291,7 @@ describe('Printer exposes all type fields as template variables', () => {
             colors: false,
             resultSummary: '{tests} tests, {assertions} assertions, {failures} failures',
         });
-        const printer = new Printer(phpUnitXML, format);
+        const printer = new Printer(format);
         printer.start();
 
         const output = printer.testResultSummary({
@@ -313,7 +306,6 @@ describe('Printer exposes all type fields as template variables', () => {
 });
 
 describe('Printer format false hides output', () => {
-    const phpUnitXML = new PHPUnitXML().setRoot(phpUnitProject(''));
     const format = resolveFormat('collision', {
         colors: false,
         version: false,
@@ -321,7 +313,7 @@ describe('Printer format false hides output', () => {
         configuration: false,
         processes: false,
     });
-    const printer = new Printer(phpUnitXML, format);
+    const printer = new Printer(format);
 
     it('testVersion returns undefined when format is false', () => {
         expect(

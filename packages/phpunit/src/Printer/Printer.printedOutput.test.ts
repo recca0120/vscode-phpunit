@@ -1,14 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { phpUnitProject } from '../../test-support/fixtures';
 import { EOL } from '../constants';
-import { PHPUnitXML } from '../PHPUnitXML/PHPUnitXML';
 import { TeamcityEvent, type TestSuiteFinished } from '../TestOutput/types';
 import { Printer } from './Printer';
 import { PRESET_PROGRESS } from './PrinterConfig';
 
 describe('Printer printed output', () => {
-    const phpUnitXML = new PHPUnitXML();
-    const printer = new Printer(phpUnitXML, PRESET_PROGRESS);
+    const printer = new Printer(PRESET_PROGRESS);
 
     beforeEach(() => printer.start());
     afterEach(() => printer.close());

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { phpUnitProject } from '../../test-support/fixtures';
 import { EOL } from '../constants';
-import { PHPUnitXML } from '../PHPUnitXML/PHPUnitXML';
 import { TeamcityEvent } from '../TestOutput/types';
 import { Printer } from './Printer';
 import { PRESET_COLLISION, resolveFormat } from './PrinterConfig';
@@ -9,12 +8,11 @@ import type { PrinterFormat } from './PrinterFormat';
 import { fileFormat } from './SourceFileReader';
 
 describe('Printer error edge cases', () => {
-    const phpUnitXML = new PHPUnitXML().setRoot(phpUnitProject(''));
     const file = phpUnitProject('tests/AssertionsTest.php');
     let printer: Printer;
 
     beforeEach(() => {
-        printer = new Printer(phpUnitXML, { ...PRESET_COLLISION, colors: false });
+        printer = new Printer({ ...PRESET_COLLISION, colors: false });
         printer.start();
     });
 
@@ -135,7 +133,6 @@ describe('Printer error edge cases', () => {
 });
 
 describe('Printer error grouping', () => {
-    const phpUnitXML = new PHPUnitXML().setRoot(phpUnitProject(''));
     let printer: Printer;
 
     beforeEach(() => {
@@ -164,7 +161,7 @@ describe('Printer error grouping', () => {
                 },
             },
         } as Partial<PrinterFormat>);
-        printer = new Printer(phpUnitXML, format);
+        printer = new Printer(format);
         printer.start();
     });
 
@@ -306,7 +303,6 @@ describe('Printer error grouping', () => {
 });
 
 describe('Printer inline error display', () => {
-    const phpUnitXML = new PHPUnitXML().setRoot(phpUnitProject(''));
     const file = phpUnitProject('tests/AssertionsTest.php');
     let printer: Printer;
 
@@ -315,7 +311,7 @@ describe('Printer inline error display', () => {
             colors: false,
             error: { display: 'inline' },
         } as Partial<PrinterFormat>);
-        printer = new Printer(phpUnitXML, format);
+        printer = new Printer(format);
         printer.start('command');
     });
 
@@ -371,11 +367,10 @@ describe('Printer inline error display', () => {
 });
 
 describe('Printer start and error with command', () => {
-    const phpUnitXML = new PHPUnitXML().setRoot(phpUnitProject(''));
     let printer: Printer;
 
     beforeEach(() => {
-        printer = new Printer(phpUnitXML, { ...PRESET_COLLISION, colors: false });
+        printer = new Printer({ ...PRESET_COLLISION, colors: false });
     });
 
     afterEach(() => printer.close());

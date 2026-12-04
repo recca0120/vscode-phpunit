@@ -1,15 +1,13 @@
 import styles from 'ansi-styles';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { phpUnitProject } from '../../test-support/fixtures';
-import { PHPUnitXML } from '../PHPUnitXML/PHPUnitXML';
 import { TeamcityEvent, type TestResultSummary } from '../TestOutput/types';
 import { Printer } from './Printer';
 import { PRESET_PROGRESS, resolveFormat } from './PrinterConfig';
 
 describe('Printer PRESET_PROGRESS dot colors', () => {
-    const phpUnitXML = new PHPUnitXML().setRoot(phpUnitProject(''));
     const file = phpUnitProject('tests/AssertionsTest.php');
-    const printer = new Printer(phpUnitXML, PRESET_PROGRESS);
+    const printer = new Printer(PRESET_PROGRESS);
 
     beforeEach(() => printer.start());
     afterEach(() => printer.close());
@@ -88,10 +86,8 @@ describe('Printer PRESET_PROGRESS dot colors', () => {
 });
 
 describe('Printer testResultSummary colorizes each status segment', () => {
-    const phpUnitXML = new PHPUnitXML().setRoot(phpUnitProject(''));
-
     it('colors passed count green when all tests pass', () => {
-        const printer = new Printer(phpUnitXML, resolveFormat('collision'));
+        const printer = new Printer(resolveFormat('collision'));
         printer.start();
 
         const output = printer.testResultSummary({
@@ -105,7 +101,7 @@ describe('Printer testResultSummary colorizes each status segment', () => {
     });
 
     it('colors failed red, skipped yellow, passed green separately', () => {
-        const printer = new Printer(phpUnitXML, resolveFormat('collision'));
+        const printer = new Printer(resolveFormat('collision'));
         printer.start();
 
         const output = printer.testResultSummary({
