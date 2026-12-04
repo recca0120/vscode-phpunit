@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { expect } from 'vitest';
 import { samePath } from './paths';
 
-export type SpawnExpectation = {
+type SpawnExpectation = {
     command?: string;
     args: (string | RegExp)[];
     cwd: string;
