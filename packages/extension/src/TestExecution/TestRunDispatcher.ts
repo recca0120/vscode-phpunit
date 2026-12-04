@@ -6,7 +6,7 @@ import {
     type Uri,
     workspace,
 } from 'vscode';
-import type { FolderProject } from '../FolderProject';
+import type { WorkspaceFolderContext } from '../WorkspaceFolderContext';
 import { WorkspaceFolderManager } from '../WorkspaceFolderManager';
 
 @injectable()
@@ -14,19 +14,19 @@ export class TestRunDispatcher {
     constructor(@inject(WorkspaceFolderManager) private folderManager: WorkspaceFolderManager) {}
 
     async dispatch(request: TestRunRequest, cancellation: CancellationToken): Promise<void> {
-        const projects = this.folderManager.projects();
+        const folderContexts = this.folderManager.contexts();
 
         if (request.continuous) {
-            for (const project of projects) {
-                await project.watchManager.handleContinuousRun(request, cancellation);
+            for (const folderContext of folderContexts) {
+                await folderContext.watchManager.handleContinuousRun(request, cancellation);
             }
             return;
         }
 
         if (!request.include) {
             await Promise.all(
-                projects.map((project) =>
-                    project.runHandler.startTestRun(request, undefined, cancellation),
+                folderContexts.map((folderContext) =>
+                    folderContext.runHandler.startTestRun(request, undefined, cancellation),
                 ),
             );
             return;
@@ -35,16 +35,19 @@ export class TestRunDispatcher {
         const groups = this.groupTestItemsByFolder(request.include);
 
         await Promise.all(
-            [...groups.values()].map(({ project, items }) =>
-                project.runHandler.startTestRun(request, items, cancellation),
+            [...groups.values()].map(({ folderContext, items }) =>
+                folderContext.runHandler.startTestRun(request, items, cancellation),
             ),
         );
     }
 
     private groupTestItemsByFolder(
         testItems: readonly TestItem[],
-    ): Map<string, { project: FolderProject; items: TestItem[] }> {
-        const groups = new Map<string, { project: FolderProject; items: TestItem[] }>();
+    ): Map<string, { folderContext: WorkspaceFolderContext; items: TestItem[] }> {
+        const groups = new Map<
+            string,
+            { folderContext: WorkspaceFolderContext; items: TestItem[] }
+        >();
 
         for (const testItem of testItems) {
             const uri = this.findTestItemUri(testItem);
@@ -57,9 +60,9 @@ export class TestRunDispatcher {
             }
 
             if (!groups.has(key)) {
-                const project = this.folderManager.projectOf(key);
-                if (project) {
-                    groups.set(key, { project, items: [] });
+                const folderContext = this.folderManager.contextOf(key);
+                if (folderContext) {
+                    groups.set(key, { folderContext, items: [] });
                 }
             }
             groups.get(key)?.items.push(testItem);
@@ -70,13 +73,13 @@ export class TestRunDispatcher {
 
     private addToAllContainers(
         testItem: TestItem,
-        groups: Map<string, { project: FolderProject; items: TestItem[] }>,
+        groups: Map<string, { folderContext: WorkspaceFolderContext; items: TestItem[] }>,
     ): void {
-        for (const project of this.folderManager.projects()) {
-            if (!groups.has(project.key)) {
-                groups.set(project.key, { project, items: [] });
+        for (const folderContext of this.folderManager.contexts()) {
+            if (!groups.has(folderContext.key)) {
+                groups.set(folderContext.key, { folderContext, items: [] });
             }
-            groups.get(project.key)?.items.push(testItem);
+            groups.get(folderContext.key)?.items.push(testItem);
         }
     }
 

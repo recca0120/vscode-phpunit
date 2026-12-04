@@ -9,14 +9,14 @@ import {
     window,
     workspace,
 } from 'vscode';
-import { FolderProject } from './FolderProject';
 import type { ChildContainerFactory } from './types';
 import { TYPES } from './types';
+import { WorkspaceFolderContext } from './WorkspaceFolderContext';
 
 @injectable()
 export class WorkspaceFolderManager {
     readonly onDidReload: Event<void>;
-    private folders = new Map<string, FolderProject>();
+    private folders = new Map<string, WorkspaceFolderContext>();
     private pendingOperation = Promise.resolve();
     private readonly _onDidReload = new VscodeEventEmitter<void>();
 
@@ -27,25 +27,25 @@ export class WorkspaceFolderManager {
         this.onDidReload = this._onDidReload.event;
     }
 
-    projects(): FolderProject[] {
+    contexts(): WorkspaceFolderContext[] {
         return [...this.folders.values()];
     }
 
-    projectOf(key: string): FolderProject | undefined {
+    contextOf(key: string): WorkspaceFolderContext | undefined {
         return this.folders.get(key);
     }
 
-    projectAt(uri: Uri): FolderProject | undefined {
+    contextAt(uri: Uri): WorkspaceFolderContext | undefined {
         const folder = workspace.getWorkspaceFolder(uri);
         return folder ? this.folders.get(folder.uri.toString()) : undefined;
     }
 
     getByKey(key: string): Container | undefined {
-        return this.projectOf(key)?.container;
+        return this.contextOf(key)?.container;
     }
 
     getAll(): Container[] {
-        return this.projects().map((project) => project.container);
+        return this.contexts().map((folderContext) => folderContext.container);
     }
 
     async initialize(): Promise<void> {
@@ -54,7 +54,9 @@ export class WorkspaceFolderManager {
         }
 
         await Promise.all(
-            this.projects().map((project) => project.discovery.loadWorkspaceConfiguration()),
+            this.contexts().map((folderContext) =>
+                folderContext.discovery.loadWorkspaceConfiguration(),
+            ),
         );
 
         this.applyFolderRoots();
@@ -77,19 +79,19 @@ export class WorkspaceFolderManager {
     registerFolderChangeListener(): Disposable {
         return workspace.onDidChangeWorkspaceFolders((event) => {
             this.runExclusive(async () => {
-                const { needsReload, addedProjects } = this.handleFolderChange(event);
+                const { needsReload, addedContexts } = this.handleFolderChange(event);
 
                 if (needsReload) {
                     await this.reloadContainers();
                 } else {
-                    for (const project of addedProjects) {
-                        await project.discovery.loadWorkspaceConfiguration();
-                        await project.discovery.reloadAll();
+                    for (const folderContext of addedContexts) {
+                        await folderContext.discovery.loadWorkspaceConfiguration();
+                        await folderContext.discovery.reloadAll();
                     }
                 }
 
-                for (const project of addedProjects) {
-                    await this.startWatchingFolder(project);
+                for (const folderContext of addedContexts) {
+                    await this.startWatchingFolder(folderContext);
                 }
                 this._onDidReload.fire();
             }).catch((err) => {
@@ -100,8 +102,8 @@ export class WorkspaceFolderManager {
     }
 
     dispose(): void {
-        for (const project of this.folders.values()) {
-            this.cleanupProject(project);
+        for (const folderContext of this.folders.values()) {
+            this.cleanupContext(folderContext);
         }
         this.folders.clear();
         this.ctrl.items.replace([]);
@@ -112,16 +114,16 @@ export class WorkspaceFolderManager {
         return this.folders.values();
     }
 
-    private add(folder: WorkspaceFolder): FolderProject {
+    private add(folder: WorkspaceFolder): WorkspaceFolderContext {
         const key = folder.uri.toString();
         const existing = this.folders.get(key);
         if (existing) {
             return existing;
         }
 
-        const project = new FolderProject(this.createChildContainer(folder));
-        this.folders.set(key, project);
-        return project;
+        const folderContext = new WorkspaceFolderContext(this.createChildContainer(folder));
+        this.folders.set(key, folderContext);
+        return folderContext;
     }
 
     private runExclusive(fn: () => Promise<void>): Promise<void> {
@@ -131,43 +133,45 @@ export class WorkspaceFolderManager {
     }
 
     private async reloadContainers(): Promise<void> {
-        await Promise.all(this.projects().map((project) => project.discovery.reloadAll()));
+        await Promise.all(
+            this.contexts().map((folderContext) => folderContext.discovery.reloadAll()),
+        );
     }
 
-    private async startWatchingFolder(project: FolderProject): Promise<void> {
-        await project.watcher.startWatching();
-        project.watchManager.setupFileChangeListener();
+    private async startWatchingFolder(folderContext: WorkspaceFolderContext): Promise<void> {
+        await folderContext.watcher.startWatching();
+        folderContext.watchManager.setupFileChangeListener();
     }
 
     private setupFileChangeListeners(): void {
-        for (const project of this.projects()) {
-            project.watchManager.setupFileChangeListener();
+        for (const folderContext of this.contexts()) {
+            folderContext.watchManager.setupFileChangeListener();
         }
     }
 
     private remove(folder: WorkspaceFolder): void {
         const key = folder.uri.toString();
-        const project = this.folders.get(key);
-        if (project) {
-            this.cleanupProject(project);
+        const folderContext = this.folders.get(key);
+        if (folderContext) {
+            this.cleanupContext(folderContext);
         }
         this.ctrl.items.delete(`folder:${key}`);
         this.folders.delete(key);
     }
 
     private applyFolderRoots(): void {
-        const projects = this.projects();
-        const isMulti = projects.length > 1;
+        const folderContexts = this.contexts();
+        const isMulti = folderContexts.length > 1;
 
-        for (const project of projects) {
-            project.tree.setRootItems(undefined);
+        for (const folderContext of folderContexts) {
+            folderContext.tree.setRootItems(undefined);
         }
 
         this.ctrl.items.replace([]);
 
         if (isMulti) {
-            for (const project of projects) {
-                this.createFolderRoot(project);
+            for (const folderContext of folderContexts) {
+                this.createFolderRoot(folderContext);
             }
         }
     }
@@ -175,7 +179,7 @@ export class WorkspaceFolderManager {
     private handleFolderChange(event: {
         added: readonly WorkspaceFolder[];
         removed: readonly WorkspaceFolder[];
-    }): { needsReload: boolean; addedProjects: FolderProject[] } {
+    }): { needsReload: boolean; addedContexts: WorkspaceFolderContext[] } {
         const prevCount = this.folders.size;
 
         for (const folder of event.added) {
@@ -189,32 +193,32 @@ export class WorkspaceFolderManager {
         const wasMulti = prevCount > 1;
         const isMulti = newCount > 1;
         const crossedBoundary = wasMulti !== isMulti;
-        const addedProjects = event.added.flatMap((folder) => {
-            const project = this.projectOf(folder.uri.toString());
-            return project ? [project] : [];
+        const addedContexts = event.added.flatMap((folder) => {
+            const folderContext = this.contextOf(folder.uri.toString());
+            return folderContext ? [folderContext] : [];
         });
 
         if (crossedBoundary) {
             this.applyFolderRoots();
-            return { needsReload: true, addedProjects };
+            return { needsReload: true, addedContexts };
         }
 
         if (isMulti) {
-            for (const project of addedProjects) {
-                this.createFolderRoot(project);
+            for (const folderContext of addedContexts) {
+                this.createFolderRoot(folderContext);
             }
         }
 
-        return { needsReload: false, addedProjects };
+        return { needsReload: false, addedContexts };
     }
 
-    private cleanupProject(project: FolderProject): void {
-        project.watcher.dispose();
-        project.tree.clear();
-        project.fileChanged.dispose();
+    private cleanupContext(folderContext: WorkspaceFolderContext): void {
+        folderContext.watcher.dispose();
+        folderContext.tree.clear();
+        folderContext.fileChanged.dispose();
     }
 
-    private createFolderRoot(project: FolderProject): void {
-        this.ctrl.items.add(project.tree.createFolderRoot(project.folder));
+    private createFolderRoot(folderContext: WorkspaceFolderContext): void {
+        this.ctrl.items.add(folderContext.tree.createFolderRoot(folderContext.folder));
     }
 }
