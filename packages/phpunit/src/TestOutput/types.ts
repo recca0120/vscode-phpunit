@@ -1,7 +1,3 @@
-import type { TestResultIdentify } from '../TestIdentifier/TestIdentifier';
-
-export type { TestResultIdentify };
-
 export enum TeamcityEvent {
     testVersion = 'testVersion',
     testRuntime = 'testRuntime',
@@ -30,6 +26,12 @@ type BaseResult = {
 type InfoResult = {
     event: TeamcityEvent;
     text: string;
+};
+
+export type TestResultIdentify = {
+    id: string;
+    file: string | undefined;
+    displayFile?: string;
 };
 
 export type TestSuiteStarted = BaseResult &

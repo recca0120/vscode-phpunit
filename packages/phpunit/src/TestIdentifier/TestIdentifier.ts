@@ -1,12 +1,7 @@
 import { datasetNaming } from '../Dataset/DatasetNaming';
+import type { TestResultIdentify } from '../TestOutput';
 import { type TestDefinition, TestType } from '../types';
 import { stripPestPrefix } from '../utils';
-
-export type TestResultIdentify = {
-    id: string;
-    file: string | undefined;
-    displayFile?: string;
-};
 
 function lastTestdox(annotations?: Record<string, unknown>): string | undefined {
     const testdox = annotations?.testdox as string[] | undefined;

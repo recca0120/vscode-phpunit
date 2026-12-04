@@ -1,6 +1,26 @@
-import { fqnToPath } from '../../utils';
+import { datasetNaming } from '../../Dataset/DatasetNaming';
+import { fqnToPath, toPosixPath } from '../../utils';
 import type { TestResultCache } from '../TestResultCache';
 import { TeamcityEvent, type TestResult } from '../types';
+
+function toDataSetLabel(locationHint: string) {
+    const matched = locationHint.match(/(?<description>.+)\swith\s\('(?<data>.+)'\)/);
+
+    return matched?.groups?.description
+        ? `${matched.groups.description} with ${datasetNaming.named(`('${matched.groups.data}')`)}`
+        : locationHint;
+}
+
+const isAbsolutePath = (path: string) => /^([A-Za-z]:)?\//.test(path);
+
+const relativeToRoot = (path: string, root?: string) => {
+    if (!root) {
+        return undefined;
+    }
+    const base = `${toPosixPath(root).replace(/\/$/, '')}/`;
+
+    return path.toLowerCase().startsWith(base.toLowerCase()) ? path.slice(base.length) : undefined;
+};
 
 type TestResultExt = TestResult & { flowId?: number; name?: string; id?: string };
 
@@ -15,6 +35,17 @@ function matchFlowIdCandidate(tr: TestResultExt, candidate: TestResult): boolean
 }
 
 export const PestV1Fixer = {
+    normalizeLocationHint(locationHint: string, root?: string) {
+        if (!isAbsolutePath(locationHint)) {
+            return toDataSetLabel(locationHint);
+        }
+
+        return toDataSetLabel(
+            relativeToRoot(locationHint, root) ??
+                locationHint.substring(locationHint.lastIndexOf('tests/')),
+        );
+    },
+
     restoreMissingFlowId(cache: TestResultCache, testResult?: TestResult) {
         if (!testResult) {
             return testResult;
