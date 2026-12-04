@@ -1,8 +1,6 @@
 import type { Annotations, Range } from '../types';
-import type { AstNode, ClassNode, MethodNode } from './AstParser/AstNode';
+import type { AstNode } from './AstParser/AstNode';
 import type { Interpreter } from './Interpreter';
-
-export type Annotatable = ClassNode | MethodNode;
 
 export type { Range };
 
