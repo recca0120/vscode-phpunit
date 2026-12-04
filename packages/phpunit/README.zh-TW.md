@@ -11,7 +11,7 @@
 - **PHPUnit XML** — 解析 `phpunit.xml` / `phpunit.xml.dist` 的 testsuite、coverage 與設定；格式錯誤時丟出帶行號的 `XmlParseError`
 - **要監看的設定檔** — `configurationFilesPattern(root)` 回傳 `phpunit.xml`（或 `-c` 指定的檔案）、`composer.json`、`composer.lock` 的基準目錄與 glob
 - **指令建構** — 建構 PHPUnit/Pest 命令列，支援 filter encoding、Xdebug、路徑映射；`forTests` 把一次執行拆成每個測試一個命令，coverage 模式下各有自己的 clover 檔
-- **測試輸出解析** — 將 Teamcity 格式輸出解析為結構化測試結果；`classifyFailure` 區分錯誤與失敗，`locateFailure` 找出失敗的那一行與其餘的堆疊，`requiredPestBinary` 在 Pest 拒絕 PHPUnit binary 時讀出它要求的 binary
+- **測試輸出解析** — 將 Teamcity 格式輸出解析為結構化測試結果；每個失敗結果都帶有 `category`（error、failure 或 risky）、失敗那一行的 `location` 與其餘的 `stackTrace`；`requiredPestBinary` 在 Pest 拒絕 PHPUnit binary 時讀出它要求的 binary
 - **格式化輸出** — 可設定的 Printer，提供格式字串 preset（`progress`、`collision`、`pretty`）與 ANSI 色彩支援
 - **測試索引** — `TestIndex` 追蹤測試檔、類別繼承與 trait；`notRunByOnly` 回答 Pest 的 `->only()` 讓哪些測試不會執行
 - **測試階層** — `buildTestHierarchy` 把定義排成純資料的 `TestNode` 樹（testsuite / namespace / class / method / dataset）
@@ -150,8 +150,6 @@ import {
   TestRunner,
   TestRunnerEvent,
   TeamcityEvent,
-  classifyFailure,
-  locateFailure,
   requiredPestBinary,
 } from '@vscode-phpunit/phpunit';
 
@@ -172,8 +170,9 @@ runner.on(TeamcityEvent.testFailed, (result) => {
   console.log('失敗:', result.name, result.message);
   // result.details — [{file, line}] 堆疊追蹤
   // result.actual / result.expected — 比較失敗時
-  classifyFailure(result); // 'error' | 'failure' | 'risky'
-  locateFailure(result);   // { location?: {file, line}, stackTrace: [{file, line}] }
+  // result.category — 'error' | 'failure' | 'risky'
+  // result.location — 測試檔中失敗的那一行 {file, line}（若有）
+  // result.stackTrace — 其餘的 [{file, line}] 堆疊
 });
 runner.on(TeamcityEvent.testFinished, (result) => {
   console.log('通過:', result.name, `${result.duration}ms`);

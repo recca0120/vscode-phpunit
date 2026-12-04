@@ -76,6 +76,7 @@ describe('Printer PRESET_PROGRESS dot colors', () => {
             id: 'Foo::test_error',
             file,
             message: 'RuntimeException: something broke',
+            category: 'error',
             details: [{ file, line: 10 }],
             duration: 0,
         });
