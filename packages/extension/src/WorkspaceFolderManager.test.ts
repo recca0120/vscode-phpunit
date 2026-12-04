@@ -1,8 +1,6 @@
-import type { Container } from 'inversify';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     type CancellationToken,
-    type EventEmitter,
     type TestController,
     TestRunRequest,
     tests,
@@ -12,8 +10,7 @@ import {
 } from 'vscode';
 import { changeWorkspaceFolders } from '../fakes/vscodeEvents';
 import { createParentContainer } from './container';
-import { TestRunHandler, TestWatchManager } from './TestExecution';
-import { TYPES } from './types';
+import type { WorkspaceFolderContext } from './WorkspaceFolderContext';
 import { WorkspaceFolderManager } from './WorkspaceFolderManager';
 
 const makeFolder = (name: string, path: string) => ({
@@ -37,14 +34,12 @@ const watchersCreatedDuring = async (fn: () => Promise<void>) => {
     return createdWatchers().slice(before);
 };
 
-const expectContinuousRunOnFileChange = async (child: Container) => {
-    const startTestRun = vi
-        .spyOn(child.get(TestRunHandler), 'startTestRun')
-        .mockResolvedValue(undefined);
+const expectContinuousRunOnFileChange = async (child: WorkspaceFolderContext) => {
+    const startTestRun = vi.spyOn(child.runHandler, 'startTestRun').mockResolvedValue(undefined);
     const cancellation = { onCancellationRequested: vi.fn() } as unknown as CancellationToken;
-    child.get(TestWatchManager).handleContinuousRun(new TestRunRequest(), cancellation);
+    child.watchManager.handleContinuousRun(new TestRunRequest(), cancellation);
 
-    child.get<EventEmitter<Uri>>(TYPES.FileChangedEmitter).fire(Uri.file('/x/tests/FooTest.php'));
+    child.fileChanged.fire(Uri.file('/x/tests/FooTest.php'));
 
     await vi.waitFor(() => expect(startTestRun).toHaveBeenCalledTimes(1));
 };
@@ -66,7 +61,7 @@ describe('WorkspaceFolderManager', () => {
 
             await manager.initialize();
 
-            expect(manager.getAll()).toHaveLength(1);
+            expect(manager.contexts()).toHaveLength(1);
             expect(ctrl.items.size).toBe(0);
         });
 
@@ -78,7 +73,7 @@ describe('WorkspaceFolderManager', () => {
 
             await manager.initialize();
 
-            expect(manager.getAll()).toHaveLength(2);
+            expect(manager.contexts()).toHaveLength(2);
             expect(ctrl.items.size).toBe(2);
         });
     });
@@ -104,7 +99,7 @@ describe('WorkspaceFolderManager', () => {
         const addFolder = async (added: typeof a) => {
             await changeWorkspaceFolders({ added: [added] });
             await manager.enqueue(async () => {});
-            return manager.getByKey(added.uri.toString()) as Container;
+            return manager.contextOf(added.uri.toString()) as WorkspaceFolderContext;
         };
 
         it('triggers continuous run for a folder added to a multi-root workspace', async () => {
@@ -156,7 +151,7 @@ describe('WorkspaceFolderManager', () => {
 
             manager.dispose();
 
-            expect(manager.getAll()).toHaveLength(0);
+            expect(manager.contexts()).toHaveLength(0);
         });
     });
 });

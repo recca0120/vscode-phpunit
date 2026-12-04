@@ -1,12 +1,7 @@
 import type { Container } from 'inversify';
-import type { Position, TestItem, Uri, WorkspaceFolder } from 'vscode';
+import type { WorkspaceFolder } from 'vscode';
 
 export type ChildContainerFactory = (folder: WorkspaceFolder) => Container;
-
-export interface FolderTestContext {
-    findTestsByFile(uri: Uri): TestItem[];
-    findTestsByPosition(uri: Uri, position: Position): TestItem[];
-}
 
 export const TYPES = {
     TestController: Symbol.for('TestController'),

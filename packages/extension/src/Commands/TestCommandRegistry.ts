@@ -1,4 +1,3 @@
-import type { Container } from 'inversify';
 import {
     CancellationTokenSource,
     commands,
@@ -11,9 +10,7 @@ import {
     window,
     workspace,
 } from 'vscode';
-import { TestRunHandler } from '../TestExecution/TestRunHandler';
-import { TestTree } from '../TestTree/TestTree';
-import type { FolderTestContext } from '../types';
+import type { WorkspaceFolderContext } from '../WorkspaceFolderContext';
 import type { WorkspaceFolderManager } from '../WorkspaceFolderManager';
 
 export class TestCommandRegistry {
@@ -36,7 +33,7 @@ export class TestCommandRegistry {
 
     runFile(): Disposable {
         return commands.registerCommand('phpunit.run-file', async () => {
-            await this.runWithEditor((ctx, uri) => ctx.findTestsByFile(uri));
+            await this.runWithEditor((ctx, uri) => ctx.tree.itemsInFile(uri));
         });
     }
 
@@ -44,7 +41,7 @@ export class TestCommandRegistry {
         return commands.registerCommand('phpunit.run-test-at-cursor', async () => {
             await this.runWithEditor((ctx, uri) => {
                 const editor = window.activeTextEditor;
-                return editor ? ctx.findTestsByPosition(uri, editor.selection.active) : [];
+                return editor ? ctx.tree.itemsAt(uri, editor.selection.active) : [];
             });
         });
     }
@@ -93,20 +90,25 @@ export class TestCommandRegistry {
 
     private findAllGroups(): string[] {
         return [
-            ...new Set(this.folderManager.getAll().flatMap((c) => c.get(TestTree).groups())),
+            ...new Set(
+                this.folderManager
+                    .contexts()
+                    .flatMap((folderContext) => folderContext.tree.groups()),
+            ),
         ].sort();
     }
 
     private findTestsByGroup(group: string): TestItem[] {
-        return this.folderManager.getAll().flatMap((c) => c.get(TestTree).itemsInGroup(group));
+        return this.folderManager
+            .contexts()
+            .flatMap((folderContext) => folderContext.tree.itemsInGroup(group));
     }
 
     private findMostRecentRequest(): TestRunRequest | undefined {
         let mostRecent: TestRunRequest | undefined;
         let mostRecentTime = -1;
 
-        for (const child of this.folderManager.getAll()) {
-            const runHandler = child.get(TestRunHandler);
+        for (const { runHandler } of this.folderManager.contexts()) {
             const request = runHandler.getPreviousRequest();
             if (request && runHandler.getLastRunAt() > mostRecentTime) {
                 mostRecentTime = runHandler.getLastRunAt();
@@ -119,31 +121,24 @@ export class TestCommandRegistry {
 
     private findTestsByRequest(request: TestRunRequest): TestItem[] | undefined {
         const tests = this.folderManager
-            .getAll()
-            .flatMap((c) => c.get(TestTree).itemsOf(request) ?? []);
+            .contexts()
+            .flatMap((folderContext) => folderContext.tree.itemsOf(request) ?? []);
 
         return tests.length > 0 ? tests : undefined;
     }
 
-    private getContextForUri(uri: Uri): FolderTestContext | undefined {
+    private getContextForUri(uri: Uri): WorkspaceFolderContext | undefined {
         const folder = workspace.getWorkspaceFolder(uri);
         if (!folder) {
             return undefined;
         }
 
-        const container = this.folderManager.getByKey(folder.uri.toString());
-        return container ? this.toContext(container) : undefined;
-    }
-
-    private toContext(container: Container): FolderTestContext {
-        return {
-            findTestsByFile: (uri) => container.get(TestTree).itemsInFile(uri),
-            findTestsByPosition: (uri, pos) => container.get(TestTree).itemsAt(uri, pos),
-        };
+        const folderContext = this.folderManager.contextOf(folder.uri.toString());
+        return folderContext;
     }
 
     private async runWithEditor(
-        findTests: (ctx: FolderTestContext, uri: Uri) => TestItem[],
+        findTests: (ctx: WorkspaceFolderContext, uri: Uri) => TestItem[],
     ): Promise<void> {
         const uri = window.activeTextEditor?.document.uri;
         if (!uri) {

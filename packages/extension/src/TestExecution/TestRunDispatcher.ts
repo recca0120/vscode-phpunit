@@ -1,35 +1,32 @@
-import { type Container, inject, injectable } from 'inversify';
+import { inject, injectable } from 'inversify';
 import {
     type CancellationToken,
     type TestItem,
     type TestRunRequest,
     type Uri,
-    type WorkspaceFolder,
     workspace,
 } from 'vscode';
-import { TYPES } from '../types';
+import type { WorkspaceFolderContext } from '../WorkspaceFolderContext';
 import { WorkspaceFolderManager } from '../WorkspaceFolderManager';
-import { TestRunHandler } from './TestRunHandler';
-import { TestWatchManager } from './TestWatchManager';
 
 @injectable()
 export class TestRunDispatcher {
     constructor(@inject(WorkspaceFolderManager) private folderManager: WorkspaceFolderManager) {}
 
     async dispatch(request: TestRunRequest, cancellation: CancellationToken): Promise<void> {
-        const containers = this.folderManager.getAll();
+        const folderContexts = this.folderManager.contexts();
 
         if (request.continuous) {
-            for (const child of containers) {
-                await child.get(TestWatchManager).handleContinuousRun(request, cancellation);
+            for (const folderContext of folderContexts) {
+                await folderContext.watchManager.handleContinuousRun(request, cancellation);
             }
             return;
         }
 
         if (!request.include) {
             await Promise.all(
-                containers.map((child) =>
-                    child.get(TestRunHandler).startTestRun(request, undefined, cancellation),
+                folderContexts.map((folderContext) =>
+                    folderContext.runHandler.startTestRun(request, undefined, cancellation),
                 ),
             );
             return;
@@ -38,16 +35,19 @@ export class TestRunDispatcher {
         const groups = this.groupTestItemsByFolder(request.include);
 
         await Promise.all(
-            [...groups.values()].map(({ container, items }) =>
-                container.get(TestRunHandler).startTestRun(request, items, cancellation),
+            [...groups.values()].map(({ folderContext, items }) =>
+                folderContext.runHandler.startTestRun(request, items, cancellation),
             ),
         );
     }
 
     private groupTestItemsByFolder(
         testItems: readonly TestItem[],
-    ): Map<string, { container: Container; items: TestItem[] }> {
-        const groups = new Map<string, { container: Container; items: TestItem[] }>();
+    ): Map<string, { folderContext: WorkspaceFolderContext; items: TestItem[] }> {
+        const groups = new Map<
+            string,
+            { folderContext: WorkspaceFolderContext; items: TestItem[] }
+        >();
 
         for (const testItem of testItems) {
             const uri = this.findTestItemUri(testItem);
@@ -60,9 +60,9 @@ export class TestRunDispatcher {
             }
 
             if (!groups.has(key)) {
-                const container = this.folderManager.getByKey(key);
-                if (container) {
-                    groups.set(key, { container, items: [] });
+                const folderContext = this.folderManager.contextOf(key);
+                if (folderContext) {
+                    groups.set(key, { folderContext, items: [] });
                 }
             }
             groups.get(key)?.items.push(testItem);
@@ -73,14 +73,13 @@ export class TestRunDispatcher {
 
     private addToAllContainers(
         testItem: TestItem,
-        groups: Map<string, { container: Container; items: TestItem[] }>,
+        groups: Map<string, { folderContext: WorkspaceFolderContext; items: TestItem[] }>,
     ): void {
-        for (const child of this.folderManager.getAll()) {
-            const childKey = child.get<WorkspaceFolder>(TYPES.WorkspaceFolder).uri.toString();
-            if (!groups.has(childKey)) {
-                groups.set(childKey, { container: child, items: [] });
+        for (const folderContext of this.folderManager.contexts()) {
+            if (!groups.has(folderContext.key)) {
+                groups.set(folderContext.key, { folderContext, items: [] });
             }
-            groups.get(childKey)?.items.push(testItem);
+            groups.get(folderContext.key)?.items.push(testItem);
         }
     }
 
