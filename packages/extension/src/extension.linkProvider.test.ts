@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { initTreeSitter } from '@vscode-phpunit/phpunit';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -47,8 +47,8 @@ describe('links in the test output', () => {
             {} as CancellationToken,
         ) as DocumentLink[];
 
-        expect(links.map((link) => [link.target?.fsPath, link.target?.fragment])).toEqual([
-            [join(tmp, 'tests', 'ATest.php'), 'L3'],
-        ]);
+        expect(
+            links.map((link) => [relative(tmp, link.target?.fsPath ?? ''), link.target?.fragment]),
+        ).toEqual([[join('tests', 'ATest.php'), 'L3']]);
     });
 });
