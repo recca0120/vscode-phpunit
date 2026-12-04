@@ -1,7 +1,6 @@
 import {
     AliasMap,
     type IConfiguration,
-    PHPUnitXML,
     type PresetName,
     Printer,
     type PrinterFormat,
@@ -28,7 +27,6 @@ export class ObserverFactory {
         @inject(TestTree) private testTree: TestTree,
         @inject(TYPES.OutputChannel) private outputChannel: OutputChannel,
         @inject(Configuration) private configuration: IConfiguration,
-        @inject(PHPUnitXML) private phpUnitXML: PHPUnitXML,
         @inject(TestIndex) private testIndex: TestIndex,
     ) {}
 
@@ -47,10 +45,7 @@ export class ObserverFactory {
                 this.testIndex.notRunByOnly(queued),
             ),
             new DebugOutputObserver(this.outputChannel, this.configuration, testItemById),
-            new PrinterObserver(
-                new TestRunWriter(testRun, testItemById),
-                new Printer(this.phpUnitXML, format),
-            ),
+            new PrinterObserver(new TestRunWriter(testRun, testItemById), new Printer(format)),
             new ErrorDialogObserver(this.configuration),
         ];
     }

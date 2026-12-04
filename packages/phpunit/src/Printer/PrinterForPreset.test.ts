@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { phpUnitProject } from '../../test-support/fixtures';
 import { EOL } from '../constants';
-import { PHPUnitXML } from '../PHPUnitXML/PHPUnitXML';
 import {
     TeamcityEvent,
     type TestConfiguration,
@@ -151,10 +150,8 @@ function runLifecycle(printer: Printer) {
 }
 
 describe('Printer presets', () => {
-    const phpUnitXML = new PHPUnitXML().setRoot(phpUnitProject(''));
-
     it('Progress', () => {
-        const printer = new Printer(phpUnitXML, { ...PRESET_PROGRESS, colors: false });
+        const printer = new Printer({ ...PRESET_PROGRESS, colors: false });
         const output = runLifecycle(printer);
 
         expect(output).toEqual(
@@ -200,7 +197,7 @@ describe('Printer presets', () => {
     });
 
     it('Collision', () => {
-        const printer = new Printer(phpUnitXML, { ...PRESET_COLLISION, colors: false });
+        const printer = new Printer({ ...PRESET_COLLISION, colors: false });
         const output = runLifecycle(printer);
 
         expect(output).toEqual(
@@ -268,7 +265,7 @@ describe('Printer presets', () => {
     });
 
     it('Pretty', () => {
-        const printer = new Printer(phpUnitXML, { ...PRESET_PRETTY, colors: false });
+        const printer = new Printer({ ...PRESET_PRETTY, colors: false });
         const output = runLifecycle(printer);
 
         expect(output).toEqual(

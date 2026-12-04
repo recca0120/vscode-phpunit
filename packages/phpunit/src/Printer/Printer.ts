@@ -1,5 +1,4 @@
 import { EOL } from '../constants';
-import type { PHPUnitXML } from '../PHPUnitXML/PHPUnitXML';
 import {
     TeamcityEvent,
     type TestConfiguration,
@@ -32,10 +31,7 @@ export class Printer {
     private isInlineError: boolean;
     private style: AnsiStyle;
 
-    constructor(
-        private phpUnitXML: PHPUnitXML,
-        private format: PrinterFormat,
-    ) {
+    constructor(private format: PrinterFormat) {
         this.isDotMode = format.finished.includes('{status_dot}');
         this.isInlineError = format.error.display === 'inline';
         this.style = new AnsiStyle(
@@ -488,7 +484,7 @@ export class Printer {
         const style = this.style.isEnabled ? this.style : undefined;
 
         return readSourceSnippet(
-            this.phpUnitXML.resolvePath(detail.file),
+            detail.file,
             detail.line,
             style,
             detail.displayFile ?? detail.file,
