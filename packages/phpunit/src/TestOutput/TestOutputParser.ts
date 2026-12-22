@@ -67,10 +67,7 @@ export class TestOutputParser {
         const prevTestResult = this.cache.get(testResult);
 
         if (!prevTestResult) {
-            const fixed = PestFixer.assignIdWithoutTestStarted(
-                this.cache,
-                PHPUnitFixer.assignIdWithoutTestStarted(this.cache, testResult),
-            );
+            const fixed = this.assignMissingId(testResult);
             this.suites.record(fixed.flowId, fixed.event);
 
             return fixed;
@@ -85,6 +82,12 @@ export class TestOutputParser {
         this.cache.set(testResult, prevTestResult);
 
         return undefined;
+    }
+
+    private assignMissingId(testResult: TestFailed | TestIgnored) {
+        const fixed = PHPUnitFixer.assignIdWithoutTestStarted(this.cache, testResult);
+
+        return PestFixer.assignIdWithoutTestStarted(this.cache, fixed);
     }
 
     private mergeFaultDetails(target: TestFailed | TestIgnored, source: TestFailed | TestIgnored) {

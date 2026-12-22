@@ -117,6 +117,10 @@ jobs:
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Lint
+        if: matrix.os == 'ubuntu-latest' && matrix.php == '8.4'
+        run: pnpm lint
+
       - name: Run the tests
         run: pnpm vitest --coverage
 

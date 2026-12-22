@@ -23,20 +23,6 @@ export class PHPUnitTestIdentifier extends TestIdentifier {
         return [classFQN, this.getMethodName({ methodName: testDefinition.methodName })].join('::');
     }
 
-    fromLocationHint(locationHint: string, _name: string) {
-        const partsLocation = locationHint
-            .replace(/^php_qn:\/\//, '')
-            .replace(/::\\/g, '::')
-            .split('::');
-        const file = partsLocation.shift();
-        const [classFQN, methodName] = partsLocation;
-
-        const type = !methodName ? TestType.class : TestType.method;
-        const id = this.uniqueId({ type: type, classFQN, methodName });
-
-        return { id, file };
-    }
-
     protected normalizeMethodName(methodName: string) {
         return capitalize(
             snakeCase(methodName.replace(/^test/i, '').replace(/_/g, ' ').trim()),

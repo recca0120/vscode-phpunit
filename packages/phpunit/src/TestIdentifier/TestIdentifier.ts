@@ -1,5 +1,4 @@
 import { datasetNaming } from '../Dataset/DatasetNaming';
-import type { TestResultIdentify } from '../TestOutput';
 import { type TestDefinition, TestType } from '../types';
 import { stripPestPrefix } from '../utils';
 
@@ -46,12 +45,6 @@ export abstract class TestIdentifier {
     abstract uniqueId(
         testDefinition: Pick<TestDefinition, 'type' | 'classFQN' | 'methodName' | 'annotations'>,
     ): string;
-
-    abstract fromLocationHint(
-        locationHint: string,
-        name: string,
-        root?: string,
-    ): TestResultIdentify;
 
     protected abstract normalizeMethodName(methodName: string): string;
 
