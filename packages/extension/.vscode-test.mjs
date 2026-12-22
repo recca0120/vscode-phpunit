@@ -379,6 +379,29 @@ if (phpUnitStubs.length > 0) {
     }
 }
 
+for (const stub of pestStubs) {
+    const root = join(fixturesPath, 'pest-dataset-ids');
+    configs.push({
+        label: `pest:data-set-parents-${stub.name}`,
+        files: 'out/tests/suite-pest-parents/**/*.test.js',
+        mocha: mochaOpts,
+        launchArgs: [
+            root,
+            '--disable-extensions',
+            ...userDataDirArgs(`pest-data-set-parents-${stub.name}`),
+        ],
+        env: {
+            STUB_VERSION: stub.name,
+            STUB_BINARY: `../pest-stub/${stub.binary}`,
+            STUB_ARGS: JSON.stringify([
+                '-c',
+                join(root, 'phpunit.xml'),
+                '--test-directory=../../pest-dataset-ids/tests',
+            ]),
+        },
+    });
+}
+
 const pestV1Stub = detectPestV1Stub();
 if (pestV1Stub) {
     configs.push({

@@ -29,6 +29,10 @@ const pestV1Runs = (() => {
 const ids = (items: TestItem[]) => items.map((item) => item.id).sort();
 const dataSetsOf = (items: TestItem[]) =>
     items.filter((item) => item.children.size === 0 && / with data set /.test(item.id));
+const parentsOf = (items: TestItem[]) => [
+    ...new Set(dataSetsOf(items).flatMap((item) => (item.parent ? [item.parent] : []))),
+];
+
 describe('data sets of tests with special names', () => {
     let context: ExtensionContext;
 
@@ -58,6 +62,14 @@ describe('data sets of tests with special names', () => {
                 root,
                 settings: { php: 'php', phpunit: `../pest-stub/${name}/vendor/bin/pest`, args },
             });
+        });
+
+        it('passes every test that has data sets', async () => {
+            const { discovered, passed } = await runAll();
+            const parents = ids(parentsOf(discovered));
+
+            expect(parents).toHaveLength(8);
+            expect(ids(passed).filter((id) => parents.includes(id))).toEqual(parents);
         });
 
         it('passes the discovered data sets without adding others', async () => {
