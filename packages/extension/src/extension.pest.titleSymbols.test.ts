@@ -14,9 +14,8 @@ const withDataSets = `${file}::it adds 1+1, (really)?`;
 const dataSets = [`${withDataSets} with data set "(1)"`, `${withDataSets} with data set "(2)"`];
 const filtersDataSets = (stub: string) => !['v2', 'v3'].includes(stub);
 
-describe.each(stubs.pest)(
-    'titles with regular expression symbols on Pest $name ($pestVersion)',
-    ({ name }) => {
+describe.skipIf(stubs.pest.length === 0)('titles with regular expression symbols', () => {
+    describe.each(stubs.pest)('Pest $name ($pestVersion)', ({ name }) => {
         let context: ExtensionContext;
 
         beforeAll(async () => initTreeSitter());
@@ -72,5 +71,5 @@ describe.each(stubs.pest)(
         it.skipIf(!filtersDataSets(name))('runs only a single data set', async () => {
             expect(await passedWhenRunning(dataSets[0])).toEqual([dataSets[0]]);
         });
-    },
-);
+    });
+});
