@@ -13,5 +13,6 @@ export class DatasetObserver implements TestRunnerObserver {
         if (child) {
             this.testItemById.set(child.id, child);
         }
+        this.testTree.rememberReportedName(result);
     }
 }

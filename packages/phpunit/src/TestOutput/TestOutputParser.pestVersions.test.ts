@@ -410,5 +410,40 @@ describe('TestOutputParser on Pest v1 and v2 output', () => {
                 },
             );
         });
+
+        it.each([
+            ['with (1)', 'with data set "(1)"'],
+            ["with (|'a|', 2)", 'with data set "(\'a\', 2)"'],
+            ['with (true)', 'with data set "(true)"'],
+            ['with data set "one"', 'with data set "dataset "one""'],
+            ['with data set "one" / (2)', 'with data set "dataset "one" / (2)"'],
+            ['with (1) / data set "two"', 'with data set "(1) / dataset "two""'],
+            ['with (1) #2', 'with data set "(1) #2"'],
+        ])('reads the data set %s as %s', (printed, expected) => {
+            const file = pestProject('tests/Unit/ExampleTest.php');
+
+            expectParsed(
+                `##teamcity[testStarted name='it adds ${printed}' locationHint='pest_qn://${file}::it adds ${printed}' flowId='12667']`,
+                {
+                    event: TeamcityEvent.testStarted,
+                    id: `tests/Unit/ExampleTest.php::it adds ${expected}`,
+                },
+            );
+        });
+
+        it.each(['it works with (parens)', 'it works with data'])(
+            'keeps the title %s of a test without data sets',
+            (title) => {
+                const file = pestProject('tests/Unit/ExampleTest.php');
+
+                expectParsed(
+                    `##teamcity[testStarted name='${title}' locationHint='pest_qn://${file}::${title}' flowId='12667']`,
+                    {
+                        event: TeamcityEvent.testStarted,
+                        id: `tests/Unit/ExampleTest.php::${title}`,
+                    },
+                );
+            },
+        );
     });
 });
