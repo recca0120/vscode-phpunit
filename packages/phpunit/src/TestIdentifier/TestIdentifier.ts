@@ -10,7 +10,7 @@ function lastTestdox(annotations?: Record<string, unknown>): string | undefined 
 
 export abstract class TestIdentifier {
     static generateSearchText(input: string) {
-        return input.replace(/([[\]()*+$!\\])/g, '\\$1').replace(/@/g, '[\\W]');
+        return input.replace(/([[\]()*+?|^{}$!\\])/g, '\\$1').replace(/@/g, '[\\W]');
     }
 
     generateLabel(
