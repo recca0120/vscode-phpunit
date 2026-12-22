@@ -36,7 +36,7 @@ describe.skipIf(stubs.pest.length === 0)('Pest', () => {
                     const expected = byVersion(
                         pestVersion,
                         [['3.0.0', { enqueued: 93, started: 93, passed: 86, failed: 4, end: 1 }]],
-                        { enqueued: 93, started: 86, passed: 82, failed: 0, end: 1 },
+                        { enqueued: 93, started: 86, passed: 83, failed: 0, end: 1 },
                     );
 
                     expectTestResultCalled(extension, expected);
