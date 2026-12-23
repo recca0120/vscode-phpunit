@@ -11,7 +11,6 @@ import {
     workspace,
 } from 'vscode';
 import { errorMessageOf } from './errorMessageOf';
-import { TaskQueue } from './TaskQueue';
 import type { ChildContainerFactory } from './types';
 import { TYPES } from './types';
 import { WorkspaceFolderContext } from './WorkspaceFolderContext';
@@ -21,7 +20,7 @@ export class WorkspaceFolderManager {
     readonly onDidReload: Event<void>;
     private readonly reloaded = new VscodeEventEmitter<void>();
     private readonly folders = new Map<string, WorkspaceFolderContext>();
-    private readonly tasks = new TaskQueue();
+    private lastTask: Promise<void> = Promise.resolve();
 
     constructor(
         @inject(TYPES.ChildContainerFactory) private createChildContainer: ChildContainerFactory,
@@ -58,7 +57,10 @@ export class WorkspaceFolderManager {
     }
 
     enqueue(task: () => Promise<void>): Promise<void> {
-        return this.tasks.add(task);
+        const result = this.lastTask.then(task);
+        this.lastTask = result.catch(() => {});
+
+        return result;
     }
 
     async reload(): Promise<void> {

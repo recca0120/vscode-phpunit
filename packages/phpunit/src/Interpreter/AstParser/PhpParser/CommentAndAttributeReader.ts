@@ -2,7 +2,7 @@ import type { AstNodeAttrGroup, AstNodeComment } from '../AstNode';
 import { type PhpReader, toLocation } from './PhpReader';
 import { nameOf, type RawNode } from './rawNode';
 
-export class NoteReader {
+export class CommentAndAttributeReader {
     constructor(private readonly php: PhpReader) {}
 
     readComments(raw: RawNode): AstNodeComment[] {

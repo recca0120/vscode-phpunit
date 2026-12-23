@@ -14,10 +14,10 @@ import type {
     TestItem,
     TestItemCollection,
     TestRunRequest,
+    WorkspaceFolder,
 } from 'vscode';
 import type { URI } from 'vscode-uri';
 import { TYPES } from '../types';
-import { type Folder, FolderItem } from './FolderItem';
 import { TestHierarchyBuilder } from './TestHierarchyBuilder';
 import { TestItemFinder } from './TestItemFinder';
 import { TestItemRegistry } from './TestItemRegistry';
@@ -30,22 +30,27 @@ export class TestTree {
     private readonly registry = new TestItemRegistry();
     private readonly finder = new TestItemFinder(this.registry);
     private readonly shownTests = new Map<string, TestDefinition[]>();
-    private readonly folderItem: FolderItem;
+    private folderItem: TestItem | undefined;
 
     constructor(
         @inject(TYPES.TestController) private ctrl: TestController,
         @inject(PHPUnitXML) private phpUnitXML: PHPUnitXML,
         @inject(TestIndex) private testIndex: TestIndex,
-    ) {
-        this.folderItem = new FolderItem(ctrl);
-    }
+    ) {}
 
     get rootItems(): TestItemCollection {
-        return this.folderItem.children;
+        return this.folderItem?.children ?? this.ctrl.items;
     }
 
-    createFolderRoot(folder: Folder): TestItem {
-        const item = this.folderItem.show(folder);
+    createFolderRoot(folder: Pick<WorkspaceFolder, 'index' | 'name' | 'uri'>): TestItem {
+        const item = this.ctrl.createTestItem(
+            `folder:${folder.uri.toString()}`,
+            `${icon(TestType.workspace)} ${folder.name}`,
+            folder.uri,
+        );
+        item.sortText = String(folder.index).padStart(5, '0');
+        item.canResolveChildren = true;
+        this.folderItem = item;
         this.registry.register(registryKey(item), item, {
             type: TestType.workspace,
             id: item.id,
@@ -56,17 +61,22 @@ export class TestTree {
     }
 
     removeFolderRoot(): void {
-        this.folderItem.hide();
+        this.folderItem = undefined;
     }
 
     markError(message: string | undefined): boolean {
-        this.folderItem.markError(message);
+        if (!this.folderItem) {
+            return false;
+        }
+        this.folderItem.error = message;
 
-        return this.folderItem.isShown();
+        return true;
     }
 
     markBusy(busy: boolean): void {
-        this.folderItem.markBusy(busy);
+        if (this.folderItem) {
+            this.folderItem.busy = busy;
+        }
     }
 
     definitionOf(testItem: TestItem): TestDefinition | undefined {

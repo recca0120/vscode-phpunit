@@ -11,7 +11,7 @@ const INCLUDE_EXPRESSIONS = new Set([
 ]);
 
 export class DeclarationReader {
-    private readonly readers: Readers<AstNode | undefined> = {
+    readonly readers: Readers<AstNode | undefined> = {
         namespace_definition: (node) => this.readNamespace(node),
         namespace_use_declaration: (node) => this.readImports(node),
         use_declaration: (node) => this.readImports(node),
@@ -19,10 +19,6 @@ export class DeclarationReader {
     };
 
     constructor(private readonly php: PhpReader) {}
-
-    read(node: SyntaxNode) {
-        return this.readers[node.type]?.(node);
-    }
 
     readProgram(root: SyntaxNode): AstNode {
         const children: AstNode[] = [];

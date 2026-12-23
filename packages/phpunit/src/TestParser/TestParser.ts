@@ -4,8 +4,9 @@ import { interpret } from '../Interpreter/Interpreter';
 import type { PHPUnitXML } from '../PHPUnitXML';
 import { IncludeResolver } from './IncludeResolver';
 import type { ParseResult } from './ParseResult';
+import { PestTestExtractor } from './PestTestExtractor';
+import { PhpUnitTestExtractor } from './PhpUnitTestExtractor';
 import { ReadAhead, type ReadText } from './ReadAhead';
-import { TestExtractor } from './TestExtractor';
 
 export type { ReadText };
 
@@ -45,7 +46,9 @@ export class TestParser {
         }
 
         const fileInfo = interpret(ast);
-        const result = new TestExtractor(this.phpUnitXML.root(), file).extract(fileInfo);
+        const result =
+            new PestTestExtractor(this.phpUnitXML.root(), file).extract(fileInfo) ??
+            new PhpUnitTestExtractor(file).extract(fileInfo);
 
         if (!result) {
             return undefined;

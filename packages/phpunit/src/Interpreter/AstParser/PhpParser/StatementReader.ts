@@ -5,7 +5,7 @@ import { emptyString, nameOf, optionalNameOf, type RawNode, zero } from './rawNo
 type Condition = WhileStatementNode['condition'];
 
 export class StatementReader {
-    private readonly readers: Readers<AstNode | undefined> = {
+    readonly readers: Readers<AstNode | undefined> = {
         return: (raw) => this.readReturn(raw),
         for: (raw) => this.readFor(raw),
         foreach: (raw) => this.readForeach(raw),
@@ -24,10 +24,6 @@ export class StatementReader {
     };
 
     constructor(private readonly php: PhpReader) {}
-
-    read(raw: RawNode) {
-        return this.readers[raw.kind]?.(raw);
-    }
 
     private readExpressionStatement({ expression }: RawNode): AstNode | undefined {
         return this.expressionReaders[expression?.kind]?.(expression);

@@ -15,7 +15,7 @@ import {
 const MAGIC_CONSTANTS = new Set(['__DIR__', '__FILE__']);
 
 export class ExpressionReader {
-    private readonly readers: Readers = {
+    readonly readers: Readers = {
         name: (node) => this.readMagicConstant(node),
         integer: (node) => ({ kind: 'number', value: Number(node.text), loc: locationOf(node) }),
         float: (node) => ({ kind: 'float', value: Number(node.text), loc: locationOf(node) }),
@@ -44,10 +44,6 @@ export class ExpressionReader {
     };
 
     constructor(private readonly php: PhpReader) {}
-
-    read(node: SyntaxNode) {
-        return this.readers[node.type]?.(node);
-    }
 
     readAssignment(node: SyntaxNode): AstNode {
         const value = node.childForFieldName('right');

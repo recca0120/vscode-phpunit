@@ -1,11 +1,11 @@
 import type { Node as SyntaxNode } from '@vscode/tree-sitter-wasm';
 import type { AstNode, AstNodeLoc, TraitAdaptationNode } from '../AstNode';
-import type { NoteReader } from './NoteReader';
+import type { CommentAndAttributeReader } from './CommentAndAttributeReader';
 import type { PhpReader, Readers } from './PhpReader';
 import { childrenOf, findChild, locationOf, namedChildrenOf, textOf } from './syntaxNode';
 
 export class ClassReader {
-    private readonly readers: Readers = {
+    readonly readers: Readers = {
         class_declaration: (node) => this.readClass(node),
         trait_declaration: (node) => this.readClass(node),
         method_declaration: (node) => this.readMethod(node),
@@ -19,12 +19,8 @@ export class ClassReader {
 
     constructor(
         private readonly php: PhpReader,
-        private readonly notes: NoteReader,
+        private readonly notes: CommentAndAttributeReader,
     ) {}
-
-    read(node: SyntaxNode) {
-        return this.readers[node.type]?.(node);
-    }
 
     private readClass(node: SyntaxNode): AstNode {
         const body = node.childForFieldName('body');

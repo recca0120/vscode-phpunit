@@ -1,10 +1,10 @@
 import type { AstNode } from '../AstNode';
 import { CallReader } from './CallReader';
 import { ClassReader } from './ClassReader';
+import { CommentAndAttributeReader } from './CommentAndAttributeReader';
 import { DeclarationReader } from './DeclarationReader';
 import { ExpressionReader } from './ExpressionReader';
-import { NoteReader } from './NoteReader';
-import { type PhpReader, toLocation } from './PhpReader';
+import { type PhpReader, type Readers, toLocation } from './PhpReader';
 import type { RawNode } from './rawNode';
 import { SourceText } from './SourceText';
 import { StatementReader } from './StatementReader';
@@ -16,8 +16,16 @@ export class PhpParserAdapter implements PhpReader {
     private readonly calls = new CallReader(this);
     private readonly expressions = new ExpressionReader(this);
     private readonly statements = new StatementReader(this);
-    private readonly classes = new ClassReader(this, new NoteReader(this));
+    private readonly classes = new ClassReader(this, new CommentAndAttributeReader(this));
     private readonly declarations = new DeclarationReader(this);
+
+    private readonly readers: Readers<AstNode | undefined> = {
+        ...this.expressions.readers,
+        ...this.strings.readers,
+        ...this.calls.readers,
+        ...this.declarations.readers,
+        ...this.classes.readers,
+    };
 
     constructor(private readonly root: RawNode) {
         this.source = new SourceText(root.loc?.source ?? '');
@@ -28,17 +36,7 @@ export class PhpParserAdapter implements PhpReader {
     }
 
     node(raw: RawNode): AstNode | undefined {
-        if (!raw?.kind) {
-            return undefined;
-        }
-
-        return (
-            this.expressions.read(raw) ??
-            this.strings.read(raw) ??
-            this.calls.read(raw) ??
-            this.declarations.read(raw) ??
-            this.classes.read(raw)
-        );
+        return this.readers[raw?.kind]?.(raw);
     }
 
     nodesIn(raws: RawNode[] | undefined): AstNode[] {
@@ -50,7 +48,7 @@ export class PhpParserAdapter implements PhpReader {
     }
 
     statement(raw: RawNode): AstNode | undefined {
-        return raw ? this.statements.read(raw) : undefined;
+        return this.statements.readers[raw?.kind]?.(raw);
     }
 
     statementsIn(body: RawNode): AstNode[] {

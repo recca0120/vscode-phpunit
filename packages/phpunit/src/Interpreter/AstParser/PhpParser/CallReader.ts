@@ -5,16 +5,12 @@ import { nameOf, type RawNode } from './rawNode';
 type Callee = { name: string; chain?: CallNode };
 
 export class CallReader {
-    private readonly readers: Readers = {
+    readonly readers: Readers = {
         call: (raw) => this.readCall(raw),
         namedargument: (raw) => this.readNamedArgument(raw),
     };
 
     constructor(private readonly php: PhpReader) {}
-
-    read(raw: RawNode) {
-        return this.readers[raw.kind]?.(raw);
-    }
 
     private readCall(raw: RawNode): CallNode {
         return {

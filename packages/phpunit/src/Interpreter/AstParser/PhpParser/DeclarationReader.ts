@@ -3,7 +3,7 @@ import { type PhpReader, type Readers, toLocation } from './PhpReader';
 import { nameOf, optionalNameOf, type RawNode } from './rawNode';
 
 export class DeclarationReader {
-    private readonly readers: Readers = {
+    readonly readers: Readers = {
         program: (raw) => this.readProgram(raw),
         namespace: (raw) => this.readNamespace(raw),
         usegroup: (raw) => this.readImports(raw),
@@ -16,10 +16,6 @@ export class DeclarationReader {
     };
 
     constructor(private readonly php: PhpReader) {}
-
-    read(raw: RawNode) {
-        return this.readers[raw.kind]?.(raw);
-    }
 
     readProgram(raw: RawNode): AstNode {
         return {

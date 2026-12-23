@@ -6,16 +6,12 @@ import { locationOf, namedChildrenOf, textOf } from './syntaxNode';
 type Callee = { name: string; arguments?: AstNode[]; chain?: CallNode };
 
 export class CallReader {
-    private readonly readers: Readers = {
+    readonly readers: Readers = {
         function_call_expression: (node) => this.readFunctionCall(node),
         member_call_expression: (node) => this.readMethodCall(node),
     };
 
     constructor(private readonly php: PhpReader) {}
-
-    read(node: SyntaxNode) {
-        return this.readers[node.type]?.(node);
-    }
 
     readArguments(list: SyntaxNode | null | undefined): AstNode[] {
         if (!list) {

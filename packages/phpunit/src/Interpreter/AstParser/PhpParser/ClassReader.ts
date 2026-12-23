@@ -1,10 +1,10 @@
 import type { AstNode, TraitAdaptationNode } from '../AstNode';
-import type { NoteReader } from './NoteReader';
+import type { CommentAndAttributeReader } from './CommentAndAttributeReader';
 import { NOWHERE, type PhpReader, type Readers, toLocation } from './PhpReader';
 import { nameOf, optionalNameOf, type RawNode } from './rawNode';
 
 export class ClassReader {
-    private readonly readers: Readers = {
+    readonly readers: Readers = {
         class: (raw) => this.readClass(raw),
         trait: (raw) => this.readClass(raw),
         method: (raw) => this.readMethod(raw),
@@ -13,12 +13,8 @@ export class ClassReader {
 
     constructor(
         private readonly php: PhpReader,
-        private readonly notes: NoteReader,
+        private readonly notes: CommentAndAttributeReader,
     ) {}
-
-    read(raw: RawNode) {
-        return this.readers[raw.kind]?.(raw);
-    }
 
     private readClass(raw: RawNode): AstNode {
         const members: RawNode[] = raw.body ?? [];

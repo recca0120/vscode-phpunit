@@ -3,7 +3,7 @@ import type { AstNodeAttrGroup, AstNodeAttribute, AstNodeComment } from '../AstN
 import type { CallReader } from './CallReader';
 import { childrenOf, findChild, locationOf, namedChildrenOf, textOf } from './syntaxNode';
 
-export class NoteReader {
+export class CommentAndAttributeReader {
     constructor(private readonly calls: CallReader) {}
 
     readComments(node: SyntaxNode): AstNodeComment[] {

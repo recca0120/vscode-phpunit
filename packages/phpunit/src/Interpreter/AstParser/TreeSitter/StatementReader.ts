@@ -22,7 +22,7 @@ type Condition = WhileStatementNode['condition'];
 const BLOCKS = new Set(['compound_statement', 'colon_block']);
 
 export class StatementReader {
-    private readonly readers: Readers<AstNode | undefined> = {
+    readonly readers: Readers<AstNode | undefined> = {
         return_statement: (node) => this.readReturn(node),
         for_statement: (node) => this.readFor(node),
         foreach_statement: (node) => this.readForeach(node),
@@ -44,10 +44,6 @@ export class StatementReader {
         private readonly php: PhpReader,
         private readonly expressions: ExpressionReader,
     ) {}
-
-    read(node: SyntaxNode) {
-        return this.readers[node.type]?.(node);
-    }
 
     private readExpressionStatement(node: SyntaxNode): AstNode | undefined {
         const expression = node.namedChildren[0];

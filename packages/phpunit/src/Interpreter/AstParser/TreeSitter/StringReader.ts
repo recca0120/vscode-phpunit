@@ -20,14 +20,10 @@ const ESCAPED_LETTERS: Record<string, string> = {
 const FIXED_TEXT = new Set(['string_content', 'escape_sequence']);
 
 export class StringReader {
-    private readonly readers: Readers = {
+    readonly readers: Readers = {
         string: (node) => this.readString(node),
         encapsed_string: (node) => this.readStringWithVariables(node),
     };
-
-    read(node: SyntaxNode) {
-        return this.readers[node.type]?.(node);
-    }
 
     private readString(node: SyntaxNode): AstNode {
         return { kind: 'string', value: this.withoutQuotes(node.text), loc: locationOf(node) };

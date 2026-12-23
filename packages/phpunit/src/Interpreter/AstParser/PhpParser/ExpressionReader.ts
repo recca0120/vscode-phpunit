@@ -3,7 +3,7 @@ import { type PhpReader, type Readers, toLocation } from './PhpReader';
 import { emptyString, nameOf, type RawNode } from './rawNode';
 
 export class ExpressionReader {
-    private readonly readers: Readers<AstNode | undefined> = {
+    readonly readers: Readers<AstNode | undefined> = {
         magic: (raw) => ({ kind: 'magic_constant', name: raw.value, loc: toLocation(raw.loc) }),
         number: (raw) => this.readNumber(raw),
         boolean: (raw) => ({
@@ -69,10 +69,6 @@ export class ExpressionReader {
     };
 
     constructor(private readonly php: PhpReader) {}
-
-    read(raw: RawNode) {
-        return this.readers[raw.kind]?.(raw);
-    }
 
     readAssignment(raw: RawNode): AstNode {
         return {
