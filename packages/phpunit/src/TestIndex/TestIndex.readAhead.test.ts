@@ -51,8 +51,8 @@ describe('TestIndex reading many files', () => {
         await Promise.all([testIndex.add(uriOf('FirstTest')), testIndex.add(uriOf('SecondTest'))]);
 
         expect([...testIndex.files()].map(({ uri }) => uri.fsPath)).toEqual([
-            phpUnitProject('tests/FirstTest.php'),
-            phpUnitProject('tests/SecondTest.php'),
+            uriOf('FirstTest').fsPath,
+            uriOf('SecondTest').fsPath,
         ]);
     });
 
