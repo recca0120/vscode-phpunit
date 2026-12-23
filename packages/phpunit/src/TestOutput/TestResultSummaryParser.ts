@@ -29,40 +29,42 @@ export class TestResultSummaryParser implements LineParser<TestResultSummary> {
         return !!text.match(this.pattern);
     }
 
-    public parse(text: string) {
-        const pattern = /((?<name>[\w\s]+):\s(?<count>\d+)|(?<count2>\d+)\s(?<name2>\w+))[.s,]?/gi;
-        const event = TeamcityEvent.testResultSummary;
-
-        const result: TestResultSummary & Record<string, unknown> = { event, text };
-        for (const match of text.matchAll(pattern)) {
-            const matched = match.groups;
-            if (!matched) {
-                continue;
-            }
-            const [name, count] = matched.name
-                ? [matched.name, matched.count]
-                : [matched.name2, matched.count2];
-            result[this.normalize(name)] = parseInt(count, 10);
+    public parse(text: string): TestResultSummary {
+        const result: TestResultSummary = {
+            event: TeamcityEvent.testResultSummary,
+            text,
+            ...this.readCounts(text),
+        };
+        if (result.tests === undefined) {
+            return result;
         }
 
-        if (result.failed == null && result.tests != null) {
-            const failed = (result.errors ?? 0) + (result.failures ?? 0) + (result.warnings ?? 0);
-            if (failed > 0) {
-                result.failed = failed;
-            }
-        }
-        if (result.passed == null && result.tests != null) {
-            const passed =
-                (result.tests ?? 0) -
-                (result.failed ?? 0) -
-                (result.skipped ?? 0) -
-                (result.incomplete ?? 0);
-            if (passed > 0) {
-                result.passed = passed;
-            }
-        }
+        const { errors = 0, failures = 0, warnings = 0, skipped = 0, incomplete = 0 } = result;
+        const failed = result.failed ?? this.positive(errors + failures + warnings);
+        const passed =
+            result.passed ?? this.positive(result.tests - (failed ?? 0) - skipped - incomplete);
 
-        return result;
+        return {
+            ...result,
+            ...(failed !== undefined && { failed }),
+            ...(passed !== undefined && { passed }),
+        };
+    }
+
+    private readCounts(text: string): Record<string, number> {
+        const counts =
+            /(?:(?<name>[\w\s]+):\s(?<count>\d+)|(?<countFirst>\d+)\s(?<nameLast>\w+))[.s,]?/gi;
+
+        return Object.fromEntries(
+            [...text.matchAll(counts)].map(({ groups = {} }) => [
+                this.normalize(groups.name ?? groups.nameLast),
+                Number(groups.count ?? groups.countFirst),
+            ]),
+        );
+    }
+
+    private positive(count: number): number | undefined {
+        return count > 0 ? count : undefined;
     }
 
     private normalize(name: string) {

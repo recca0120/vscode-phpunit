@@ -138,41 +138,39 @@ function isTest(method: MethodNode, metadata: Metadata[]): boolean {
 }
 
 function collectTraitAdaptations(
-    traitUseNodes: TraitUseNode[],
+    traitUses: TraitUseNode[],
     resolveFQN: (raw: string) => string,
 ): TraitUseDescriptor[] {
-    const traitMap = new Map<string, TraitAdaptation[]>();
-
-    for (const traitUse of traitUseNodes) {
-        for (const name of traitUse.traits) {
-            const fqn = resolveFQN(name);
-            if (!traitMap.has(fqn)) {
-                traitMap.set(fqn, []);
-            }
+    const rulesOf = new Map<string, TraitAdaptation[]>();
+    for (const { traits, adaptations } of traitUses) {
+        const traitFQNs = traits.map(resolveFQN);
+        for (const fqn of traitFQNs) {
+            rulesOf.set(fqn, rulesOf.get(fqn) ?? []);
         }
-
-        for (const adapt of traitUse.adaptations) {
-            const traitFQN = adapt.trait ? resolveFQN(adapt.trait) : undefined;
-            const target = traitMap.get(traitFQN ?? resolveFQN(traitUse.traits[0]));
-
-            if (adapt.kind === 'use_instead_of_clause') {
-                target?.push({
-                    kind: 'insteadof',
-                    trait: traitFQN,
-                    method: adapt.method,
-                    instead: adapt.instead.map((i) => resolveFQN(i)),
-                });
-            } else if (adapt.kind === 'use_as_clause') {
-                target?.push({
-                    kind: 'as',
-                    trait: traitFQN,
-                    method: adapt.method,
-                    alias: adapt.alias,
-                    visibility: adapt.visibility,
-                });
-            }
+        for (const adaptation of adaptations) {
+            const rule = toTraitAdaptation(adaptation, resolveFQN);
+            rulesOf.get(rule.trait ?? traitFQNs[0])?.push(rule);
         }
     }
 
-    return Array.from(traitMap, ([traitFQN, adaptations]) => ({ traitFQN, adaptations }));
+    return Array.from(rulesOf, ([traitFQN, adaptations]) => ({ traitFQN, adaptations }));
+}
+
+function toTraitAdaptation(
+    adaptation: TraitUseNode['adaptations'][number],
+    resolveFQN: (raw: string) => string,
+): TraitAdaptation {
+    const { method } = adaptation;
+    const trait = adaptation.trait ? resolveFQN(adaptation.trait) : undefined;
+    if (adaptation.kind === 'use_instead_of_clause') {
+        return { kind: 'insteadof', trait, method, instead: adaptation.instead.map(resolveFQN) };
+    }
+
+    return {
+        kind: 'as',
+        trait,
+        method,
+        alias: adaptation.alias,
+        visibility: adaptation.visibility,
+    };
 }

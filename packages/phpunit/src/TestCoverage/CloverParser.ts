@@ -39,29 +39,33 @@ export class CloverParser {
         ].map((node) => this.parseFileNode(node));
     }
 
-    private parseFileNode(node: XmlElement): FileCoverageData {
-        const metrics = node.querySelector('metrics');
+    private parseFileNode(file: XmlElement): FileCoverageData {
+        const metrics = file.querySelector('metrics');
+        const lines = file.querySelectorAll('line');
 
         return {
-            filePath: node.getAttribute('name') ?? '',
-            covered: parseInt(metrics?.getAttribute('coveredstatements') ?? '0', 10),
-            total: parseInt(metrics?.getAttribute('statements') ?? '0', 10),
-            lines: node.querySelectorAll('line').map((line) => ({
-                line: parseInt(line.getAttribute('num') ?? '1', 10),
-                count: parseInt(line.getAttribute('count') ?? '0', 10),
-            })),
+            filePath: file.getAttribute('name') ?? '',
+            covered: this.numberOf(metrics, 'coveredstatements'),
+            total: this.numberOf(metrics, 'statements'),
+            lines: lines.map((line) => this.parseLine(line)),
             methods: {
-                covered: parseInt(metrics?.getAttribute('coveredmethods') ?? '0', 10),
-                total: parseInt(metrics?.getAttribute('methods') ?? '0', 10),
-                declarations: node
-                    .querySelectorAll('line')
+                covered: this.numberOf(metrics, 'coveredmethods'),
+                total: this.numberOf(metrics, 'methods'),
+                declarations: lines
                     .filter((line) => line.getAttribute('type') === 'method')
                     .map((line) => ({
                         name: line.getAttribute('name') ?? '',
-                        line: parseInt(line.getAttribute('num') ?? '1', 10),
-                        count: parseInt(line.getAttribute('count') ?? '0', 10),
+                        ...this.parseLine(line),
                     })),
             },
         };
+    }
+
+    private parseLine(line: XmlElement): { line: number; count: number } {
+        return { line: this.numberOf(line, 'num', 1), count: this.numberOf(line, 'count') };
+    }
+
+    private numberOf(element: XmlElement | undefined, name: string, missing = 0): number {
+        return parseInt(element?.getAttribute(name) ?? String(missing), 10);
     }
 }
