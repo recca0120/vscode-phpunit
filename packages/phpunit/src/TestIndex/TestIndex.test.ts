@@ -285,6 +285,51 @@ describe('TestIndex', () => {
         await shouldBe(testIndex, { default: [] });
     });
 
+    it('does not bring back the tests of an emptied file when its parent class changes', async () => {
+        const parent = URI.file(phpUnitProject('tests/BaseCase.php'));
+        const child = URI.file(phpUnitProject('tests/ChildTest.php'));
+        const contents = new Map([
+            [
+                parent.fsPath,
+                '<?php abstract class BaseCase extends \\PHPUnit\\Framework\\TestCase { public function test_base() {} }',
+            ],
+            [
+                child.fsPath,
+                '<?php class ChildTest extends BaseCase { public function test_child() {} }',
+            ],
+        ]);
+        const phpUnitXML = new PHPUnitXML().load(
+            generateXML(`
+            <testsuites>
+                <testsuite name="default">
+                    <directory>tests</directory>
+                </testsuite>
+            </testsuites>`),
+            phpUnitProject('phpunit.xml'),
+        );
+        const testIndex = new TestIndex(
+            phpUnitXML,
+            new TestParser(
+                phpUnitXML,
+                new PhpParserAstParser(),
+                async (file) => contents.get(file) ?? '',
+            ),
+        );
+        await testIndex.update(parent);
+        await testIndex.update(child);
+        expect((await testIndex.update(parent)).parsed.map((file) => file.uri.fsPath)).toEqual([
+            child.fsPath,
+        ]);
+
+        contents.set(child.fsPath, '<?php');
+        const emptied = await testIndex.update(child);
+        const afterParentChange = await testIndex.update(parent);
+
+        expect(emptied.deleted.map((file) => file.uri.fsPath)).toEqual([child.fsPath]);
+        expect(afterParentChange).toEqual({ parsed: [], deleted: [] });
+        expect(testIndex.has(child)).toBe(false);
+    });
+
     describe('changes that arrive before the previous one is parsed', () => {
         const uri = URI.file(phpUnitProject('tests/AssertionsTest.php'));
         const givenDefaultTestIndex = () =>
