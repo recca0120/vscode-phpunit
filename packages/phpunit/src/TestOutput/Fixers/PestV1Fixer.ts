@@ -3,12 +3,24 @@ import { toPosixPath } from '../../utils';
 import type { TestResultCache } from '../TestResultCache';
 import { TeamcityEvent, type TestResult } from '../types';
 
-function toDataSetLabel(locationHint: string) {
-    const matched = locationHint.match(/(?<description>.+)\swith\s\('(?<data>.+)'\)/);
+const NORMALIZED_DATA_SET = /\swith\sdata\sset\s"(?:\(|dataset\s")/;
+const V1_DATA_SET =
+    /^(?<test>.+?\.php::.+?)\swith\s(?<data>(?:\((?:'|-?\d|true\b|false\b|null\b)|data\sset\s").*[)"\d])$/s;
 
-    return matched?.groups?.description
-        ? `${matched.groups.description} with ${datasetNaming.named(`('${matched.groups.data}')`)}`
-        : locationHint;
+function toDataSetLabel(locationHint: string) {
+    if (NORMALIZED_DATA_SET.test(locationHint)) {
+        return locationHint;
+    }
+
+    const matched = locationHint.match(V1_DATA_SET);
+    if (!matched?.groups) {
+        return locationHint;
+    }
+
+    const { test, data } = matched.groups;
+    const label = data.replace(/(^| \/ )data set "/g, '$1dataset "');
+
+    return `${test} with ${datasetNaming.named(label)}`;
 }
 
 const isAbsolutePath = (path: string) => /^([A-Za-z]:)?\//.test(path);
