@@ -3,7 +3,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Configuration } from '../Configuration';
-import { CMD_TEMPLATE_QUOTED } from '../constants';
 import { Mode } from './Option/Xdebug';
 import { TestCommand } from './TestCommand';
 
@@ -37,7 +36,10 @@ describe('TestCommand coverage in a folder with a space in its name', () => {
     });
 
     it.each([
-        ['with the command template', `docker exec app sh -c ${CMD_TEMPLATE_QUOTED}`],
+        [
+            'with the command template',
+            `docker exec app sh -c "\${php} \${phpargs} \${phpunit} \${phpunitargs}"`,
+        ],
         ['without the command template', 'docker exec app sh -c'],
     ])('quotes the clover file inside sh -c %s', async (_, template) => {
         const command = await givenCoverageCommand({
