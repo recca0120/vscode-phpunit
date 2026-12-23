@@ -51,7 +51,7 @@ export class WorkspaceFolderContext {
     }
 
     attach(ctrl: TestController, multiRoot: boolean): void {
-        this.tree.setRootItems(undefined);
+        this.tree.removeFolderRoot();
 
         if (multiRoot) {
             ctrl.items.add(this.tree.createFolderRoot(this.folder));
@@ -60,5 +60,11 @@ export class WorkspaceFolderContext {
 
     detach(ctrl: TestController): void {
         ctrl.items.delete(`folder:${this.key}`);
+    }
+
+    dispose(): void {
+        this.watcher.dispose();
+        this.tree.clear();
+        this.fileChanged.dispose();
     }
 }
