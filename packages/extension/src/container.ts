@@ -21,10 +21,10 @@ import { readEditorText, TestFileDiscovery, TestFileWatcher } from './TestDiscov
 import {
     DebugSessionManager,
     TestQueueBuilder,
-    TestRunDispatcher,
     TestRunHandler,
     TestWatchManager,
 } from './TestExecution';
+import { TestRunDispatcher } from './TestRunDispatcher';
 import { TestTree } from './TestTree';
 import { TYPES } from './types';
 import { WorkspaceFolderManager } from './WorkspaceFolderManager';
