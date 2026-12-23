@@ -4,13 +4,14 @@ import { ClassReader } from './ClassReader';
 import { CommentAndAttributeReader } from './CommentAndAttributeReader';
 import { DeclarationReader } from './DeclarationReader';
 import { ExpressionReader } from './ExpressionReader';
-import { type PhpReader, type Readers, toLocation } from './PhpReader';
+import type { NodeReader, Readers } from './NodeReader';
 import type { RawNode } from './rawNode';
+import { toLocation } from './rawNode';
 import { SourceText } from './SourceText';
 import { StatementReader } from './StatementReader';
 import { StringReader } from './StringReader';
 
-export class PhpParserAdapter implements PhpReader {
+export class PhpParserAdapter implements NodeReader {
     readonly source: SourceText;
     private readonly strings = new StringReader(this);
     private readonly calls = new CallReader(this);
@@ -35,16 +36,16 @@ export class PhpParserAdapter implements PhpReader {
         return this.declarations.readProgram(this.root);
     }
 
-    node(raw: RawNode): AstNode | undefined {
+    read(raw: RawNode): AstNode | undefined {
         return this.readers[raw?.kind]?.(raw);
     }
 
-    nodesIn(raws: RawNode[] | undefined): AstNode[] {
-        return (raws ?? []).flatMap((raw) => this.node(raw) ?? []);
+    readAll(raws: RawNode[] | undefined): AstNode[] {
+        return (raws ?? []).flatMap((raw) => this.read(raw) ?? []);
     }
 
     expression(raw: RawNode): AstNode {
-        return this.node(raw) ?? { kind: 'unsupported_expression', loc: toLocation(raw?.loc) };
+        return this.read(raw) ?? { kind: 'unsupported_expression', loc: toLocation(raw?.loc) };
     }
 
     statement(raw: RawNode): AstNode | undefined {

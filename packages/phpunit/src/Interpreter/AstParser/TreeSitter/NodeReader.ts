@@ -1,7 +1,7 @@
 import type { Node as SyntaxNode } from '@vscode/tree-sitter-wasm';
 import type { AstNode } from '../AstNode';
 
-export interface PhpReader {
+export interface NodeReader {
     expression(node: SyntaxNode): AstNode;
     statement(node: SyntaxNode): AstNode | undefined;
     statementsIn(body: SyntaxNode | null): AstNode[];

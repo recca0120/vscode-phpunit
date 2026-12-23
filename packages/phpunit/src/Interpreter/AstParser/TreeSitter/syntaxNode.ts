@@ -21,10 +21,6 @@ export const locationOf = (node: SyntaxNode, startAt: SyntaxNode = node): AstNod
     end: { line: node.endPosition.row + 1, character: node.endPosition.column },
 });
 
-export const zero = (): AstNode => ({ kind: 'number', value: 0 });
-
-export const emptyString = (): AstNode => ({ kind: 'string', value: '' });
-
 export const unsupported = (node: SyntaxNode): AstNode => ({
     kind: 'unsupported_expression',
     loc: locationOf(node),

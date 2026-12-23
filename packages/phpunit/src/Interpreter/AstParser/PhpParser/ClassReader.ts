@@ -1,7 +1,7 @@
 import type { AstNode, TraitAdaptationNode } from '../AstNode';
 import type { CommentAndAttributeReader } from './CommentAndAttributeReader';
-import { NOWHERE, type PhpReader, type Readers, toLocation } from './PhpReader';
-import { nameOf, optionalNameOf, type RawNode } from './rawNode';
+import type { NodeReader, Readers } from './NodeReader';
+import { NOWHERE, nameOf, optionalNameOf, type RawNode, toLocation } from './rawNode';
 
 export class ClassReader {
     readonly readers: Readers = {
@@ -12,7 +12,7 @@ export class ClassReader {
     };
 
     constructor(
-        private readonly php: PhpReader,
+        private readonly nodes: NodeReader,
         private readonly notes: CommentAndAttributeReader,
     ) {}
 
@@ -27,21 +27,21 @@ export class ClassReader {
             body: members.flatMap((member) => this.readMember(member)),
             leadingComments: this.notes.readComments(raw),
             attrGroups: this.notes.readAttributes(raw),
-            loc: toLocation(this.php.source.withoutAttributes(raw)) ?? NOWHERE,
+            loc: toLocation(this.nodes.source.withoutAttributes(raw)) ?? NOWHERE,
         };
     }
 
     private readMember(raw: RawNode): AstNode[] {
         if (raw?.kind !== 'classconstant') {
-            return this.php.nodesIn([raw]);
+            return this.nodes.readAll([raw]);
         }
         const constants: RawNode[] = raw.constants ?? [];
-        const loc = toLocation(this.php.source.withNextSemicolon(raw.loc));
+        const loc = toLocation(this.nodes.source.withNextSemicolon(raw.loc));
 
         return constants.map(({ name, value }) => ({
             kind: 'const_declaration',
             name: nameOf(name),
-            value: this.php.node(value),
+            value: this.nodes.read(value),
             loc,
         }));
     }
@@ -52,10 +52,10 @@ export class ClassReader {
             name: nameOf(raw.name),
             visibility: raw.visibility ?? '',
             isAbstract: raw.isAbstract === true,
-            body: raw.body ? this.php.statementsIn(raw.body) : undefined,
+            body: raw.body ? this.nodes.statementsIn(raw.body) : undefined,
             leadingComments: this.notes.readComments(raw),
             attrGroups: this.notes.readAttributes(raw),
-            loc: toLocation(this.php.source.withoutAttributes(raw)) ?? NOWHERE,
+            loc: toLocation(this.nodes.source.withoutAttributes(raw)) ?? NOWHERE,
         };
     }
 

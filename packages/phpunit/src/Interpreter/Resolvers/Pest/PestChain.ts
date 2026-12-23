@@ -1,3 +1,4 @@
+import type { PestMarks } from '../../../types';
 import type { AstNode, CallNode } from '../../AstParser/AstNode';
 import { unwrapArgument } from './arguments';
 
@@ -33,15 +34,24 @@ export class PestChain {
         return this.named('with').flatMap((call) => call.arguments.slice(0, 1));
     }
 
-    isSkipped(): boolean {
-        return this.skips().length > 0;
+    marks(): PestMarks {
+        const skips = this.named('skip').filter((call) => !this.isTurnedOff(call));
+        const todos = this.named('todo');
+        const groups = this.groups();
+
+        return {
+            skipped: skips.length > 0 || undefined,
+            skipReason: this.firstDefined(skips, (skip) => this.readSkipReason(skip)),
+            conditionalSkip: this.conditionalSkip(),
+            todo: todos.length > 0 || undefined,
+            todoAssignee: this.firstDefined(todos, (todo) => this.readNamed(todo, 'assignee')),
+            todoIssue: this.firstDefined(todos, (todo) => this.readNamed(todo, 'issue')),
+            only: this.named('only').length > 0 || undefined,
+            group: groups.length > 0 ? groups : undefined,
+        };
     }
 
-    skipReason(): string | undefined {
-        return this.firstDefined(this.skips().map((skip) => this.readSkipReason(skip)));
-    }
-
-    conditionalSkip(): 'onCi' | 'locally' | undefined {
+    private conditionalSkip(): PestMarks['conditionalSkip'] {
         const call = this.calls.find(({ name }) => name === 'skipOnCi' || name === 'skipLocally');
         if (!call) {
             return undefined;
@@ -50,23 +60,7 @@ export class PestChain {
         return call.name === 'skipOnCi' ? 'onCi' : 'locally';
     }
 
-    isTodo(): boolean {
-        return this.named('todo').length > 0;
-    }
-
-    todoAssignee(): string | undefined {
-        return this.todoDetail('assignee');
-    }
-
-    todoIssue(): string | undefined {
-        return this.todoDetail('issue');
-    }
-
-    isOnly(): boolean {
-        return this.named('only').length > 0;
-    }
-
-    groups(): string[] {
+    private groups(): string[] {
         return this.named('group')
             .flatMap((call) => call.arguments.map(unwrapArgument))
             .flatMap((argument) => (argument?.kind === 'string' ? [argument.value] : []));
@@ -76,18 +70,11 @@ export class PestChain {
         return this.calls.filter((call) => call.name === name);
     }
 
-    private skips(): CallNode[] {
-        return this.named('skip').filter((call) => !this.isTurnedOff(call));
-    }
-
-    private todoDetail(name: string): string | undefined {
-        return this.firstDefined(
-            this.named('todo').map((call) => this.readNamedArgument(call, name)),
-        );
-    }
-
-    private firstDefined<T>(values: (T | undefined)[]): T | undefined {
-        return values.find((value) => value !== undefined);
+    private firstDefined(
+        calls: CallNode[],
+        read: (call: CallNode) => string | undefined,
+    ): string | undefined {
+        return calls.map(read).find((value) => value !== undefined);
     }
 
     private isTurnedOff(skip: CallNode): boolean {
@@ -105,7 +92,7 @@ export class PestChain {
         return reason?.kind === 'string' ? reason.value : undefined;
     }
 
-    private readNamedArgument(call: CallNode, name: string): string | undefined {
+    private readNamed(call: CallNode, name: string): string | undefined {
         const value = unwrapArgument(
             call.arguments.find(
                 (argument) => argument.kind === 'argument' && argument.name === name,

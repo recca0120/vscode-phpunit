@@ -1,6 +1,7 @@
 import type { AstNode, ForStatementNode, WhileStatementNode } from '../AstNode';
-import { type PhpReader, type Readers, toLocation } from './PhpReader';
-import { emptyString, nameOf, optionalNameOf, type RawNode, zero } from './rawNode';
+import { defaultNumber, defaultText } from '../AstNode';
+import type { NodeReader, Readers } from './NodeReader';
+import { nameOf, optionalNameOf, type RawNode, toLocation } from './rawNode';
 
 type Condition = WhileStatementNode['condition'];
 
@@ -17,13 +18,13 @@ export class StatementReader {
     };
 
     private readonly expressionReaders: Readers = {
-        assign: (raw) => this.php.expression(raw),
+        assign: (raw) => this.nodes.expression(raw),
         pre: (raw) => this.readUpdate(raw),
         post: (raw) => this.readUpdate(raw),
-        yield: (raw) => this.php.expression(raw),
+        yield: (raw) => this.nodes.expression(raw),
     };
 
-    constructor(private readonly php: PhpReader) {}
+    constructor(private readonly nodes: NodeReader) {}
 
     private readExpressionStatement({ expression }: RawNode): AstNode | undefined {
         return this.expressionReaders[expression?.kind]?.(expression);
@@ -32,13 +33,13 @@ export class StatementReader {
     private readReturn(raw: RawNode): AstNode {
         return {
             kind: 'return_statement',
-            value: this.php.node(raw.expr),
+            value: this.nodes.read(raw.expr),
             loc: toLocation(raw.loc),
         };
     }
 
     private readBody({ body }: RawNode): AstNode[] {
-        return this.php.statementsIn(body && body.kind !== 'block' ? { children: [body] } : body);
+        return this.nodes.statementsIn(body && body.kind !== 'block' ? { children: [body] } : body);
     }
 
     private readFor(raw: RawNode): AstNode {
@@ -60,7 +61,7 @@ export class StatementReader {
             return undefined;
         }
 
-        return { variable: nameOf(start.left), value: this.php.expression(start.right) };
+        return { variable: nameOf(start.left), value: this.nodes.expression(start.right) };
     }
 
     private readForStep(raw: RawNode): ForStatementNode['update'] {
@@ -80,14 +81,14 @@ export class StatementReader {
         return {
             variable: nameOf(test.left),
             operator: test.type ?? test.operator ?? '<',
-            value: this.php.expression(test.right),
+            value: this.nodes.expression(test.right),
         };
     }
 
     private readForeach(raw: RawNode): AstNode {
         return {
             kind: 'foreach_statement',
-            source: this.php.node(raw.source) ?? emptyString(),
+            source: this.nodes.read(raw.source) ?? defaultText(),
             valueVariable: nameOf(raw.value),
             keyVariable: optionalNameOf(raw.key),
             body: this.readBody(raw),
@@ -101,7 +102,7 @@ export class StatementReader {
             condition:
                 raw.test?.kind === 'bin'
                     ? this.readCondition(raw.test)
-                    : { variable: '', operator: '<', value: zero() },
+                    : { variable: '', operator: '<', value: defaultNumber() },
             body: this.readBody(raw),
             loc: toLocation(raw.loc),
         };
@@ -110,7 +111,7 @@ export class StatementReader {
     private readIf(raw: RawNode): AstNode {
         return {
             kind: 'if_statement',
-            condition: this.php.node(raw.test) ?? emptyString(),
+            condition: this.nodes.read(raw.test) ?? defaultText(),
             body: this.readBody(raw),
             elseBody: raw.alternate ? this.readBody({ ...raw, body: raw.alternate }) : undefined,
             loc: toLocation(raw.loc),

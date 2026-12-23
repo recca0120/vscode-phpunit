@@ -1,6 +1,7 @@
 import type { AstNode } from '../AstNode';
-import { type PhpReader, type Readers, toLocation } from './PhpReader';
+import type { NodeReader, Readers } from './NodeReader';
 import type { RawNode } from './rawNode';
+import { toLocation } from './rawNode';
 
 export class StringReader {
     readonly readers: Readers = {
@@ -8,7 +9,7 @@ export class StringReader {
         encapsed: (raw) => this.readStringWithVariables(raw),
     };
 
-    constructor(private readonly php: PhpReader) {}
+    constructor(private readonly nodes: NodeReader) {}
 
     private readStringWithVariables(raw: RawNode): AstNode {
         const parts = (raw.value ?? []).map((part: RawNode) =>
@@ -17,7 +18,7 @@ export class StringReader {
 
         return {
             kind: 'encapsed_string',
-            parts: this.php.nodesIn(parts),
+            parts: this.nodes.readAll(parts),
             loc: toLocation(raw.loc),
         };
     }

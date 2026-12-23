@@ -1,9 +1,9 @@
 import type { AstNodeAttrGroup, AstNodeComment } from '../AstNode';
-import { type PhpReader, toLocation } from './PhpReader';
-import { nameOf, type RawNode } from './rawNode';
+import type { NodeReader } from './NodeReader';
+import { nameOf, type RawNode, toLocation } from './rawNode';
 
 export class CommentAndAttributeReader {
-    constructor(private readonly php: PhpReader) {}
+    constructor(private readonly nodes: NodeReader) {}
 
     readComments(raw: RawNode): AstNodeComment[] {
         const groups: RawNode[] = raw.attrGroups ?? [];
@@ -21,7 +21,7 @@ export class CommentAndAttributeReader {
             .map(({ attrs = [] }) => ({
                 attrs: attrs.map((attribute: RawNode) => ({
                     name: nameOf(attribute.name),
-                    args: this.php.nodesIn(attribute.args),
+                    args: this.nodes.readAll(attribute.args),
                 })),
             }))
             .filter(({ attrs }) => attrs.length > 0);

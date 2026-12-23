@@ -1,6 +1,6 @@
 import type { Node as SyntaxNode } from '@vscode/tree-sitter-wasm';
 import type { AstNode } from '../AstNode';
-import type { Readers } from './PhpReader';
+import type { Readers } from './NodeReader';
 import { locationOf, namedChildrenOf, variableNameOf } from './syntaxNode';
 
 const ESCAPE_SEQUENCE = /\\(u\{[0-9A-Fa-f]+\}|x[0-9A-Fa-f]{1,2}|[0-7]{1,3}|[ntrvef\\$"])/g;

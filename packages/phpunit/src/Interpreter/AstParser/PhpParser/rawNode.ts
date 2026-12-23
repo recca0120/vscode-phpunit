@@ -1,4 +1,4 @@
-import type { AstNode } from '../AstNode';
+import type { AstNodeLoc } from '../AstNode';
 
 // biome-ignore lint/suspicious/noExplicitAny: Raw php-parser AST nodes are untyped
 export type RawNode = any;
@@ -16,6 +16,16 @@ export const nameOf = (raw: RawNode): string => {
 
 export const optionalNameOf = (raw: RawNode): string | undefined => (raw ? nameOf(raw) : undefined);
 
-export const zero = (): AstNode => ({ kind: 'number', value: 0 });
+export const NOWHERE: AstNodeLoc = {
+    start: { line: 0, character: 0 },
+    end: { line: 0, character: 0 },
+};
 
-export const emptyString = (): AstNode => ({ kind: 'string', value: '' });
+export function toLocation(loc: RawLocation | undefined): AstNodeLoc | undefined {
+    return (
+        loc && {
+            start: { line: loc.start.line, character: loc.start.column },
+            end: { line: loc.end.line, character: loc.end.column },
+        }
+    );
+}

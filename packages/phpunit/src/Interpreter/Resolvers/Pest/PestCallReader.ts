@@ -19,7 +19,6 @@ export class PestCallReader {
 
         const { root } = chain;
         const isTest = root.name === 'it' || root.name === 'test';
-        const groups = chain.groups();
 
         return [
             {
@@ -29,15 +28,8 @@ export class PestCallReader {
                 datasets: this.datasets.read(chain.datasets()),
                 children: root.name === 'describe' ? this.readChildren(root) : [],
                 chainCalls: chain.names(),
-                skipped: chain.isSkipped() || undefined,
-                skipReason: chain.skipReason(),
-                todo: chain.isTodo() || undefined,
-                todoAssignee: chain.todoAssignee(),
-                todoIssue: chain.todoIssue(),
-                only: chain.isOnly() || undefined,
-                group: groups.length > 0 ? groups : undefined,
                 browserTest: isTest ? this.browserTests.detect(root) : undefined,
-                conditionalSkip: chain.conditionalSkip(),
+                ...chain.marks(),
             },
         ];
     }

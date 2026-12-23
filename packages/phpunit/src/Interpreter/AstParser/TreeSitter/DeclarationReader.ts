@@ -1,6 +1,6 @@
 import type { Node as SyntaxNode } from '@vscode/tree-sitter-wasm';
 import type { AstNode, NamespaceNode, UseItemNode } from '../AstNode';
-import type { PhpReader, Readers } from './PhpReader';
+import type { NodeReader, Readers } from './NodeReader';
 import { findChild, locationOf, namedChildrenOf, textOf, unsupported } from './syntaxNode';
 
 const INCLUDE_EXPRESSIONS = new Set([
@@ -18,7 +18,7 @@ export class DeclarationReader {
         expression_statement: (node) => this.readExpressionStatement(node),
     };
 
-    constructor(private readonly php: PhpReader) {}
+    constructor(private readonly nodes: NodeReader) {}
 
     readProgram(root: SyntaxNode): AstNode {
         const children: AstNode[] = [];
@@ -30,7 +30,7 @@ export class DeclarationReader {
                 current = child.childForFieldName('body') ? children : namespace.children;
                 continue;
             }
-            const declaration = this.php.declaration(child);
+            const declaration = this.nodes.declaration(child);
             if (declaration) {
                 current.push(declaration);
             }
@@ -43,7 +43,7 @@ export class DeclarationReader {
         return {
             kind: 'namespace_definition',
             name: textOf(node.childForFieldName('name')),
-            children: this.php.declarationsIn(node.childForFieldName('body')),
+            children: this.nodes.declarationsIn(node.childForFieldName('body')),
             loc: locationOf(node),
         };
     }
@@ -87,7 +87,7 @@ export class DeclarationReader {
             kind: 'expression_statement',
             expression: INCLUDE_EXPRESSIONS.has(expression.type)
                 ? this.readInclude(expression)
-                : this.php.expression(expression),
+                : this.nodes.expression(expression),
             loc: locationOf(node),
         };
     }
@@ -97,7 +97,7 @@ export class DeclarationReader {
 
         return {
             kind: 'include_expression',
-            path: path ? this.php.expression(path) : unsupported(node),
+            path: path ? this.nodes.expression(path) : unsupported(node),
             loc: locationOf(node),
         };
     }

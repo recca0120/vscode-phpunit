@@ -5,17 +5,10 @@ import type {
     ForStatementNode,
     WhileStatementNode,
 } from '../AstNode';
+import { defaultNumber, defaultText } from '../AstNode';
 import type { ExpressionReader } from './ExpressionReader';
-import type { PhpReader, Readers } from './PhpReader';
-import {
-    childrenOf,
-    emptyString,
-    findChild,
-    locationOf,
-    namedChildrenOf,
-    variableNameOf,
-    zero,
-} from './syntaxNode';
+import type { NodeReader, Readers } from './NodeReader';
+import { childrenOf, findChild, locationOf, namedChildrenOf, variableNameOf } from './syntaxNode';
 
 type Condition = WhileStatementNode['condition'];
 
@@ -41,7 +34,7 @@ export class StatementReader {
     };
 
     constructor(
-        private readonly php: PhpReader,
+        private readonly nodes: NodeReader,
         private readonly expressions: ExpressionReader,
     ) {}
 
@@ -56,14 +49,16 @@ export class StatementReader {
 
         return {
             kind: 'return_statement',
-            value: value ? this.php.expression(value) : undefined,
+            value: value ? this.nodes.expression(value) : undefined,
             loc: locationOf(node),
         };
     }
 
     private readBody(node: SyntaxNode): AstNode[] {
         return this.childrenOfField(node, 'body').flatMap((body) =>
-            BLOCKS.has(body.type) ? this.php.statementsIn(body) : (this.php.statement(body) ?? []),
+            BLOCKS.has(body.type)
+                ? this.nodes.statementsIn(body)
+                : (this.nodes.statement(body) ?? []),
         );
     }
 
@@ -99,7 +94,7 @@ export class StatementReader {
             return undefined;
         }
 
-        return { variable: variableNameOf(left), value: this.php.expression(right) };
+        return { variable: variableNameOf(left), value: this.nodes.expression(right) };
     }
 
     private readForStep(node: SyntaxNode): ForStatementNode['update'] {
@@ -125,7 +120,7 @@ export class StatementReader {
         return {
             variable: variableNameOf(left),
             operator: operator.text,
-            value: this.php.expression(right),
+            value: this.nodes.expression(right),
         };
     }
 
@@ -138,7 +133,7 @@ export class StatementReader {
 
         return {
             kind: 'foreach_statement',
-            source: source ? this.php.expression(source) : emptyString(),
+            source: source ? this.nodes.expression(source) : defaultText(),
             ...this.readForeachVariables(afterAs),
             body: this.readBody(node),
             loc: locationOf(node),
@@ -166,7 +161,7 @@ export class StatementReader {
             condition: (test && this.readCondition(test)) ?? {
                 variable: '',
                 operator: '<',
-                value: zero(),
+                value: defaultNumber(),
             },
             body: this.readBody(node),
             loc: locationOf(node),
@@ -181,7 +176,7 @@ export class StatementReader {
 
         return {
             kind: 'if_statement',
-            condition: condition ? this.php.expression(condition) : emptyString(),
+            condition: condition ? this.nodes.expression(condition) : defaultText(),
             body: this.readBody(node),
             elseBody: this.readElse(alternatives),
             loc: locationOf(node),
@@ -221,8 +216,8 @@ export class StatementReader {
 
         return {
             kind: 'yield_expression',
-            key: key && this.php.expression(key),
-            value: value && this.php.expression(value),
+            key: key && this.nodes.expression(key),
+            value: value && this.nodes.expression(value),
             loc: locationOf(node),
         };
     }

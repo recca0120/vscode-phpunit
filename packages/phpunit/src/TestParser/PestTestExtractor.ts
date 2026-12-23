@@ -78,18 +78,9 @@ export class PestTestExtractor {
     }
 
     private readAnnotations(call: PestCallDescriptor): Annotations {
-        return this.keepFilledIn({
-            dataset: call.datasets,
-            skipped: call.skipped,
-            skipReason: call.skipReason,
-            todo: call.todo,
-            todoAssignee: call.todoAssignee,
-            todoIssue: call.todoIssue,
-            only: call.only,
-            group: call.group,
-            browserTest: call.browserTest,
-            conditionalSkip: call.conditionalSkip,
-        });
+        const { fnName, description, range, children, chainCalls, datasets, ...marks } = call;
+
+        return this.keepFilledIn({ dataset: datasets, ...marks });
     }
 
     private keepFilledIn(annotations: Annotations): Annotations {

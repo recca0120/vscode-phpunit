@@ -1,6 +1,6 @@
 import type { AstNode, CallNode } from '../AstNode';
-import { NOWHERE, type PhpReader, type Readers, toLocation } from './PhpReader';
-import { nameOf, type RawNode } from './rawNode';
+import type { NodeReader, Readers } from './NodeReader';
+import { NOWHERE, nameOf, type RawNode, toLocation } from './rawNode';
 
 type Callee = { name: string; chain?: CallNode };
 
@@ -10,16 +10,16 @@ export class CallReader {
         namedargument: (raw) => this.readNamedArgument(raw),
     };
 
-    constructor(private readonly php: PhpReader) {}
+    constructor(private readonly nodes: NodeReader) {}
 
     private readCall(raw: RawNode): CallNode {
         return {
             kind: 'function_call_expression',
             ...this.readCallee(raw.what),
             arguments: (raw.arguments ?? []).map((argument: RawNode) =>
-                this.php.expression(argument),
+                this.nodes.expression(argument),
             ),
-            loc: toLocation(this.php.source.withoutLastSemicolon(raw.loc)) ?? NOWHERE,
+            loc: toLocation(this.nodes.source.withoutLastSemicolon(raw.loc)) ?? NOWHERE,
         };
     }
 
@@ -51,7 +51,7 @@ export class CallReader {
         return {
             kind: 'argument',
             name: nameOf(raw.name),
-            value: this.php.expression(raw.value),
+            value: this.nodes.expression(raw.value),
             loc: toLocation(raw.loc),
         };
     }

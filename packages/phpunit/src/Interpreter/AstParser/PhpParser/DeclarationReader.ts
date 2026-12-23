@@ -1,6 +1,6 @@
 import type { AstNode } from '../AstNode';
-import { type PhpReader, type Readers, toLocation } from './PhpReader';
-import { nameOf, optionalNameOf, type RawNode } from './rawNode';
+import type { NodeReader, Readers } from './NodeReader';
+import { nameOf, optionalNameOf, type RawNode, toLocation } from './rawNode';
 
 export class DeclarationReader {
     readonly readers: Readers = {
@@ -10,17 +10,17 @@ export class DeclarationReader {
         expressionstatement: (raw) => this.readExpressionStatement(raw),
         block: (raw) => ({
             kind: 'compound_statement',
-            children: this.php.nodesIn(raw.children),
+            children: this.nodes.readAll(raw.children),
             loc: toLocation(raw.loc),
         }),
     };
 
-    constructor(private readonly php: PhpReader) {}
+    constructor(private readonly nodes: NodeReader) {}
 
     readProgram(raw: RawNode): AstNode {
         return {
             kind: 'program',
-            children: this.php.nodesIn(raw.children),
+            children: this.nodes.readAll(raw.children),
             loc: toLocation(raw.loc),
         };
     }
@@ -29,9 +29,9 @@ export class DeclarationReader {
         return {
             kind: 'namespace_definition',
             name: nameOf(raw.name),
-            children: this.php.nodesIn(raw.children),
+            children: this.nodes.readAll(raw.children),
             loc: toLocation(
-                raw.withBrackets ? raw.loc : this.php.source.untilFirstSemicolon(raw.loc),
+                raw.withBrackets ? raw.loc : this.nodes.source.untilFirstSemicolon(raw.loc),
             ),
         };
     }
@@ -48,18 +48,18 @@ export class DeclarationReader {
                 alias: optionalNameOf(item.alias),
                 loc: toLocation(item.loc),
             })),
-            loc: toLocation(this.php.source.withNextSemicolon(raw.loc)),
+            loc: toLocation(this.nodes.source.withNextSemicolon(raw.loc)),
         };
     }
 
     private readExpressionStatement(raw: RawNode): AstNode {
         if (raw.expression?.kind === 'yield') {
-            return this.php.expression(raw.expression);
+            return this.nodes.expression(raw.expression);
         }
 
         return {
             kind: 'expression_statement',
-            expression: this.php.node(raw.expression) ?? {
+            expression: this.nodes.read(raw.expression) ?? {
                 kind: 'unsupported_expression',
                 loc: toLocation(raw.loc),
             },

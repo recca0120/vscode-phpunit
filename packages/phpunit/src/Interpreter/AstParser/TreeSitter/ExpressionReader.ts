@@ -1,15 +1,14 @@
 import type { Node as SyntaxNode } from '@vscode/tree-sitter-wasm';
 import type { ArrayEntryNode, AstNode } from '../AstNode';
-import type { PhpReader, Readers } from './PhpReader';
+import { defaultNumber, defaultText } from '../AstNode';
+import type { NodeReader, Readers } from './NodeReader';
 import {
     childrenOf,
-    emptyString,
     locationOf,
     namedChildrenOf,
     textOf,
     unsupported,
     variableNameOf,
-    zero,
 } from './syntaxNode';
 
 const MAGIC_CONSTANTS = new Set(['__DIR__', '__FILE__']);
@@ -43,7 +42,7 @@ export class ExpressionReader {
         arrow_function: (node) => this.readArrowFunction(node),
     };
 
-    constructor(private readonly php: PhpReader) {}
+    constructor(private readonly nodes: NodeReader) {}
 
     readAssignment(node: SyntaxNode): AstNode {
         const value = node.childForFieldName('right');
@@ -51,13 +50,13 @@ export class ExpressionReader {
         return {
             kind: 'assignment_expression',
             variable: variableNameOf(node.childForFieldName('left')),
-            value: value ? this.php.expression(value) : zero(),
+            value: value ? this.nodes.expression(value) : defaultNumber(),
             loc: locationOf(node),
         };
     }
 
     private readOrEmpty(node: SyntaxNode | null | undefined): AstNode {
-        return node ? this.php.expression(node) : emptyString();
+        return node ? this.nodes.expression(node) : defaultText();
     }
 
     private readMagicConstant(node: SyntaxNode): AstNode {
@@ -105,8 +104,8 @@ export class ExpressionReader {
         return [
             {
                 kind: 'array_element_initializer',
-                key: second ? this.php.expression(first) : undefined,
-                value: this.php.expression(second ?? first),
+                key: second ? this.nodes.expression(first) : undefined,
+                value: this.nodes.expression(second ?? first),
                 loc: locationOf(node),
             },
         ];
@@ -131,7 +130,7 @@ export class ExpressionReader {
         return {
             kind: 'unary_expression',
             operator: textOf(node.childForFieldName('operator')),
-            operand: this.php.expression(operand),
+            operand: this.nodes.expression(operand),
             loc: locationOf(node),
         };
     }
@@ -150,7 +149,7 @@ export class ExpressionReader {
         const body = node.childForFieldName('body');
         const children = body
             ? namedChildrenOf(body).flatMap(
-                  (child) => this.php.statement(child) ?? this.php.declaration(child) ?? [],
+                  (child) => this.nodes.statement(child) ?? this.nodes.declaration(child) ?? [],
               )
             : [];
 
@@ -167,7 +166,7 @@ export class ExpressionReader {
         return {
             kind: 'arrow_function',
             body: body
-                ? this.php.expression(body)
+                ? this.nodes.expression(body)
                 : { kind: 'compound_statement', children: [], loc: locationOf(node) },
             loc: locationOf(node),
         };

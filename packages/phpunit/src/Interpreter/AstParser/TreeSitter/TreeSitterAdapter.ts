@@ -5,12 +5,12 @@ import { ClassReader } from './ClassReader';
 import { CommentAndAttributeReader } from './CommentAndAttributeReader';
 import { DeclarationReader } from './DeclarationReader';
 import { ExpressionReader } from './ExpressionReader';
-import type { PhpReader, Readers } from './PhpReader';
+import type { NodeReader, Readers } from './NodeReader';
 import { StatementReader } from './StatementReader';
 import { StringReader } from './StringReader';
 import { namedChildrenOf, unsupported } from './syntaxNode';
 
-export class TreeSitterAdapter implements PhpReader {
+export class TreeSitterAdapter implements NodeReader {
     private readonly strings = new StringReader();
     private readonly calls = new CallReader(this);
     private readonly expressions = new ExpressionReader(this);

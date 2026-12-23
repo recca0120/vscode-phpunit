@@ -1,6 +1,6 @@
 import type { Node as SyntaxNode } from '@vscode/tree-sitter-wasm';
 import type { AstNode, CallNode } from '../AstNode';
-import type { PhpReader, Readers } from './PhpReader';
+import type { NodeReader, Readers } from './NodeReader';
 import { locationOf, namedChildrenOf, textOf } from './syntaxNode';
 
 type Callee = { name: string; arguments?: AstNode[]; chain?: CallNode };
@@ -11,7 +11,7 @@ export class CallReader {
         member_call_expression: (node) => this.readMethodCall(node),
     };
 
-    constructor(private readonly php: PhpReader) {}
+    constructor(private readonly nodes: NodeReader) {}
 
     readArguments(list: SyntaxNode | null | undefined): AstNode[] {
         if (!list) {
@@ -19,7 +19,7 @@ export class CallReader {
         }
 
         return namedChildrenOf(list).flatMap((child) =>
-            child.type === 'argument' ? this.readArgument(child) : [this.php.expression(child)],
+            child.type === 'argument' ? this.readArgument(child) : [this.nodes.expression(child)],
         );
     }
 
@@ -32,13 +32,13 @@ export class CallReader {
                 {
                     kind: 'argument',
                     name: name.text,
-                    value: this.php.expression(value),
+                    value: this.nodes.expression(value),
                     loc: locationOf(node),
                 },
             ];
         }
 
-        return children.slice(0, 1).map((child) => this.php.expression(child));
+        return children.slice(0, 1).map((child) => this.nodes.expression(child));
     }
 
     private readFunctionCall(node: SyntaxNode): CallNode {
