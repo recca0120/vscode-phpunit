@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import {
     type IndexChange,
     type IndexedFile,
@@ -25,6 +26,7 @@ const registryKey = (item: TestItem): string => item.uri?.toString() ?? item.id;
 @injectable()
 export class TestTree {
     private readonly registry = new TestItemRegistry();
+    private readonly shownTests = new Map<string, TestDefinition[]>();
     private _rootItems: TestItemCollection | undefined;
     private folderItem?: TestItem;
 
@@ -167,18 +169,18 @@ export class TestTree {
     }
 
     async add(uri: URI) {
-        this.applyIndexChange(await this.testIndex.add(uri));
+        this.applyIndexChange(uri, await this.testIndex.add(uri));
     }
 
     async update(uri: URI) {
         const result = await this.testIndex.update(uri);
-        this.applyIndexChange(result);
+        this.applyIndexChange(uri, result);
         return result;
     }
 
     async remove(uri: URI) {
         const change = await this.testIndex.remove(uri);
-        this.applyIndexChange(change);
+        this.applyIndexChange(uri, change);
         return change.deleted.find((file) => file.uri.toString() === uri.toString());
     }
 
@@ -187,14 +189,20 @@ export class TestTree {
         this.testIndex.clear();
     }
 
-    private applyIndexChange(result: IndexChange) {
+    private applyIndexChange(changed: URI, result: IndexChange) {
         for (const { uri, tests } of result.parsed) {
-            this.handleTestsParsed(uri, tests);
+            if (uri.toString() === changed.toString() || !this.isShown(uri, tests)) {
+                this.handleTestsParsed(uri, tests);
+            }
             this.ctrl.invalidateTestResults(this.itemsInFile(uri));
         }
         for (const file of result.deleted) {
             this.handleFileDeleted(file);
         }
+    }
+
+    private isShown(uri: URI, tests: TestDefinition[]): boolean {
+        return isDeepStrictEqual(this.shownTests.get(uri.toString()), tests);
     }
 
     private handleTestsParsed(uri: URI, tests: TestDefinition[]) {
@@ -212,6 +220,7 @@ export class TestTree {
         for (const [testItem, testDef] of testData) {
             this.registry.register(uri.toString(), testItem, testDef);
         }
+        this.shownTests.set(uri.toString(), [...tests]);
     }
 
     private handleFileDeleted(file: IndexedFile<TestDefinition>) {
@@ -223,9 +232,11 @@ export class TestTree {
             this.pruneEmptyParents(testItem);
         }
         this.registry.unregisterFile(file.uri.toString());
+        this.shownTests.delete(file.uri.toString());
     }
 
     private handleReset() {
+        this.shownTests.clear();
         const workspaceDefs = this.registry.entriesOfType(TestType.workspace);
 
         const keepIds = new Set(workspaceDefs.map(([item]) => item.id));
