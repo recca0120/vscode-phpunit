@@ -478,7 +478,9 @@ function adaptWhileStatement(raw: RawNode): AstNode {
 function adaptIfStatement(raw: RawNode): AstNode {
     const condition = raw.test ? adaptNode(raw.test) : EMPTY_STRING_NODE;
     const body = adaptStatementBody(raw);
-    const elseBody = raw.alternate ? adaptStatementBody(raw.alternate) : undefined;
+    const elseBody = raw.alternate
+        ? adaptStatementBody({ ...raw, body: raw.alternate })
+        : undefined;
 
     return {
         kind: 'if_statement',
