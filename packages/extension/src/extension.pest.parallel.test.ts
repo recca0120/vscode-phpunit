@@ -18,6 +18,9 @@ const withoutTodo = <T extends { passed: string[]; skipped: string[] }>(results:
 
 const parallelStubs = stubs.pest.filter(({ name }) => name === 'v4');
 
+const isWindowsConfigurationSuite = (line: string) =>
+    /^ STARTED {2}\w:\\.+\\phpunit\.xml$/.test(line);
+
 describe.skipIf(parallelStubs.length === 0)('Pest --parallel', () => {
     beforeAll(async () => initTreeSitter());
     afterEach(() => vi.clearAllMocks());
@@ -103,7 +106,9 @@ describe.skipIf(parallelStubs.length === 0)('Pest --parallel', () => {
 
             expect(sequential.printed.length).toBeGreaterThan(0);
             expect(parallel.printed).toEqual(
-                sequential.printed.map((line) => line.replace('{@*}', '*/')),
+                sequential.printed
+                    .filter((line) => !isWindowsConfigurationSuite(line))
+                    .map((line) => line.replace('{@*}', '*/')),
             );
         });
 
