@@ -48,4 +48,5 @@ export type TestDefinition = {
     end?: Position;
     annotations?: Annotations;
     testsuite?: string;
+    reportedName?: string;
 };

@@ -143,6 +143,12 @@ jobs:
         if: matrix.php == '8.4' && runner.os != 'Linux'
         run: pnpm test:e2e
 
+      - name: Run e2e tests (Pest v1)
+        if: matrix.php == '8.2' && runner.os == 'Linux'
+        run: |
+          pnpm compile && pnpm compile-tests
+          xvfb-run -a pnpm test:e2e --label pest:v1
+
       - name: Send to codecov
         if: matrix.os == 'ubuntu-latest' && matrix.php == '8.4'
         uses: codecov/codecov-action@v5

@@ -240,6 +240,71 @@ describe('TestOutputParser on Pest v1 and v2 output', () => {
             );
         });
 
+        it('omits flowId on the failure of a PHPUnit class whose name does not end with Test', () => {
+            parser.parse(
+                `##teamcity[testSuiteStarted name='Tests\\Unit\\PlainSpec' locationHint='pest_qn://Tests\\Unit\\PlainSpec' flowId='51461']`,
+            );
+            parser.parse(
+                `##teamcity[testStarted name='test_bad' locationHint='php_qn://${pestProject('tests/Unit/PlainSpec.php')}::\\Tests\\Unit\\PlainSpec::test_bad']`,
+            );
+            parser.parse(
+                `##teamcity[testFailed name='test_bad' message='Failed asserting that false is true.' details=' ${pestProject('tests/Unit/PlainSpec.php')}:5|n ' duration='0']`,
+            );
+
+            expectParsed(`##teamcity[testFinished name='test_bad' duration='0' flowId='51461']`, {
+                event: TeamcityEvent.testFailed,
+                id: 'Plain Spec (Tests\\Unit\\PlainSpec)::Bad',
+                message: 'Failed asserting that false is true.',
+                flowId: 51461,
+            });
+            expectParsed(
+                `##teamcity[testSuiteFinished name='Tests\\Unit\\PlainSpec' locationHint='pest_qn://Tests\\Unit\\PlainSpec' flowId='51461']`,
+                { event: TeamcityEvent.testSuiteFinished, passed: 0, failed: 1, skipped: 0 },
+            );
+        });
+
+        it('omits flowId on the skip of a PHPUnit class without a namespace', () => {
+            parser.parse(
+                `##teamcity[testSuiteStarted name='NoNamespaceCase' locationHint='pest_qn://NoNamespaceCase' flowId='66301']`,
+            );
+            parser.parse(
+                `##teamcity[testStarted name='test_skip' locationHint='php_qn://${pestProject('tests/Unit/NoNamespaceCase.php')}::\\NoNamespaceCase::test_skip']`,
+            );
+            parser.parse(
+                `##teamcity[testIgnored name='test_skip' message='x' details=' ${pestProject('tests/Unit/NoNamespaceCase.php')}:2|n ' duration='0']`,
+            );
+
+            expectParsed(`##teamcity[testFinished name='test_skip' duration='0' flowId='66301']`, {
+                event: TeamcityEvent.testIgnored,
+                id: 'No Namespace Case::Skip',
+                flowId: 66301,
+            });
+        });
+
+        it('omits flowId on the data sets of a PHPUnit class whose name does not end with Test', () => {
+            parser.parse(
+                `##teamcity[testSuiteStarted name='Tests\\Unit\\OddTests' locationHint='pest_qn://Tests\\Unit\\OddTests' flowId='66283']`,
+            );
+            parser.parse(
+                `##teamcity[testSuiteStarted name='Tests\\Unit\\OddTests::test_rows' locationHint='pest_qn://Tests\\Unit\\OddTests::test_rows' flowId='66283']`,
+            );
+            parser.parse(
+                `##teamcity[testStarted name='test_rows with data set "two"' locationHint='php_qn://${pestProject('tests/Unit/OddTests.php')}::\\Tests\\Unit\\OddTests::test_rows with data set "two"']`,
+            );
+            parser.parse(
+                `##teamcity[testFailed name='test_rows with data set "two"' message='Failed asserting that 2 is identical to 1.' details=' ${pestProject('tests/Unit/OddTests.php')}:6|n ' duration='1']`,
+            );
+
+            expectParsed(
+                `##teamcity[testFinished name='test_rows with data set "two"' duration='1' flowId='66283']`,
+                {
+                    event: TeamcityEvent.testFailed,
+                    id: 'Odd Tests (Tests\\Unit\\OddTests)::Rows with data set "two"',
+                    flowId: 66283,
+                },
+            );
+        });
+
         it('makes an absolute path relative to the project root when the tests are not in a tests directory', () => {
             const root = pestProject('');
             const expectParsedUnderRoot = expectParsedBy(
@@ -345,5 +410,40 @@ describe('TestOutputParser on Pest v1 and v2 output', () => {
                 },
             );
         });
+
+        it.each([
+            ['with (1)', 'with data set "(1)"'],
+            ["with (|'a|', 2)", 'with data set "(\'a\', 2)"'],
+            ['with (true)', 'with data set "(true)"'],
+            ['with data set "one"', 'with data set "dataset "one""'],
+            ['with data set "one" / (2)', 'with data set "dataset "one" / (2)"'],
+            ['with (1) / data set "two"', 'with data set "(1) / dataset "two""'],
+            ['with (1) #2', 'with data set "(1) #2"'],
+        ])('reads the data set %s as %s', (printed, expected) => {
+            const file = pestProject('tests/Unit/ExampleTest.php');
+
+            expectParsed(
+                `##teamcity[testStarted name='it adds ${printed}' locationHint='pest_qn://${file}::it adds ${printed}' flowId='12667']`,
+                {
+                    event: TeamcityEvent.testStarted,
+                    id: `tests/Unit/ExampleTest.php::it adds ${expected}`,
+                },
+            );
+        });
+
+        it.each(['it works with (parens)', 'it works with data'])(
+            'keeps the title %s of a test without data sets',
+            (title) => {
+                const file = pestProject('tests/Unit/ExampleTest.php');
+
+                expectParsed(
+                    `##teamcity[testStarted name='${title}' locationHint='pest_qn://${file}::${title}' flowId='12667']`,
+                    {
+                        event: TeamcityEvent.testStarted,
+                        id: `tests/Unit/ExampleTest.php::${title}`,
+                    },
+                );
+            },
+        );
     });
 });

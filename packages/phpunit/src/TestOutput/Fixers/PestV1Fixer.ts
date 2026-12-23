@@ -1,14 +1,26 @@
 import { datasetNaming } from '../../Dataset/DatasetNaming';
-import { fqnToPath, toPosixPath } from '../../utils';
+import { toPosixPath } from '../../utils';
 import type { TestResultCache } from '../TestResultCache';
 import { TeamcityEvent, type TestResult } from '../types';
 
-function toDataSetLabel(locationHint: string) {
-    const matched = locationHint.match(/(?<description>.+)\swith\s\('(?<data>.+)'\)/);
+const NORMALIZED_DATA_SET = /\swith\sdata\sset\s"(?:\(|dataset\s")/;
+const V1_DATA_SET =
+    /^(?<test>.+?\.php::.+?)\swith\s(?<data>(?:\((?:'|-?\d|true\b|false\b|null\b)|data\sset\s").*[)"\d])$/s;
 
-    return matched?.groups?.description
-        ? `${matched.groups.description} with ${datasetNaming.named(`('${matched.groups.data}')`)}`
-        : locationHint;
+function toDataSetLabel(locationHint: string) {
+    if (NORMALIZED_DATA_SET.test(locationHint)) {
+        return locationHint;
+    }
+
+    const matched = locationHint.match(V1_DATA_SET);
+    if (!matched?.groups) {
+        return locationHint;
+    }
+
+    const { test, data } = matched.groups;
+    const label = data.replace(/(^| \/ )data set "/g, '$1dataset "');
+
+    return `${test} with ${datasetNaming.named(label)}`;
 }
 
 const isAbsolutePath = (path: string) => /^([A-Za-z]:)?\//.test(path);
@@ -22,7 +34,7 @@ const relativeToRoot = (path: string, root?: string) => {
     return path.toLowerCase().startsWith(base.toLowerCase()) ? path.slice(base.length) : undefined;
 };
 
-type TestResultExt = TestResult & { flowId?: number; name?: string; id?: string };
+type TestResultExt = TestResult & { flowId?: number; name?: string; locationHint?: string };
 
 function matchFlowIdCandidate(tr: TestResultExt, candidate: TestResult): boolean {
     const r = candidate as TestResultExt;
@@ -30,8 +42,8 @@ function matchFlowIdCandidate(tr: TestResultExt, candidate: TestResult): boolean
         return candidate.event === TeamcityEvent.testStarted && r.name === tr.name;
     }
 
-    const classFQN = tr.id?.match(/\((?<classFQN>.+)\)/)?.groups?.classFQN;
-    return !!classFQN && r.id === `${fqnToPath(classFQN)}Test`;
+    const classFQN = tr.locationHint?.match(/::\\(?<classFQN>[^:]+)::/)?.groups?.classFQN;
+    return !!classFQN && candidate.event === TeamcityEvent.testSuiteStarted && r.name === classFQN;
 }
 
 export const PestV1Fixer = {
@@ -51,7 +63,7 @@ export const PestV1Fixer = {
             return testResult;
         }
 
-        const tr = testResult as TestResult & { flowId?: number; name?: string; id?: string };
+        const tr = testResult as TestResultExt;
         if (tr.flowId) {
             return testResult;
         }

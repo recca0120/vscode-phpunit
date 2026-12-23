@@ -9,7 +9,8 @@ export class DatasetFilterStrategy extends DescribeFilterStrategy {
 
     protected methodNamePattern() {
         const methodName = (this.testDefinition.methodName ?? '').trim();
-        const { dataset } = datasetNaming.parse(this.testDefinition.id ?? '');
+        const { id, reportedName } = this.testDefinition;
+        const { dataset } = datasetNaming.parse(reportedName ?? id ?? '');
 
         const escapedMethod = TestIdentifier.generateSearchText(methodName).replace(/'/g, "\\'");
         return `${escapedMethod}${dataset.replace(/[.*+?^${}()|[\]\\/']/g, '\\$&')}`;
