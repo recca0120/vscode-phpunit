@@ -38,7 +38,7 @@ export class PestChain {
     }
 
     skipReason(): string | undefined {
-        return firstDefined(this.skips().map(readSkipReason));
+        return this.firstDefined(this.skips().map((skip) => this.readSkipReason(skip)));
     }
 
     conditionalSkip(): 'onCi' | 'locally' | undefined {
@@ -77,37 +77,43 @@ export class PestChain {
     }
 
     private skips(): CallNode[] {
-        return this.named('skip').filter((call) => !isTurnedOff(call));
+        return this.named('skip').filter((call) => !this.isTurnedOff(call));
     }
 
     private todoDetail(name: string): string | undefined {
-        return firstDefined(this.named('todo').map((call) => readNamedArgument(call, name)));
-    }
-}
-
-function firstDefined<T>(values: (T | undefined)[]): T | undefined {
-    return values.find((value) => value !== undefined);
-}
-
-function isTurnedOff(skip: CallNode): boolean {
-    const condition = unwrapArgument(skip.arguments[0]);
-
-    return condition?.kind === 'boolean' && !condition.value;
-}
-
-function readSkipReason(skip: CallNode): string | undefined {
-    const [conditionOrReason, reason] = skip.arguments.map(unwrapArgument);
-    if (conditionOrReason?.kind === 'string') {
-        return conditionOrReason.value;
+        return this.firstDefined(
+            this.named('todo').map((call) => this.readNamedArgument(call, name)),
+        );
     }
 
-    return reason?.kind === 'string' ? reason.value : undefined;
-}
+    private firstDefined<T>(values: (T | undefined)[]): T | undefined {
+        return values.find((value) => value !== undefined);
+    }
 
-function readNamedArgument(call: CallNode, name: string): string | undefined {
-    const value = unwrapArgument(
-        call.arguments.find((argument) => argument.kind === 'argument' && argument.name === name),
-    );
+    private isTurnedOff(skip: CallNode): boolean {
+        const condition = unwrapArgument(skip.arguments[0]);
 
-    return value?.kind === 'string' || value?.kind === 'number' ? String(value.value) : undefined;
+        return condition?.kind === 'boolean' && !condition.value;
+    }
+
+    private readSkipReason(skip: CallNode): string | undefined {
+        const [conditionOrReason, reason] = skip.arguments.map(unwrapArgument);
+        if (conditionOrReason?.kind === 'string') {
+            return conditionOrReason.value;
+        }
+
+        return reason?.kind === 'string' ? reason.value : undefined;
+    }
+
+    private readNamedArgument(call: CallNode, name: string): string | undefined {
+        const value = unwrapArgument(
+            call.arguments.find(
+                (argument) => argument.kind === 'argument' && argument.name === name,
+            ),
+        );
+
+        return value?.kind === 'string' || value?.kind === 'number'
+            ? String(value.value)
+            : undefined;
+    }
 }

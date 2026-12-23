@@ -1,0 +1,29 @@
+import type { AstNodeAttrGroup, AstNodeComment } from '../AstNode';
+import { type PhpReader, toLocation } from './PhpReader';
+import { nameOf, type RawNode } from './rawNode';
+
+export class NoteReader {
+    constructor(private readonly php: PhpReader) {}
+
+    readComments(raw: RawNode): AstNodeComment[] {
+        const groups: RawNode[] = raw.attrGroups ?? [];
+        const comments: RawNode[] = [...groups, raw].flatMap(
+            (owner) => owner.leadingComments ?? [],
+        );
+
+        return comments.map(({ value, loc }) => ({ kind: 'comment', value, loc: toLocation(loc) }));
+    }
+
+    readAttributes(raw: RawNode): AstNodeAttrGroup[] {
+        const groups: RawNode[] = raw.attrGroups ?? [];
+
+        return groups
+            .map(({ attrs = [] }) => ({
+                attrs: attrs.map((attribute: RawNode) => ({
+                    name: nameOf(attribute.name),
+                    args: this.php.nodesIn(attribute.args),
+                })),
+            }))
+            .filter(({ attrs }) => attrs.length > 0);
+    }
+}

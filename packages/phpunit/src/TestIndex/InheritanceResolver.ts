@@ -1,230 +1,96 @@
 import { PHPUNIT_TESTCASE_FQN } from '../constants';
-import type { TraitAdaptation } from '../Interpreter/types';
 import { TestIdentifierFactory } from '../TestIdentifier/TestIdentifierFactory';
 import type { ClassInfo } from '../TestParser/ClassInfo';
 import { type TestDefinition, TestType } from '../types';
 import type { ClassRegistry } from './ClassRegistry';
+import { TraitMethods } from './TraitMethods';
 
 export class InheritanceResolver {
-    constructor(private registry: ClassRegistry) {}
+    private readonly traitMethods: TraitMethods;
+
+    constructor(private readonly registry: ClassRegistry) {
+        this.traitMethods = new TraitMethods(registry);
+    }
 
     mayExtendTestCase(classFQN: string): boolean {
-        const visited = new Set<string>();
-        let current = classFQN;
-        while (current !== PHPUNIT_TESTCASE_FQN) {
-            const info = this.registry.get(current);
-            if (!info) {
-                return true;
-            }
-            if (!info.parentFQN || visited.has(current)) {
-                return false;
-            }
-            visited.add(current);
-            current = info.parentFQN;
-        }
-        return true;
+        const family = [...this.familyOf(classFQN)];
+        const oldest = family[family.length - 1];
+        const unread = oldest ? oldest.parentFQN : classFQN;
+        const isCircle = family.some((member) => member.classFQN === unread);
+
+        return unread !== undefined && !isCircle;
     }
 
     inheritedMethods(classFQN: string): TestDefinition[] {
-        const methodMap = new Map<string, TestDefinition>();
-        this.walkAncestors(classFQN, (_current, info) => {
-            if (!info) {
-                return false;
-            }
-            for (const method of info.methods) {
-                if (method.methodName && !methodMap.has(method.methodName)) {
-                    methodMap.set(method.methodName, method);
+        const methods = new Map<string, TestDefinition>();
+        for (const member of this.familyOf(classFQN)) {
+            for (const method of [...member.methods, ...this.traitMethods.of(member)]) {
+                if (method.methodName && !methods.has(method.methodName)) {
+                    methods.set(method.methodName, method);
                 }
             }
-            for (const method of this.resolveTraitMethods(info)) {
-                if (method.methodName && !methodMap.has(method.methodName)) {
-                    methodMap.set(method.methodName, method);
-                }
-            }
-            return false;
-        });
-        return [...methodMap.values()];
+        }
+
+        return [...methods.values()];
     }
 
     resolve(tests: TestDefinition[]): TestDefinition[] {
-        return tests
-            .map((test) =>
-                test.type === TestType.class ? this.enrichClass(test) : this.enrichNonClass(test),
-            )
-            .filter((t): t is TestDefinition => t !== undefined);
-    }
-
-    private enrichNonClass(test: TestDefinition): TestDefinition | undefined {
-        if (!test.children) {
-            return test;
-        }
-
-        const enrichedChildren = this.resolve(test.children);
-        if (enrichedChildren.length === 0) {
-            return undefined;
-        }
-
-        return { ...test, children: enrichedChildren };
-    }
-
-    private enrichClass(test: TestDefinition): TestDefinition | undefined {
-        if (!test.classFQN) {
-            return test;
-        }
-
-        if (!this.mayExtendTestCase(test.classFQN)) {
-            return undefined;
-        }
-
-        const ownMethodNames = new Set(
-            (test.children ?? []).map((m) => m.methodName).filter(Boolean),
+        return tests.flatMap((test) =>
+            test.type === TestType.class ? this.resolveClass(test) : this.resolveGroup(test),
         );
-
-        const identifier = TestIdentifierFactory.create(test.classFQN);
-        const allMethods = this.inheritedMethods(test.classFQN);
-        const inheritedMethods = allMethods
-            .filter((m) => m.methodName && !ownMethodNames.has(m.methodName))
-            .map((m) => {
-                const method = {
-                    ...m,
-                    file: test.file,
-                    classFQN: test.classFQN,
-                    namespace: test.namespace,
-                    className: test.className,
-                    start: test.start,
-                    end: test.end,
-                };
-                return { ...method, id: identifier.uniqueId(method) };
-            });
-
-        return {
-            ...test,
-            children: [...(test.children ?? []), ...inheritedMethods],
-        };
     }
 
-    private resolveTraitMethods(info: ClassInfo, visited?: Set<string>): TestDefinition[] {
-        const collected = this.collectTraitMethods(info, visited ?? new Set<string>());
-        this.applyInsteadofAdaptations(collected, info.traitAdaptations);
-        this.applyAliasAdaptations(collected, info.traitAdaptations);
-
-        return [...collected.values()].map((e) => e.method);
-    }
-
-    private collectTraitMethods(
-        info: ClassInfo,
-        seen: Set<string>,
-    ): Map<string, { trait: string; method: TestDefinition }> {
-        const collected = new Map<string, { trait: string; method: TestDefinition }>();
-
-        for (const traitFQN of info.traitFQNs) {
-            if (seen.has(traitFQN)) {
-                continue;
-            }
-            seen.add(traitFQN);
-
-            const traitInfo = this.registry.get(traitFQN);
-            if (!traitInfo) {
-                continue;
-            }
-
-            const nestedMethods = this.resolveTraitMethods(traitInfo, seen);
-            for (const m of nestedMethods) {
-                if (m.methodName && !collected.has(m.methodName)) {
-                    collected.set(m.methodName, { trait: traitFQN, method: m });
-                }
-            }
-
-            for (const m of traitInfo.methods) {
-                if (m.methodName) {
-                    collected.set(m.methodName, { trait: traitFQN, method: m });
-                }
-            }
-        }
-
-        return collected;
-    }
-
-    private applyInsteadofAdaptations(
-        collected: Map<string, { trait: string; method: TestDefinition }>,
-        adaptations: TraitAdaptation[],
-    ): void {
-        for (const adapt of adaptations) {
-            if (adapt.kind !== 'insteadof' || !adapt.trait || !adapt.instead) {
-                continue;
-            }
-            const entry = collected.get(adapt.method);
-            if (!entry) {
-                continue;
-            }
-            if (entry.trait !== adapt.trait && !adapt.instead.includes(entry.trait)) {
-                continue;
-            }
-            const preferredTrait = this.registry.get(adapt.trait);
-            if (!preferredTrait) {
-                continue;
-            }
-            const preferredMethod = preferredTrait.methods.find(
-                (m) => m.methodName === adapt.method,
-            );
-            if (preferredMethod) {
-                collected.set(adapt.method, { trait: adapt.trait, method: preferredMethod });
-            }
-        }
-    }
-
-    private applyAliasAdaptations(
-        collected: Map<string, { trait: string; method: TestDefinition }>,
-        adaptations: TraitAdaptation[],
-    ): void {
-        for (const adapt of adaptations) {
-            if (adapt.kind !== 'as' || !adapt.alias) {
-                continue;
-            }
-
-            let sourceMethod: TestDefinition | undefined;
-            if (adapt.trait) {
-                const traitInfo = this.registry.get(adapt.trait);
-                sourceMethod = traitInfo?.methods.find((m) => m.methodName === adapt.method);
-            } else {
-                sourceMethod = collected.get(adapt.method)?.method;
-            }
-
-            if (sourceMethod) {
-                collected.set(adapt.alias, {
-                    trait: adapt.trait ?? '',
-                    method: {
-                        ...sourceMethod,
-                        methodName: adapt.alias,
-                        label:
-                            sourceMethod.label === sourceMethod.methodName
-                                ? adapt.alias
-                                : sourceMethod.label,
-                    },
-                });
-            }
-        }
-    }
-
-    private walkAncestors(
-        classFQN: string,
-        visitor: (classFQN: string, info: ClassInfo | undefined) => boolean,
-    ): void {
+    private *familyOf(classFQN: string): Generator<ClassInfo> {
         const visited = new Set<string>();
         let current: string | undefined = classFQN;
-        while (current) {
-            if (visited.has(current)) {
-                return;
-            }
+        while (current && current !== PHPUNIT_TESTCASE_FQN && !visited.has(current)) {
             visited.add(current);
             const info = this.registry.get(current);
-            if (visitor(current, info)) {
-                return;
-            }
             if (!info) {
                 return;
             }
+            yield info;
             current = info.parentFQN;
         }
+    }
+
+    private resolveGroup(test: TestDefinition): TestDefinition[] {
+        if (!test.children) {
+            return [test];
+        }
+
+        const children = this.resolve(test.children);
+        return children.length > 0 ? [{ ...test, children }] : [];
+    }
+
+    private resolveClass(test: TestDefinition): TestDefinition[] {
+        if (!test.classFQN) {
+            return [test];
+        }
+        if (!this.mayExtendTestCase(test.classFQN)) {
+            return [];
+        }
+
+        const children = test.children ?? [];
+        const ownNames = new Set(children.map(({ methodName }) => methodName));
+        const inherited = this.inheritedMethods(test.classFQN)
+            .filter(({ methodName }) => !ownNames.has(methodName))
+            .map((method) => this.moveToClass(method, test));
+
+        return [{ ...test, children: [...children, ...inherited] }];
+    }
+
+    private moveToClass(method: TestDefinition, cls: TestDefinition): TestDefinition {
+        const moved = {
+            ...method,
+            file: cls.file,
+            classFQN: cls.classFQN,
+            namespace: cls.namespace,
+            className: cls.className,
+            start: cls.start,
+            end: cls.end,
+        };
+
+        return { ...moved, id: TestIdentifierFactory.create(cls.classFQN ?? '').uniqueId(moved) };
     }
 }

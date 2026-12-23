@@ -9,6 +9,4 @@ export interface PhpReader {
     declarationsIn(body: SyntaxNode | null): AstNode[];
 }
 
-export type ReadNode<T = AstNode> = (node: SyntaxNode, php: PhpReader) => T;
-
-export type Readers<T = AstNode> = Record<string, ReadNode<T>>;
+export type Readers<T = AstNode> = Record<string, (node: SyntaxNode) => T>;

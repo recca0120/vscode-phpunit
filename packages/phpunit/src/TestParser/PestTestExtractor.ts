@@ -1,115 +1,102 @@
 import type { FileInfo, PestCallDescriptor } from '../Interpreter/types';
-import type { TestIdentifier } from '../TestIdentifier/TestIdentifier';
-import { TestIdentifierFactory } from '../TestIdentifier/TestIdentifierFactory';
 import { type Annotations, type TestDefinition, TestType } from '../types';
 import { splitFQN } from '../utils';
-import { defineTest } from './defineTest';
 import type { ParseResult } from './ParseResult';
 import { generatePestClassFQN } from './PestClassFQNGenerator';
+import { TestDefinitionBuilder } from './TestDefinitionBuilder';
 
-type PestFile = {
-    file: string;
-    classFQN: string;
-    namespace: string;
-    className: string;
-    identifier: TestIdentifier;
-};
+export class PestTestExtractor {
+    private readonly names: { classFQN: string; namespace: string; className: string };
+    private readonly tests: TestDefinitionBuilder;
 
-export function extractPestTests(
-    { pestCalls, programRange }: FileInfo,
-    file: string,
-    root: string,
-): ParseResult | undefined {
-    if (pestCalls.length === 0) {
-        return undefined;
+    constructor(root: string, file: string) {
+        const classFQN = generatePestClassFQN(root, file);
+        this.names = { classFQN, ...splitFQN(classFQN) };
+        this.tests = new TestDefinitionBuilder(classFQN, file);
     }
 
-    const classFQN = generatePestClassFQN(root, file);
-    const { namespace, className } = splitFQN(classFQN);
-    const identifier = TestIdentifierFactory.create(classFQN);
-    const pestFile: PestFile = { file, classFQN, namespace, className, identifier };
-    const fileTest = defineTest(identifier, {
-        type: TestType.class,
-        classFQN,
-        namespace,
-        className,
-        children: pestCalls.map((call) => defineCall(call, pestFile, [])),
-        annotations: {},
-        file,
-        range: programRange,
-    });
-    const namespaceTest = defineTest(identifier, {
-        type: TestType.namespace,
-        classFQN: namespace,
-        namespace,
-        children: [fileTest],
-        annotations: {},
-        file,
-        range: programRange,
-    });
+    extract({ pestCalls, programRange }: FileInfo): ParseResult | undefined {
+        if (pestCalls.length === 0) {
+            return undefined;
+        }
 
-    return { tests: [namespaceTest], classes: [] };
-}
+        const { namespace } = this.names;
+        const fileTest = this.tests.build({
+            type: TestType.class,
+            ...this.names,
+            children: pestCalls.map((call) => this.defineCall(call, [])),
+            annotations: {},
+            range: programRange,
+        });
+        const namespaceTest = this.tests.build({
+            type: TestType.namespace,
+            classFQN: namespace,
+            namespace,
+            children: [fileTest],
+            annotations: {},
+            range: programRange,
+        });
 
-function defineCall(
-    call: PestCallDescriptor,
-    pestFile: PestFile,
-    describes: string[],
-): TestDefinition {
-    const { identifier, ...location } = pestFile;
-    const isDescribe = call.fnName === 'describe';
-    const { name, label } = readName(call);
-    const path = [...describes, isDescribe ? `\`${name}\`` : name];
-
-    return defineTest(identifier, {
-        type: isDescribe ? TestType.describe : TestType.method,
-        ...location,
-        methodName: path.join(' → '),
-        label,
-        children: isDescribe ? call.children.map((child) => defineCall(child, pestFile, path)) : [],
-        annotations: readAnnotations(call),
-        range: call.range,
-    });
-}
-
-function readName({ fnName, description, chainCalls }: PestCallDescriptor): {
-    name: string;
-    label: string;
-} {
-    if (description !== undefined) {
-        const name = fnName === 'it' ? `it ${description}` : description;
-
-        return { name, label: name };
-    }
-    if (fnName !== 'arch') {
-        return { name: fnName, label: fnName };
+        return { tests: [namespaceTest], classes: [] };
     }
 
-    return {
-        name: chainCalls.map((call) => (call === 'preset' ? `${call}  ` : ` ${call} `)).join('→'),
-        label: chainCalls.join(' → '),
-    };
-}
+    private defineCall(call: PestCallDescriptor, describes: string[]): TestDefinition {
+        const isDescribe = call.fnName === 'describe';
+        const { name, label } = this.readName(call);
+        const path = [...describes, isDescribe ? `\`${name}\`` : name];
 
-function readAnnotations(call: PestCallDescriptor): Annotations {
-    return keepFilledIn({
-        dataset: call.datasets,
-        skipped: call.skipped,
-        skipReason: call.skipReason,
-        todo: call.todo,
-        todoAssignee: call.todoAssignee,
-        todoIssue: call.todoIssue,
-        only: call.only,
-        group: call.group,
-        browserTest: call.browserTest,
-        conditionalSkip: call.conditionalSkip,
-    });
-}
+        return this.tests.build({
+            type: isDescribe ? TestType.describe : TestType.method,
+            ...this.names,
+            methodName: path.join(' → '),
+            label,
+            children: isDescribe ? call.children.map((child) => this.defineCall(child, path)) : [],
+            annotations: this.readAnnotations(call),
+            range: call.range,
+        });
+    }
 
-function keepFilledIn(annotations: Annotations): Annotations {
-    return Object.fromEntries(
-        Object.entries(annotations).filter(([, value]) =>
-            Array.isArray(value) ? value.length > 0 : value,
-        ),
-    );
+    private readName({ fnName, description, chainCalls }: PestCallDescriptor): {
+        name: string;
+        label: string;
+    } {
+        if (description !== undefined) {
+            const name = fnName === 'it' ? `it ${description}` : description;
+
+            return { name, label: name };
+        }
+        if (fnName !== 'arch') {
+            return { name: fnName, label: fnName };
+        }
+
+        return {
+            name: chainCalls
+                .map((call) => (call === 'preset' ? `${call}  ` : ` ${call} `))
+                .join('→'),
+            label: chainCalls.join(' → '),
+        };
+    }
+
+    private readAnnotations(call: PestCallDescriptor): Annotations {
+        return this.keepFilledIn({
+            dataset: call.datasets,
+            skipped: call.skipped,
+            skipReason: call.skipReason,
+            todo: call.todo,
+            todoAssignee: call.todoAssignee,
+            todoIssue: call.todoIssue,
+            only: call.only,
+            group: call.group,
+            browserTest: call.browserTest,
+            conditionalSkip: call.conditionalSkip,
+        });
+    }
+
+    private keepFilledIn(annotations: Annotations): Annotations {
+        return Object.fromEntries(
+            Object.entries(annotations).filter(([, value]) =>
+                Array.isArray(value) ? value.length > 0 : value,
+            ),
+        );
+    }
 }

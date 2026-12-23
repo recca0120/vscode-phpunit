@@ -1,30 +1,53 @@
 import type { Node as SyntaxNode } from '@vscode/tree-sitter-wasm';
 import type { AstNode } from '../AstNode';
-import type { PhpReader, Readers } from './PhpReader';
-import { callReaders } from './readCalls';
-import { declarationReaders, readProgram } from './readDeclarations';
-import { expressionReaders } from './readExpressions';
-import { statementReaders } from './readStatements';
-import { stringReaders } from './readStrings';
+import { CallReader } from './CallReader';
+import { ClassReader } from './ClassReader';
+import { DeclarationReader } from './DeclarationReader';
+import { ExpressionReader } from './ExpressionReader';
+import { NoteReader } from './NoteReader';
+import type { PhpReader } from './PhpReader';
+import { StatementReader } from './StatementReader';
+import { StringReader } from './StringReader';
 import { namedChildrenOf, unsupported } from './syntaxNode';
 
-const allExpressionReaders: Readers = { ...expressionReaders, ...stringReaders, ...callReaders };
+export class TreeSitterAdapter implements PhpReader {
+    private readonly strings = new StringReader();
+    private readonly calls = new CallReader(this);
+    private readonly expressions = new ExpressionReader(this);
+    private readonly statements = new StatementReader(this, this.expressions);
+    private readonly classes = new ClassReader(this, new NoteReader(this.calls));
+    private readonly declarations = new DeclarationReader(this);
 
-const php: PhpReader = {
-    expression: (node) => allExpressionReaders[node.type]?.(node, php) ?? unsupported(node),
-    statement: (node) => statementReaders[node.type]?.(node, php),
-    statementsIn: (body) => readEach(body, php.statement),
-    declaration: (node) => declarationReaders[node.type]?.(node, php),
-    declarationsIn: (body) => readEach(body, php.declaration),
-};
+    adapt(root: SyntaxNode): AstNode {
+        return this.declarations.readProgram(root);
+    }
 
-function readEach(
-    body: SyntaxNode | null,
-    read: (node: SyntaxNode) => AstNode | undefined,
-): AstNode[] {
-    return body ? namedChildrenOf(body).flatMap((child) => read(child) ?? []) : [];
-}
+    expression(node: SyntaxNode): AstNode {
+        return (
+            this.expressions.read(node) ??
+            this.strings.read(node) ??
+            this.calls.read(node) ??
+            unsupported(node)
+        );
+    }
 
-export function adapt(rootNode: SyntaxNode): AstNode {
-    return readProgram(rootNode, php);
+    statement(node: SyntaxNode): AstNode | undefined {
+        return this.statements.read(node);
+    }
+
+    statementsIn(body: SyntaxNode | null): AstNode[] {
+        return body ? namedChildrenOf(body).flatMap((child) => this.statement(child) ?? []) : [];
+    }
+
+    declaration(node: SyntaxNode): AstNode | undefined {
+        if (node.type === 'function_call_expression') {
+            return this.calls.read(node);
+        }
+
+        return this.declarations.read(node) ?? this.classes.read(node);
+    }
+
+    declarationsIn(body: SyntaxNode | null): AstNode[] {
+        return body ? namedChildrenOf(body).flatMap((child) => this.declaration(child) ?? []) : [];
+    }
 }

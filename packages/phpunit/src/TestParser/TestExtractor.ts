@@ -1,12 +1,18 @@
 import type { FileInfo } from '../Interpreter/types';
 import type { ParseResult } from './ParseResult';
-import { extractPestTests } from './PestTestExtractor';
-import { extractPhpUnitTests } from './PhpUnitTestExtractor';
+import { PestTestExtractor } from './PestTestExtractor';
+import { PhpUnitTestExtractor } from './PhpUnitTestExtractor';
 
-export function extractTests(
-    fileInfo: FileInfo,
-    file: string,
-    root: string,
-): ParseResult | undefined {
-    return extractPestTests(fileInfo, file, root) ?? extractPhpUnitTests(fileInfo, file);
+export class TestExtractor {
+    constructor(
+        private readonly root: string,
+        private readonly file: string,
+    ) {}
+
+    extract(fileInfo: FileInfo): ParseResult | undefined {
+        return (
+            new PestTestExtractor(this.root, this.file).extract(fileInfo) ??
+            new PhpUnitTestExtractor(this.file).extract(fileInfo)
+        );
+    }
 }

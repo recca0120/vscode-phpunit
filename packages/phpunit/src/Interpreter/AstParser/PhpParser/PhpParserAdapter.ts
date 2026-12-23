@@ -1,35 +1,61 @@
 import type { AstNode } from '../AstNode';
-import { type PhpReader, type Readers, toLocation } from './PhpReader';
+import { CallReader } from './CallReader';
+import { ClassReader } from './ClassReader';
+import { DeclarationReader } from './DeclarationReader';
+import { ExpressionReader } from './ExpressionReader';
+import { NoteReader } from './NoteReader';
+import { type PhpReader, toLocation } from './PhpReader';
 import type { RawNode } from './rawNode';
-import { callReaders } from './readCalls';
-import { declarationReaders, readProgram } from './readDeclarations';
-import { expressionReaders } from './readExpressions';
-import { statementReaders } from './readStatements';
-import { stringReaders } from './readStrings';
 import { SourceText } from './SourceText';
+import { StatementReader } from './StatementReader';
+import { StringReader } from './StringReader';
 
-const nodeReaders: Readers<AstNode | undefined> = {
-    ...declarationReaders,
-    ...expressionReaders,
-    ...stringReaders,
-    ...callReaders,
-};
+export class PhpParserAdapter implements PhpReader {
+    readonly source: SourceText;
+    private readonly strings = new StringReader(this);
+    private readonly calls = new CallReader(this);
+    private readonly expressions = new ExpressionReader(this);
+    private readonly statements = new StatementReader(this);
+    private readonly classes = new ClassReader(this, new NoteReader(this));
+    private readonly declarations = new DeclarationReader(this);
 
-export function adapt(raw: RawNode): AstNode {
-    return readProgram(raw, createReader(new SourceText(raw.loc?.source ?? '')));
-}
+    constructor(private readonly root: RawNode) {
+        this.source = new SourceText(root.loc?.source ?? '');
+    }
 
-function createReader(source: SourceText): PhpReader {
-    const php: PhpReader = {
-        source,
-        node: (raw) => nodeReaders[raw?.kind]?.(raw, php),
-        nodesIn: (raws) => (raws ?? []).flatMap((raw) => php.node(raw) ?? []),
-        expression: (raw) =>
-            php.node(raw) ?? { kind: 'unsupported_expression', loc: toLocation(raw?.loc) },
-        statement: (raw) => statementReaders[raw?.kind]?.(raw, php),
-        statementsIn: (body) =>
-            (body?.children ?? []).flatMap((child: RawNode) => php.statement(child) ?? []),
-    };
+    adapt(): AstNode {
+        return this.declarations.readProgram(this.root);
+    }
 
-    return php;
+    node(raw: RawNode): AstNode | undefined {
+        if (!raw?.kind) {
+            return undefined;
+        }
+
+        return (
+            this.expressions.read(raw) ??
+            this.strings.read(raw) ??
+            this.calls.read(raw) ??
+            this.declarations.read(raw) ??
+            this.classes.read(raw)
+        );
+    }
+
+    nodesIn(raws: RawNode[] | undefined): AstNode[] {
+        return (raws ?? []).flatMap((raw) => this.node(raw) ?? []);
+    }
+
+    expression(raw: RawNode): AstNode {
+        return this.node(raw) ?? { kind: 'unsupported_expression', loc: toLocation(raw?.loc) };
+    }
+
+    statement(raw: RawNode): AstNode | undefined {
+        return raw ? this.statements.read(raw) : undefined;
+    }
+
+    statementsIn(body: RawNode): AstNode[] {
+        const children: RawNode[] = body?.children ?? [];
+
+        return children.flatMap((child) => this.statement(child) ?? []);
+    }
 }

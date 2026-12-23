@@ -1,0 +1,209 @@
+import type { Node as SyntaxNode } from '@vscode/tree-sitter-wasm';
+import type {
+    AstNode,
+    ForeachStatementNode,
+    ForStatementNode,
+    WhileStatementNode,
+} from '../AstNode';
+import type { ExpressionReader } from './ExpressionReader';
+import type { PhpReader, Readers } from './PhpReader';
+import {
+    childrenOf,
+    emptyString,
+    findChild,
+    locationOf,
+    namedChildrenOf,
+    variableNameOf,
+    zero,
+} from './syntaxNode';
+
+type Condition = WhileStatementNode['condition'];
+
+export class StatementReader {
+    private readonly readers: Readers<AstNode | undefined> = {
+        return_statement: (node) => this.readReturn(node),
+        for_statement: (node) => this.readFor(node),
+        foreach_statement: (node) => this.readForeach(node),
+        while_statement: (node) => this.readWhile(node),
+        if_statement: (node) => this.readIf(node),
+        break_statement: (node) => ({ kind: 'break_statement', loc: locationOf(node) }),
+        continue_statement: (node) => ({ kind: 'continue_statement', loc: locationOf(node) }),
+        expression_statement: (node) => this.readExpressionStatement(node),
+    };
+
+    private readonly expressionReaders: Readers = {
+        assignment_expression: (node) => this.expressions.readAssignment(node),
+        augmented_assignment_expression: (node) => this.readAssignmentWithOperator(node),
+        update_expression: (node) => this.readUpdate(node),
+        yield_expression: (node) => this.readYield(node),
+    };
+
+    constructor(
+        private readonly php: PhpReader,
+        private readonly expressions: ExpressionReader,
+    ) {}
+
+    read(node: SyntaxNode) {
+        return this.readers[node.type]?.(node);
+    }
+
+    private readExpressionStatement(node: SyntaxNode): AstNode | undefined {
+        const expression = node.namedChildren[0];
+
+        return expression ? this.expressionReaders[expression.type]?.(expression) : undefined;
+    }
+
+    private readReturn(node: SyntaxNode): AstNode {
+        const value = node.namedChildren[0];
+
+        return {
+            kind: 'return_statement',
+            value: value ? this.php.expression(value) : undefined,
+            loc: locationOf(node),
+        };
+    }
+
+    private readFor(node: SyntaxNode): AstNode {
+        const start = this.findLastChild(node, 'assignment_expression');
+        const test = this.findLastChild(node, 'binary_expression');
+        const step = this.findLastChild(node, 'update_expression');
+
+        return {
+            kind: 'for_statement',
+            init: start && this.readForStart(start),
+            condition: test && this.readCondition(test),
+            update: step && this.readForStep(step),
+            body: this.php.statementsIn(node.childForFieldName('body')),
+            loc: locationOf(node),
+        };
+    }
+
+    private findLastChild(node: SyntaxNode, type: string): SyntaxNode | undefined {
+        return childrenOf(node)
+            .filter((child) => child.type === type)
+            .pop();
+    }
+
+    private readForStart(node: SyntaxNode): ForStatementNode['init'] {
+        const left = node.childForFieldName('left');
+        const right = node.childForFieldName('right');
+        if (!left || !right) {
+            return undefined;
+        }
+
+        return { variable: variableNameOf(left), value: this.php.expression(right) };
+    }
+
+    private readForStep(node: SyntaxNode): ForStatementNode['update'] {
+        const variable = node.namedChildren[0];
+        if (!variable) {
+            return undefined;
+        }
+
+        return {
+            variable: variableNameOf(variable),
+            operator: node.text.endsWith('++') ? '++' : '--',
+        };
+    }
+
+    private readCondition(node: SyntaxNode): Condition | undefined {
+        const left = node.childForFieldName('left');
+        const operator = node.childForFieldName('operator');
+        const right = node.childForFieldName('right');
+        if (!left || !operator || !right) {
+            return undefined;
+        }
+
+        return {
+            variable: variableNameOf(left),
+            operator: operator.text,
+            value: this.php.expression(right),
+        };
+    }
+
+    private readForeach(node: SyntaxNode): AstNode {
+        const children = childrenOf(node);
+        const asWord = children.findIndex((child) => child.type === 'as');
+        const beforeAs = asWord === -1 ? children : children.slice(0, asWord);
+        const afterAs = asWord === -1 ? [] : children.slice(asWord + 1);
+        const source = beforeAs.filter((child) => child.isNamed).pop();
+
+        return {
+            kind: 'foreach_statement',
+            source: source ? this.php.expression(source) : emptyString(),
+            ...this.readForeachVariables(afterAs),
+            body: this.php.statementsIn(node.childForFieldName('body')),
+            loc: locationOf(node),
+        };
+    }
+
+    private readForeachVariables(
+        nodes: SyntaxNode[],
+    ): Pick<ForeachStatementNode, 'keyVariable' | 'valueVariable'> {
+        const target = nodes.find((node) => node.type === 'variable_name' || node.type === 'pair');
+        if (target?.type !== 'pair') {
+            return { valueVariable: variableNameOf(target) };
+        }
+        const [key, value] = target.namedChildren;
+
+        return { keyVariable: variableNameOf(key), valueVariable: variableNameOf(value) };
+    }
+
+    private readWhile(node: SyntaxNode): AstNode {
+        const brackets = findChild(node, 'parenthesized_expression');
+        const test = brackets && findChild(brackets, 'binary_expression');
+
+        return {
+            kind: 'while_statement',
+            condition: (test && this.readCondition(test)) ?? {
+                variable: '',
+                operator: '<',
+                value: zero(),
+            },
+            body: this.php.statementsIn(node.childForFieldName('body')),
+            loc: locationOf(node),
+        };
+    }
+
+    private readIf(node: SyntaxNode): AstNode {
+        const condition = node.childForFieldName('condition');
+        const elseBranch = node.childForFieldName('alternative');
+
+        return {
+            kind: 'if_statement',
+            condition: condition ? this.php.expression(condition) : emptyString(),
+            body: this.php.statementsIn(node.childForFieldName('body')),
+            elseBody: elseBranch ? this.php.statementsIn(elseBranch) : undefined,
+            loc: locationOf(node),
+        };
+    }
+
+    private readAssignmentWithOperator(node: SyntaxNode): AstNode {
+        const operator = childrenOf(node).find((child) => !child.isNamed)?.type;
+
+        return { ...this.expressions.readAssignment(node), operator } as AstNode;
+    }
+
+    private readUpdate(node: SyntaxNode): AstNode {
+        return {
+            kind: 'update_expression',
+            variable: variableNameOf(findChild(node, 'variable_name')),
+            operator: node.text.includes('++') ? '++' : '--',
+            loc: locationOf(node),
+        };
+    }
+
+    private readYield(node: SyntaxNode): AstNode {
+        const children = namedChildrenOf(node);
+        const isPair = children.length === 1 && children[0].type === 'array_element_initializer';
+        const entry = isPair ? namedChildrenOf(children[0]) : children;
+        const [key, value] = entry.length === 2 ? entry : [undefined, entry[0]];
+
+        return {
+            kind: 'yield_expression',
+            key: key && this.php.expression(key),
+            value: value && this.php.expression(value),
+            loc: locationOf(node),
+        };
+    }
+}

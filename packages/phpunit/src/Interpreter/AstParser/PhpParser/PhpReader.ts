@@ -11,9 +11,7 @@ export interface PhpReader {
     statementsIn(body: RawNode): AstNode[];
 }
 
-export type ReadNode<T = AstNode> = (raw: RawNode, php: PhpReader) => T;
-
-export type Readers<T = AstNode> = Record<string, ReadNode<T>>;
+export type Readers<T = AstNode> = Record<string, (raw: RawNode) => T>;
 
 export const NOWHERE: AstNodeLoc = {
     start: { line: 0, character: 0 },
