@@ -13,6 +13,10 @@ function tokenize(input: string): string[] {
     return [...input.matchAll(TOKEN_PATTERN)].map((m) => m[0]);
 }
 
+export function mapArgv(input: string, map: (token: string, isQuoted: boolean) => string): string {
+    return input.replace(TOKEN_PATTERN, (token) => map(token, stripQuotes(token) !== token));
+}
+
 export function parseArgv(input: string): string[] {
     return tokenize(input).map(stripQuotes);
 }

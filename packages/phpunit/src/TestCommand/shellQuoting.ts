@@ -18,6 +18,10 @@ export function escapeInSingleQuotes(value: string): string {
     return value.replace(/'/g, `'\\''`);
 }
 
+export function escapeInDoubleQuotes(value: string): string {
+    return value.replace(/["\\$`]/g, '\\$&');
+}
+
 function escapeInWindowsQuotes(value: string) {
     return value.replace(/(\\*)(["%])/g, (_, backslashes: string, symbol: string) => {
         const escaped = symbol === '"' ? '\\^"' : '^%';
@@ -36,5 +40,5 @@ export function escapeInQuotes(value: string, quote: '"' | "'"): string {
         return escapeInSingleQuotes(value);
     }
 
-    return isWindows ? escapeInWindowsQuotes(value) : value.replace(/["\\$`]/g, '\\$&');
+    return isWindows ? escapeInWindowsQuotes(value) : escapeInDoubleQuotes(value);
 }
