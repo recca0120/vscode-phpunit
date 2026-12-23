@@ -30,14 +30,6 @@ export class VariableResolver {
         this.variables.set(VAR_PATH_SEPARATOR_SHORT, path.sep);
     }
 
-    has(name: string) {
-        return this.variables.has(name);
-    }
-
-    get(name: string) {
-        return this.variables.get(name);
-    }
-
     resolve(text: string) {
         for (const [key, value] of this.variables) {
             text = text.replace(new RegExp(escapeRegExp(key), 'g'), value);
