@@ -18,7 +18,11 @@ export class DescribeFilterStrategy extends FilterStrategy {
     }
 
     protected methodNamePattern() {
+        return `${this.escapedMethodName()}.*`;
+    }
+
+    protected escapedMethodName() {
         const methodName = (this.testDefinition.methodName ?? '').trim();
-        return `${TestIdentifier.generateSearchText(methodName)}.*`;
+        return TestIdentifier.generateSearchText(methodName).replace(/\//g, '\\/');
     }
 }

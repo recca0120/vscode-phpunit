@@ -49,6 +49,8 @@ suite('running one Pest test whose title has regular expression symbols', () => 
         [`${file}::it splits a|b`, [`${file}::it splits a|b`]],
         [`${file}::it raises a^b`, [`${file}::it raises a^b`]],
         [`${file}::it repeats a{2}`, [`${file}::it repeats a{2}`]],
+        [`${file}::it divides a/b`, [`${file}::it divides a/b`]],
+        [`${file}::it reads /** a comment */`, [`${file}::it reads /** a comment */`]],
     ] as const) {
         test(`passes only ${id}`, async () => {
             const item = findTestItem(api.testController.items, id);

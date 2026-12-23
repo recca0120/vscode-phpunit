@@ -1,5 +1,4 @@
 import { datasetNaming } from '../../Dataset/DatasetNaming';
-import { TestIdentifier } from '../../TestIdentifier/TestIdentifier';
 import { DescribeFilterStrategy } from './DescribeFilterStrategy';
 
 export class DatasetFilterStrategy extends DescribeFilterStrategy {
@@ -8,11 +7,10 @@ export class DatasetFilterStrategy extends DescribeFilterStrategy {
     }
 
     protected methodNamePattern() {
-        const methodName = (this.testDefinition.methodName ?? '').trim();
         const { id, reportedName } = this.testDefinition;
         const { dataset } = datasetNaming.parse(reportedName ?? id ?? '');
 
-        const escapedMethod = TestIdentifier.generateSearchText(methodName).replace(/'/g, "\\'");
+        const escapedMethod = this.escapedMethodName().replace(/'/g, "\\'");
         return `${escapedMethod}${dataset.replace(/[.*+?^${}()|[\]\\/']/g, '\\$&')}`;
     }
 }

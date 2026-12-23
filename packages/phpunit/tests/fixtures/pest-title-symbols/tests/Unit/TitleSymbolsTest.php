@@ -29,3 +29,21 @@ it('raises a^b', function () {
 it('repeats a{2}', function () {
     expect(true)->toBeTrue();
 });
+
+it('divides a/b', function () {
+    expect(true)->toBeTrue();
+});
+
+it('reads /** a comment */', function () {
+    expect(true)->toBeTrue();
+});
+
+it('halves 1/2', function ($number) {
+    expect($number)->toBeInt();
+})->with([1, 2]);
+
+describe('and/or', function () {
+    it('picks one', function () {
+        expect(true)->toBeTrue();
+    });
+});
