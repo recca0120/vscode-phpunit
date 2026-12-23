@@ -158,8 +158,10 @@ export class TestRunnerProcess {
     }
 
     private forwardLine(events: TestRunnerEmitter, line: string) {
-        this.forwardResult(events, this.testOutputParser.parse(line));
-        events.emit(TestRunnerEvent.line, line);
+        for (const restored of this.testOutputParser.restoreLines(line)) {
+            this.forwardResult(events, this.testOutputParser.parse(restored));
+            events.emit(TestRunnerEvent.line, restored);
+        }
     }
 
     private forwardResult(events: TestRunnerEmitter, result: TestResult | undefined) {
