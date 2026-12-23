@@ -11,23 +11,19 @@ import {
     posixWord,
     shellWord,
 } from './shellQuoting';
+import { quoteForRemote, remoteCommandStart } from './sshCommand';
+import { type Quote, quoteOf, splitSegments, VARIABLE } from './templateSegments';
 
-const SEGMENTS = /"(?:[^"\\]|\\.)*"|'[^']*'|(?:[^"'\\]|\\.)+|./gs;
-const VARIABLE = /\$\{[^}]+\}/g;
 const OPERATOR = /&&|(?:^|\s)\|\|?(?:\s|$)|;(?:\s|$)|(?:^|\s)(?:\d|&)?>|(?:^|\s)\d?<\s*\S/;
-const SSH_COMMAND = /(?:^|[\s/\\])ssh(?:\.exe)?\s/;
-const COMMAND_END = /&&|\|\|?|;/;
+const COMMAND_END = /&&|\|\|?|;/g;
 
-type Quote = '"' | "'" | '';
-type Place = { quote: Quote; remoteQuote: Quote; alone: boolean; inSsh: boolean };
-
-const quoteOf = (segment: string): Quote => {
-    const [first] = segment;
-
-    return segment.length > 1 && (first === '"' || first === "'") ? first : '';
+type Place = {
+    quote: Quote;
+    remoteQuote: Quote;
+    alone: boolean;
+    inSsh: boolean;
+    textBefore: string;
 };
-
-const splitSegments = (template: string): string[] => template.match(SEGMENTS) ?? [];
 
 const withoutQuotedText = (text: string) =>
     splitSegments(text)
@@ -36,10 +32,7 @@ const withoutQuotedText = (text: string) =>
         .replace(VARIABLE, '_');
 
 export function usesShellOperators(template: string): boolean {
-    const text = withoutQuotedText(template);
-    const operator = text.match(OPERATOR);
-
-    return !!operator && !SSH_COMMAND.test(text.slice(0, operator.index));
+    return OPERATOR.test(withoutQuotedText(template)) && remoteCommandStart(template) === undefined;
 }
 
 export class ShellCommandLauncher implements CommandLauncher {
@@ -69,9 +62,8 @@ export class ShellCommandLauncher implements CommandLauncher {
                     quote,
                     remoteQuote: quote ? '' : templateQuote,
                     alone: segment === `${quote}${variable}${quote}`,
-                    inSsh: SSH_COMMAND.test(
-                        this.lastCommand(templateQuote ? start : start + segment.slice(0, offset)),
-                    ),
+                    inSsh: this.isRemote(templateQuote ? start : start + segment.slice(0, offset)),
+                    textBefore: this.unquoted(segment.slice(0, offset), templateQuote),
                 }),
             );
         }
@@ -80,7 +72,34 @@ export class ShellCommandLauncher implements CommandLauncher {
     }
 
     private lastCommand(text: string) {
-        return withoutQuotedText(text).split(COMMAND_END).pop() ?? '';
+        let position = 0;
+        let start = 0;
+        for (const segment of splitSegments(text)) {
+            const operators = quoteOf(segment)
+                ? []
+                : [...segment.replace(/\\./g, '__').matchAll(COMMAND_END)];
+            for (const operator of operators) {
+                start = position + operator.index + operator[0].length;
+            }
+            position += segment.length;
+        }
+
+        return text.slice(start);
+    }
+
+    private isRemote(text: string) {
+        const command = this.lastCommand(text);
+        const start = remoteCommandStart(`${command}x`);
+
+        return start !== undefined && start <= command.length;
+    }
+
+    private unquoted(text: string, quote: Quote) {
+        if (!quote) {
+            return '';
+        }
+
+        return quote === '"' ? text.slice(1).replace(/\\(["\\$`])/g, '$1') : text.slice(1);
     }
 
     private render(variable: string, invocation: Invocation, place: Place): string {
@@ -126,20 +145,18 @@ export class ShellCommandLauncher implements CommandLauncher {
             .join(' ');
     }
 
-    private renderOther(variable: string, { quote, remoteQuote, inSsh }: Place) {
+    private renderOther(variable: string, { quote, remoteQuote, inSsh, textBefore }: Place) {
         const value = this.resolveVariables(variable);
         if (value === variable) {
             return variable;
         }
 
+        const word = inSsh ? quoteForRemote(value, textBefore) : value;
         if (quote) {
-            return escapeInQuotes(value, quote);
-        }
-        if (!inSsh) {
-            return shellWord(value);
+            return escapeInQuotes(word, quote);
         }
 
-        return shellWord(remoteQuote ? escapeInSingleQuotes(value) : posixWord(value));
+        return shellWord(inSsh && remoteQuote ? escapeInSingleQuotes(word) : word);
     }
 
     private valueOf(arg: Arg): string {
