@@ -19,6 +19,8 @@ import {
 
 type Condition = WhileStatementNode['condition'];
 
+const BLOCKS = new Set(['compound_statement', 'colon_block']);
+
 export class StatementReader {
     private readonly readers: Readers<AstNode | undefined> = {
         return_statement: (node) => this.readReturn(node),
@@ -63,6 +65,17 @@ export class StatementReader {
         };
     }
 
+    private readBody(node: SyntaxNode): AstNode[] {
+        return node
+            .childrenForFieldName('body')
+            .filter((body) => body !== null)
+            .flatMap((body) =>
+                BLOCKS.has(body.type)
+                    ? this.php.statementsIn(body)
+                    : (this.php.statement(body) ?? []),
+            );
+    }
+
     private readFor(node: SyntaxNode): AstNode {
         const start = this.findLastChild(node, 'assignment_expression');
         const test = this.findLastChild(node, 'binary_expression');
@@ -73,7 +86,7 @@ export class StatementReader {
             init: start && this.readForStart(start),
             condition: test && this.readCondition(test),
             update: step && this.readForStep(step),
-            body: this.php.statementsIn(node.childForFieldName('body')),
+            body: this.readBody(node),
             loc: locationOf(node),
         };
     }
@@ -102,7 +115,7 @@ export class StatementReader {
 
         return {
             variable: variableNameOf(variable),
-            operator: node.text.endsWith('++') ? '++' : '--',
+            operator: node.text.includes('++') ? '++' : '--',
         };
     }
 
@@ -132,7 +145,7 @@ export class StatementReader {
             kind: 'foreach_statement',
             source: source ? this.php.expression(source) : emptyString(),
             ...this.readForeachVariables(afterAs),
-            body: this.php.statementsIn(node.childForFieldName('body')),
+            body: this.readBody(node),
             loc: locationOf(node),
         };
     }
@@ -160,7 +173,7 @@ export class StatementReader {
                 operator: '<',
                 value: zero(),
             },
-            body: this.php.statementsIn(node.childForFieldName('body')),
+            body: this.readBody(node),
             loc: locationOf(node),
         };
     }
@@ -172,7 +185,7 @@ export class StatementReader {
         return {
             kind: 'if_statement',
             condition: condition ? this.php.expression(condition) : emptyString(),
-            body: this.php.statementsIn(node.childForFieldName('body')),
+            body: this.readBody(node),
             elseBody: elseBranch ? this.php.statementsIn(elseBranch) : undefined,
             loc: locationOf(node),
         };
