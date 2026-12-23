@@ -368,3 +368,7 @@ export type AstNode =
     | ClassConstantAccessNode
     | ConstDeclarationNode
     | SubscriptAccessNode;
+
+export const defaultNumber = (): AstNode => ({ kind: 'number', value: 0 });
+
+export const defaultText = (): AstNode => ({ kind: 'string', value: '' });

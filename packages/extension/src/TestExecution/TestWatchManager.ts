@@ -8,6 +8,7 @@ import {
     type Uri,
     window,
 } from 'vscode';
+import { errorMessageOf } from '../errorMessageOf';
 import { TestTree } from '../TestTree';
 import { TYPES } from '../types';
 import { TestRunHandler } from './TestRunHandler';
@@ -56,9 +57,10 @@ export class TestWatchManager {
 
             this.pendingRun = this.pendingRun
                 .then(() => this.handler.startTestRun(request))
-                .catch((err) => {
-                    const message = err instanceof Error ? err.message : String(err);
-                    window.showErrorMessage(`PHPUnit: Failed to run continuous tests: ${message}`);
+                .catch((error) => {
+                    window.showErrorMessage(
+                        `PHPUnit: Failed to run continuous tests: ${errorMessageOf(error)}`,
+                    );
                 });
         });
     }

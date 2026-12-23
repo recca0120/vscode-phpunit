@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { AnsiStyle } from './AnsiStyle';
-import { highlightPhp } from './PhpHighlighter';
+import { PhpHighlighter } from './PhpHighlighter';
 
 export function fileFormat(file: string, line: number) {
     return `${file}:${line}`;
@@ -53,7 +53,7 @@ function formatSnippetLine(
     const mark = isTarget ? style.failedMark(' ➜ ') : '   ';
     const lineNum = isTarget ? style.bold(num) : style.lineNumber(num);
     const delimiter = style.lineNumber(' ▕ ');
-    const coloredContent = highlightPhp(content, style);
+    const coloredContent = new PhpHighlighter(style).highlight(content);
 
     return `${mark}${lineNum}${delimiter}${coloredContent}`;
 }

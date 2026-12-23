@@ -1,7 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import {
     type IndexChange,
-    type IndexedFile,
     PHPUnitXML,
     type TestDefinition,
     TestIndex,
@@ -15,20 +14,23 @@ import type {
     TestItem,
     TestItemCollection,
     TestRunRequest,
-    Uri,
+    WorkspaceFolder,
 } from 'vscode';
 import type { URI } from 'vscode-uri';
 import { TYPES } from '../types';
-import { icon, TestHierarchyBuilder } from './TestHierarchyBuilder';
+import { TestHierarchyBuilder } from './TestHierarchyBuilder';
+import { TestItemFinder } from './TestItemFinder';
 import { TestItemRegistry } from './TestItemRegistry';
+import { icon } from './TestItemText';
 
 const registryKey = (item: TestItem): string => item.uri?.toString() ?? item.id;
+
 @injectable()
 export class TestTree {
     private readonly registry = new TestItemRegistry();
+    private readonly finder = new TestItemFinder(this.registry);
     private readonly shownTests = new Map<string, TestDefinition[]>();
-    private _rootItems: TestItemCollection | undefined;
-    private folderItem?: TestItem;
+    private folderItem: TestItem | undefined;
 
     constructor(
         @inject(TYPES.TestController) private ctrl: TestController,
@@ -37,31 +39,29 @@ export class TestTree {
     ) {}
 
     get rootItems(): TestItemCollection {
-        return this._rootItems ?? this.ctrl.items;
+        return this.folderItem?.children ?? this.ctrl.items;
     }
 
-    setRootItems(items: TestItemCollection | undefined): void {
-        this._rootItems = items;
-    }
-
-    createFolderRoot(folder: { index: number; name: string; uri: Uri }): TestItem {
-        const id = `folder:${folder.uri.toString()}`;
-        const folderItem = this.ctrl.createTestItem(
-            id,
+    createFolderRoot(folder: Pick<WorkspaceFolder, 'index' | 'name' | 'uri'>): TestItem {
+        const item = this.ctrl.createTestItem(
+            `folder:${folder.uri.toString()}`,
             `${icon(TestType.workspace)} ${folder.name}`,
             folder.uri,
         );
-        folderItem.sortText = String(folder.index).padStart(5, '0');
-        folderItem.canResolveChildren = true;
-        this._rootItems = folderItem.children;
-        this.folderItem = folderItem;
-        this.registry.register(registryKey(folderItem), folderItem, {
+        item.sortText = String(folder.index).padStart(5, '0');
+        item.canResolveChildren = true;
+        this.folderItem = item;
+        this.registry.register(registryKey(item), item, {
             type: TestType.workspace,
-            id,
+            id: item.id,
             label: folder.name,
         });
 
-        return folderItem;
+        return item;
+    }
+
+    removeFolderRoot(): void {
+        this.folderItem = undefined;
     }
 
     markError(message: string | undefined): boolean {
@@ -83,73 +83,16 @@ export class TestTree {
         return this.registry.definitionOf(testItem.id);
     }
 
-    addDatasetChild(result: TestStarted): TestItem | undefined {
-        const resolved = this.testIndex.addDatasetChild(result);
-        if (!resolved) {
-            return undefined;
-        }
-        return this.createDatasetItem(resolved.parentId, resolved.childDef);
-    }
-
-    rememberReportedName(result: TestStarted): void {
-        const definition = this.registry.definitionOf(result.id);
-        if (definition?.type === TestType.dataset) {
-            definition.reportedName = result.name;
-        }
-    }
-
-    private createDatasetItem(parentId: string, childDef: TestDefinition): TestItem | undefined {
-        const existing = this.registry.itemOf(childDef.id);
-        if (existing) {
-            return existing;
-        }
-
-        const parentItem = this.registry.itemOf(parentId);
-        if (!parentItem) {
-            return undefined;
-        }
-
-        const childItem = this.ctrl.createTestItem(
-            childDef.id,
-            `${icon(TestType.dataset)} ${childDef.label}`,
-            parentItem.uri,
-        );
-        childItem.range = parentItem.range;
-        parentItem.children.add(childItem);
-
-        const uri = registryKey(parentItem);
-        this.registry.register(uri, childItem, childDef);
-
-        return childItem;
-    }
-
     itemsInFile(uri: URI): TestItem[] {
-        const tests: TestItem[] = [];
-        for (const [testItem, testDef] of this.registry.entriesIn(uri.toString())) {
-            if (testDef.type === TestType.class) {
-                tests.push(testItem);
-            }
-        }
-
-        return tests;
+        return this.finder.inFile(uri);
     }
 
     itemsAt(uri: URI, position: Position): TestItem[] {
-        const items = this.inRangeTestItems(uri, position);
-
-        return items.length > 0 ? [items[0]] : this.itemsInFile(uri);
+        return this.finder.at(uri, position);
     }
 
-    itemsOf(request?: TestRunRequest) {
-        if (!request?.include) {
-            return undefined;
-        }
-
-        const tests = request.include
-            .map((item) => this.registry.itemOf(item.id))
-            .filter((item): item is TestItem => item !== undefined);
-
-        return tests.length > 0 ? tests : undefined;
+    itemsOf(request?: TestRunRequest): TestItem[] | undefined {
+        return this.finder.of(request);
     }
 
     groups(): string[] {
@@ -169,35 +112,86 @@ export class TestTree {
     }
 
     async add(uri: URI) {
-        this.applyIndexChange(uri, await this.testIndex.add(uri));
+        this.showChange(uri, await this.testIndex.add(uri));
     }
 
     async update(uri: URI) {
-        const result = await this.testIndex.update(uri);
-        this.applyIndexChange(uri, result);
-        return result;
+        const change = await this.testIndex.update(uri);
+        this.showChange(uri, change);
+
+        return change;
     }
 
     async remove(uri: URI) {
         const change = await this.testIndex.remove(uri);
-        this.applyIndexChange(uri, change);
+        this.showChange(uri, change);
+
         return change.deleted.find((file) => file.uri.toString() === uri.toString());
     }
 
     clear() {
-        this.handleReset();
+        const folders = this.registry.entriesOfType(TestType.workspace);
+        const folderIds = new Set(folders.map(([item]) => item.id));
+        for (const [id] of this.rootItems) {
+            if (!folderIds.has(id)) {
+                this.rootItems.delete(id);
+            }
+        }
+
+        this.shownTests.clear();
+        this.registry.clear();
+        for (const [item, definition] of folders) {
+            this.registry.register(registryKey(item), item, definition);
+        }
         this.testIndex.clear();
     }
 
-    private applyIndexChange(changed: URI, result: IndexChange) {
-        for (const { uri, tests } of result.parsed) {
+    addDatasetChild(result: TestStarted): TestItem | undefined {
+        const added = this.testIndex.addDatasetChild(result);
+        if (!added) {
+            return undefined;
+        }
+
+        return (
+            this.registry.itemOf(added.childDef.id) ??
+            this.createDatasetItem(added.parentId, added.childDef)
+        );
+    }
+
+    rememberReportedName(result: TestStarted): void {
+        const definition = this.registry.definitionOf(result.id);
+        if (definition?.type === TestType.dataset) {
+            definition.reportedName = result.name;
+        }
+    }
+
+    private createDatasetItem(parentId: string, definition: TestDefinition): TestItem | undefined {
+        const parent = this.registry.itemOf(parentId);
+        if (!parent) {
+            return undefined;
+        }
+
+        const item = this.ctrl.createTestItem(
+            definition.id,
+            `${icon(TestType.dataset)} ${definition.label}`,
+            parent.uri,
+        );
+        item.range = parent.range;
+        parent.children.add(item);
+        this.registry.register(registryKey(parent), item, definition);
+
+        return item;
+    }
+
+    private showChange(changed: URI, { parsed, deleted }: IndexChange) {
+        for (const { uri, tests } of parsed) {
             if (uri.toString() === changed.toString() || !this.isShown(uri, tests)) {
-                this.handleTestsParsed(uri, tests);
+                this.showFile(uri, tests);
             }
             this.ctrl.invalidateTestResults(this.itemsInFile(uri));
         }
-        for (const file of result.deleted) {
-            this.handleFileDeleted(file);
+        for (const { uri } of deleted) {
+            this.hideFile(uri);
         }
     }
 
@@ -205,89 +199,36 @@ export class TestTree {
         return isDeepStrictEqual(this.shownTests.get(uri.toString()), tests);
     }
 
-    private handleTestsParsed(uri: URI, tests: TestDefinition[]) {
-        for (const testItem of this.itemsInFile(uri)) {
-            if (testItem.parent) {
-                testItem.parent.children.delete(testItem.id);
-            } else {
-                this.rootItems.delete(testItem.id);
-            }
+    private showFile(uri: URI, tests: TestDefinition[]) {
+        for (const item of this.itemsInFile(uri)) {
+            this.siblingsOf(item).delete(item.id);
         }
         this.registry.unregisterFile(uri.toString());
 
         const builder = new TestHierarchyBuilder(this.ctrl, this.rootItems, this.phpUnitXML);
-        const testData = builder.build(tests);
-        for (const [testItem, testDef] of testData) {
-            this.registry.register(uri.toString(), testItem, testDef);
+        for (const [item, definition] of builder.build(tests)) {
+            this.registry.register(uri.toString(), item, definition);
         }
         this.shownTests.set(uri.toString(), [...tests]);
     }
 
-    private handleFileDeleted(file: IndexedFile<TestDefinition>) {
-        for (const testItem of this.itemsInFile(file.uri)) {
-            if (!testItem.parent) {
-                this.rootItems.delete(testItem.id);
-                continue;
-            }
-            this.pruneEmptyParents(testItem);
+    private hideFile(uri: URI) {
+        for (const item of this.itemsInFile(uri)) {
+            this.removeWithEmptyParents(item);
         }
-        this.registry.unregisterFile(file.uri.toString());
-        this.shownTests.delete(file.uri.toString());
+        this.registry.unregisterFile(uri.toString());
+        this.shownTests.delete(uri.toString());
     }
 
-    private handleReset() {
-        this.shownTests.clear();
-        const workspaceDefs = this.registry.entriesOfType(TestType.workspace);
-
-        const keepIds = new Set(workspaceDefs.map(([item]) => item.id));
-        for (const [id] of this.rootItems) {
-            if (!keepIds.has(id)) {
-                this.rootItems.delete(id);
-            }
-        }
-        this.registry.clear();
-
-        for (const [testItem, testDef] of workspaceDefs) {
-            this.registry.register(registryKey(testItem), testItem, testDef);
+    private removeWithEmptyParents(item: TestItem) {
+        const siblings = this.siblingsOf(item);
+        siblings.delete(item.id);
+        if (item.parent && siblings !== this.rootItems && siblings.size === 0) {
+            this.removeWithEmptyParents(item.parent);
         }
     }
 
-    private inRangeTestItems(uri: URI, position: Position) {
-        const items: TestItem[] = [];
-        for (const [testItem, testDef] of this.registry.entriesIn(uri.toString())) {
-            if (testDef.type !== TestType.describe && testDef.type !== TestType.method) {
-                continue;
-            }
-
-            if (
-                !testItem.range ||
-                position.line < testItem.range.start.line ||
-                position.line > testItem.range.end.line
-            ) {
-                continue;
-            }
-
-            items.push(testItem);
-        }
-        items.sort((a, b) => (b.range?.start.line ?? 0) - (a.range?.start.line ?? 0));
-
-        return items;
-    }
-
-    private pruneEmptyParents(testItem: TestItem) {
-        let current = testItem;
-        while (current.parent) {
-            const parent = current.parent;
-            parent.children.delete(current.id);
-            if (parent.children.size !== 0) {
-                return;
-            }
-
-            current = parent;
-            if (!current.parent || current.parent.children === this._rootItems) {
-                this.rootItems.delete(current.id);
-                return;
-            }
-        }
+    private siblingsOf(item: TestItem): TestItemCollection {
+        return item.parent?.children ?? this.rootItems;
     }
 }

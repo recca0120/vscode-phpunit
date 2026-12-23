@@ -1,4 +1,4 @@
-import type { Annotations, Range } from '../types';
+import type { Annotations, PestMarks, Range } from '../types';
 import type { AstNode } from './AstParser/AstNode';
 import type { Interpreter } from './Interpreter';
 
@@ -67,20 +67,12 @@ export interface MethodDescriptor {
     dataProviderLabels: string[];
 }
 
-export interface PestCallDescriptor {
+export interface PestCallDescriptor extends PestMarks {
     fnName: string;
     description?: string;
     range: Range;
     datasets: string[];
     children: PestCallDescriptor[];
     chainCalls: string[];
-    skipped?: boolean;
-    skipReason?: string;
-    todo?: boolean;
-    todoAssignee?: string;
-    todoIssue?: string;
-    only?: boolean;
-    group?: string[];
     browserTest?: boolean;
-    conditionalSkip?: 'onCi' | 'locally';
 }

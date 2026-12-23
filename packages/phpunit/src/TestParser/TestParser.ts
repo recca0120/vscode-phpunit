@@ -2,25 +2,39 @@ import { readFile } from 'node:fs/promises';
 import type { AstParser } from '../Interpreter/AstParser/AstParser';
 import { interpret } from '../Interpreter/Interpreter';
 import type { PHPUnitXML } from '../PHPUnitXML';
-import { resolveIncludes } from './IncludeResolver';
+import { IncludeResolver } from './IncludeResolver';
 import type { ParseResult } from './ParseResult';
-import { extractTests } from './TestExtractor';
+import { PestTestExtractor } from './PestTestExtractor';
+import { PhpUnitTestExtractor } from './PhpUnitTestExtractor';
+import { ReadAhead, type ReadText } from './ReadAhead';
+
+export type { ReadText };
 
 const textDecoder = new TextDecoder('utf-8');
-
-export type ReadText = (file: string) => Promise<string>;
 
 export const readTextFile: ReadText = async (file) => textDecoder.decode(await readFile(file));
 
 export class TestParser {
+    private readonly texts: ReadAhead;
+
     constructor(
         private phpUnitXML: PHPUnitXML,
         private astParser: AstParser,
-        private readText: ReadText = readTextFile,
-    ) {}
+        readText: ReadText = readTextFile,
+    ) {
+        this.texts = new ReadAhead(readText);
+    }
+
+    readAhead(file: string): void {
+        this.texts.start(file);
+    }
+
+    forget(file: string): void {
+        this.texts.forget(file);
+    }
 
     async parseFile(file: string, testsuite?: string): Promise<ParseResult | undefined> {
-        return this.parse(await this.readText(file), file, testsuite);
+        return this.parse(await this.texts.read(file), file, testsuite);
     }
 
     parse(text: Buffer | string, file: string, testsuite?: string): ParseResult | undefined {
@@ -32,7 +46,9 @@ export class TestParser {
         }
 
         const fileInfo = interpret(ast);
-        const result = extractTests(fileInfo, file, this.phpUnitXML.root());
+        const result =
+            new PestTestExtractor(this.phpUnitXML.root(), file).extract(fileInfo) ??
+            new PhpUnitTestExtractor(file).extract(fileInfo);
 
         if (!result) {
             return undefined;
@@ -42,6 +58,6 @@ export class TestParser {
             testDefinition.testsuite = testsuite;
         }
 
-        return { ...result, includes: resolveIncludes(ast, file) };
+        return { ...result, includes: new IncludeResolver(file).resolve(ast) };
     }
 }

@@ -8,7 +8,6 @@ import {
     TestRunRequest as TestRunRequestImpl,
     type Uri,
     window,
-    workspace,
 } from 'vscode';
 import type { WorkspaceFolderContext } from '../WorkspaceFolderContext';
 import type { WorkspaceFolderManager } from '../WorkspaceFolderManager';
@@ -89,34 +88,22 @@ export class TestCommandRegistry {
     }
 
     private findAllGroups(): string[] {
-        return [
-            ...new Set(
-                this.folderManager
-                    .contexts()
-                    .flatMap((folderContext) => folderContext.tree.groups()),
-            ),
-        ].sort();
+        const groups = this.folderManager.contexts().flatMap(({ tree }) => tree.groups());
+
+        return [...new Set(groups)].sort();
     }
 
     private findTestsByGroup(group: string): TestItem[] {
-        return this.folderManager
-            .contexts()
-            .flatMap((folderContext) => folderContext.tree.itemsInGroup(group));
+        return this.folderManager.contexts().flatMap(({ tree }) => tree.itemsInGroup(group));
     }
 
     private findMostRecentRequest(): TestRunRequest | undefined {
-        let mostRecent: TestRunRequest | undefined;
-        let mostRecentTime = -1;
-
-        for (const { runHandler } of this.folderManager.contexts()) {
-            const request = runHandler.getPreviousRequest();
-            if (request && runHandler.getLastRunAt() > mostRecentTime) {
-                mostRecentTime = runHandler.getLastRunAt();
-                mostRecent = request;
-            }
-        }
-
-        return mostRecent;
+        return this.folderManager
+            .contexts()
+            .map(({ runHandler }) => runHandler)
+            .filter((runHandler) => runHandler.getPreviousRequest() !== undefined)
+            .sort((a, b) => b.getLastRunAt() - a.getLastRunAt())[0]
+            ?.getPreviousRequest();
     }
 
     private findTestsByRequest(request: TestRunRequest): TestItem[] | undefined {
@@ -127,16 +114,6 @@ export class TestCommandRegistry {
         return tests.length > 0 ? tests : undefined;
     }
 
-    private getContextForUri(uri: Uri): WorkspaceFolderContext | undefined {
-        const folder = workspace.getWorkspaceFolder(uri);
-        if (!folder) {
-            return undefined;
-        }
-
-        const folderContext = this.folderManager.contextOf(folder.uri.toString());
-        return folderContext;
-    }
-
     private async runWithEditor(
         findTests: (ctx: WorkspaceFolderContext, uri: Uri) => TestItem[],
     ): Promise<void> {
@@ -145,7 +122,7 @@ export class TestCommandRegistry {
             return;
         }
 
-        const ctx = this.getContextForUri(uri);
+        const ctx = this.folderManager.contextAt(uri);
         if (!ctx) {
             return;
         }

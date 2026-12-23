@@ -18,12 +18,7 @@ export enum TestType {
     dataset,
 }
 
-export type Annotations = {
-    [p: string]: unknown;
-    depends?: string[];
-    dataProvider?: string[];
-    dataset?: string[];
-    testdox?: string[];
+export type PestMarks = {
     group?: string[];
     skipped?: boolean;
     skipReason?: string;
@@ -31,8 +26,16 @@ export type Annotations = {
     todoAssignee?: string;
     todoIssue?: string;
     only?: boolean;
-    browserTest?: boolean;
     conditionalSkip?: 'onCi' | 'locally';
+};
+
+export type Annotations = PestMarks & {
+    [p: string]: unknown;
+    depends?: string[];
+    dataProvider?: string[];
+    dataset?: string[];
+    testdox?: string[];
+    browserTest?: boolean;
 };
 export type TestDefinition = {
     type: TestType;

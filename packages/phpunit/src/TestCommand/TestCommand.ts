@@ -6,11 +6,12 @@ import type { TestDefinition } from '../types';
 import { cloneInstance } from '../utils';
 import { type CommandLauncher, TemplateCommandLauncher } from './CommandLauncher';
 import { FilterStrategyFactory } from './Filter/FilterStrategyFactory';
-import { type Arg, type Invocation, intactArg, pathArg } from './Invocation';
+import type { Arg, Invocation } from './Invocation';
 import type { CommandOption } from './Option/CommandOption';
 import { type Mode, Xdebug } from './Option/Xdebug';
 import { XdebugCoverage } from './Option/XdebugCoverage';
 import { XdebugDebug } from './Option/XdebugDebug';
+import { PhpUnitArguments } from './PhpUnitArguments';
 import { ShellCommandLauncher, usesShellOperators } from './ShellCommandLauncher';
 
 export type TestCommandInputs = {
@@ -133,31 +134,10 @@ export class TestCommand {
     }
 
     private phpUnitArgs(): Arg[] {
-        const userArgs = this.configuration.arguments(this.arguments);
-        const filters = userArgs.filter((arg) => /^--filter=/.test(arg));
-        const lastFilter = filters[filters.length - 1]?.match(/^--filter=(.*)/)?.[1];
-
-        const args: Arg[] = userArgs.map((arg) =>
-            /^--filter=/.test(arg) ? intactArg(`--filter=${lastFilter}`) : pathArg(arg),
-        );
-        args.push('--colors=always', ...this.teamcityArgs(userArgs));
-        if (filters.length > 0 && this.isParaTest()) {
-            args.push('--functional');
-        }
-
         return [
-            ...args,
+            ...new PhpUnitArguments(this.configuration).build(this.arguments),
             ...this.enabledOptions().flatMap((option) => option.phpUnitArgs(this.pathResolver)),
         ];
-    }
-
-    private teamcityArgs(userArgs: string[]): string[] {
-        const hasOwnLog = userArgs.some((arg) => /^--log-teamcity\b/.test(arg));
-        if (hasOwnLog || !this.isPestParallel(userArgs)) {
-            return ['--teamcity'];
-        }
-
-        return ['--log-teamcity=php://stdout', '--no-progress'];
     }
 
     private getEnvironment() {
@@ -174,24 +154,5 @@ export class TestCommand {
 
     private getConfigString(key: string) {
         return String(this.configuration.get(key) ?? '');
-    }
-
-    private isPestParallel(userArgs: string[]) {
-        const commandLine = `${this.getConfigString('command')} ${this.getConfigString('phpunit')}`;
-        if (!/\bpest\b/.test(commandLine)) {
-            return false;
-        }
-
-        return (
-            /\s--parallel\b/.test(commandLine) ||
-            userArgs.some((arg) => arg === '--parallel' || arg === '-p')
-        );
-    }
-
-    private isParaTest() {
-        return (
-            /paratest/.test(this.getConfigString('command')) ||
-            /paratest/.test(this.getConfigString('phpunit'))
-        );
     }
 }

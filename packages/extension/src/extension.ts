@@ -61,6 +61,12 @@ function setupControllerHandlers(
     context: ExtensionContext,
 ): void {
     let activeWatchers: Disposable[] = [];
+    const stopWatching = () => {
+        for (const watcher of activeWatchers) {
+            watcher.dispose();
+        }
+        activeWatchers = [];
+    };
 
     ctrl.refreshHandler = () => folderManager.reloadAll();
 
@@ -88,14 +94,7 @@ function setupControllerHandlers(
         }
     };
 
-    context.subscriptions.push({
-        dispose: () => {
-            for (const watcher of activeWatchers) {
-                watcher.dispose();
-            }
-            activeWatchers = [];
-        },
-    });
+    context.subscriptions.push({ dispose: stopWatching });
 }
 
 function createRunProfiles(ctrl: TestController, dispatcher: TestRunDispatcher) {
