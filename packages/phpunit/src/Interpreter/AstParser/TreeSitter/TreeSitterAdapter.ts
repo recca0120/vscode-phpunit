@@ -331,6 +331,8 @@ function adaptBodyExpressionStatement(node: SyntaxNode): AstNode | null {
     return tryAdaptYieldFromStatement(node);
 }
 
+const BLOCK_TYPES = new Set(['compound_statement', 'colon_block']);
+
 function adaptForStatement(node: SyntaxNode): AstNode {
     let init: { variable: string; value: AstNode } | undefined;
     let condition: { variable: string; operator: string; value: AstNode } | undefined;
@@ -351,14 +353,12 @@ function adaptForStatement(node: SyntaxNode): AstNode {
         }
     }
 
-    const bodyNode = node.childForFieldName('body');
-
     return {
         kind: 'for_statement',
         init,
         condition,
         update,
-        body: bodyNode ? adaptMethodBody(bodyNode) : [],
+        body: adaptStatementBody(node),
         loc: locOf(node),
     };
 }
@@ -389,7 +389,7 @@ function parseForUpdate(node: SyntaxNode): { variable: string; operator: string 
     if (!varName) return undefined;
     return {
         variable: varName.text.replace(/^\$/, ''),
-        operator: node.text.endsWith('++') ? '++' : '--',
+        operator: node.text.includes('++') ? '++' : '--',
     };
 }
 
@@ -414,14 +414,12 @@ function adaptForeachStatement(node: SyntaxNode): AstNode {
         }
     }
 
-    const bodyNode = node.childForFieldName('body');
-
     return {
         kind: 'foreach_statement',
         source,
         valueVariable,
         keyVariable,
-        body: bodyNode ? adaptMethodBody(bodyNode) : [],
+        body: adaptStatementBody(node),
         loc: locOf(node),
     };
 }
@@ -437,8 +435,6 @@ function adaptWhileStatement(node: SyntaxNode): AstNode {
         }
     }
 
-    const bodyNode = node.childForFieldName('body');
-
     return {
         kind: 'while_statement',
         condition: condition ?? {
@@ -446,28 +442,43 @@ function adaptWhileStatement(node: SyntaxNode): AstNode {
             operator: '<',
             value: ZERO_NODE,
         },
-        body: bodyNode ? adaptMethodBody(bodyNode) : [],
+        body: adaptStatementBody(node),
         loc: locOf(node),
     };
 }
 
-function adaptIfStatement(node: SyntaxNode): AstNode {
+function adaptIfStatement(
+    node: SyntaxNode,
+    alternatives = node.childrenForFieldName('alternative').filter((child) => child !== null),
+): AstNode {
     const condNode = node.childForFieldName('condition');
-    const bodyNode = node.childForFieldName('body');
-    const altNode = node.childForFieldName('alternative');
-
-    const condition = condNode ? adaptExpression(condNode) : EMPTY_STRING_NODE;
-
-    const body = bodyNode ? adaptMethodBody(bodyNode) : [];
-    const elseBody = altNode ? adaptMethodBody(altNode) : undefined;
 
     return {
         kind: 'if_statement',
-        condition,
-        body,
-        elseBody,
+        condition: condNode ? adaptExpression(condNode) : EMPTY_STRING_NODE,
+        body: adaptStatementBody(node),
+        elseBody: adaptElseBody(alternatives),
         loc: locOf(node),
     };
+}
+
+function adaptElseBody([alternative, ...others]: SyntaxNode[]): AstNode[] | undefined {
+    if (!alternative) {
+        return undefined;
+    }
+
+    return alternative.type === 'else_if_clause'
+        ? [adaptIfStatement(alternative, others)]
+        : adaptStatementBody(alternative);
+}
+
+function adaptStatementBody(node: SyntaxNode): AstNode[] {
+    return node
+        .childrenForFieldName('body')
+        .filter((body) => body !== null)
+        .flatMap((body) =>
+            BLOCK_TYPES.has(body.type) ? adaptMethodBody(body) : (adaptBodyStatement(body) ?? []),
+        );
 }
 
 function adaptAssignment(node: SyntaxNode): AstNode {
