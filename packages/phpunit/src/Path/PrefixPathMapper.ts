@@ -8,7 +8,12 @@ function escapeRegExp(str: string) {
 
 function pathPrefix(prefix: string) {
     const boundary = /[\\/]$/.test(prefix) ? '' : '(?![\\w.-])';
-    return new RegExp(`${escapeRegExp(prefix)}${boundary}`, 'g');
+    const isWindows = /^[a-zA-Z]:/.test(prefix);
+    const pattern = isWindows
+        ? prefix.split(/[\\/]/).map(escapeRegExp).join('[\\\\/]')
+        : escapeRegExp(prefix);
+
+    return new RegExp(`${pattern}${boundary}`, 'g');
 }
 
 export interface PathMapping {

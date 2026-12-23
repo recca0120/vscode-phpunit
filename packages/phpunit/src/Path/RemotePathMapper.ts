@@ -1,7 +1,7 @@
 import type { SpawnOptions } from 'node:child_process';
 import type { PathMappings } from './PathMappings';
 import type { PathResolver } from './PathResolver';
-import { type PathMapping, PrefixPathMapper } from './PrefixPathMapper';
+import { PrefixPathMapper } from './PrefixPathMapper';
 import { VariableResolver } from './VariableResolver';
 
 export class RemotePathMapper implements PathResolver {
@@ -17,19 +17,10 @@ export class RemotePathMapper implements PathResolver {
         const workspaceRoot = workspaceFolder ? this.fixWindowsDriveLetter(workspaceFolder) : cwd;
         this.variables = new VariableResolver(cwd, workspaceRoot);
 
-        const mappings: PathMapping[] = [];
-        for (const [key, value] of Object.entries(paths ?? {})) {
-            const remote = this.variables.resolve(value);
-            if (!this.variables.has(key)) {
-                mappings.push({ local: key, remote });
-                continue;
-            }
-
-            const local = this.variables.get(key);
-            if (local) {
-                mappings.push({ local, remote });
-            }
-        }
+        const mappings = Object.entries(paths ?? {}).map(([local, remote]) => ({
+            local: this.variables.resolve(local),
+            remote: this.variables.resolve(remote),
+        }));
         this.mapper = new PrefixPathMapper(mappings, cwd, workspaceRoot);
     }
 
