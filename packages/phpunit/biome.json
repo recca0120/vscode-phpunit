@@ -11,10 +11,60 @@
     },
     "linter": {
         "rules": {
-            "preset": "recommended"
+            "preset": "recommended",
+            "style": {
+                "noRestrictedImports": {
+                    "level": "error",
+                    "options": {
+                        "paths": { "vscode": "phpunit must not depend on VS Code." },
+                        "patterns": [
+                            {
+                                "group": ["**/Fixers/**"],
+                                "message": "Only TestOutput repairs runner output."
+                            }
+                        ]
+                    }
+                }
+            }
         }
     },
     "overrides": [
+        {
+            "includes": ["src/TestOutput/**"],
+            "linter": {
+                "rules": {
+                    "style": {
+                        "noRestrictedImports": {
+                            "level": "error",
+                            "options": {
+                                "paths": { "vscode": "phpunit must not depend on VS Code." }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "includes": ["src/TestIdentifier/**"],
+            "linter": {
+                "rules": {
+                    "style": {
+                        "noRestrictedImports": {
+                            "level": "error",
+                            "options": {
+                                "paths": { "vscode": "phpunit must not depend on VS Code." },
+                                "patterns": [
+                                    {
+                                        "group": ["**/TestOutput", "**/TestOutput/**"],
+                                        "message": "TestIdentifier holds id rules; reading runner output belongs to TestOutput."
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        },
         {
             "includes": ["**/*.test.ts", "**/tests/**", "**/test-support/**"],
             "linter": {
