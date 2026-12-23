@@ -16,12 +16,33 @@ const withoutTodo = <T extends { passed: string[]; skipped: string[] }>(results:
     skipped: results.skipped.filter((id) => id !== todo),
 });
 
-const parallelStubs = stubs.pest.filter(({ name }) => name === 'v4');
+type Results = Record<'started' | 'errored', string[]> & { locations: unknown[][] };
+
+const unreportedBy = (sequential: Results, parallel: Results) => ({
+    started: parallel.started.filter((id) => !sequential.started.includes(id)),
+    errored: parallel.errored.filter((id) => !sequential.errored.includes(id)),
+});
+
+const without = <T extends Results>(
+    results: T,
+    unreported: Pick<Results, 'started' | 'errored'>,
+) => ({
+    ...results,
+    started: results.started.filter((id) => !unreported.started.includes(id)),
+    errored: results.errored.filter((id) => !unreported.errored.includes(id)),
+    locations: results.locations.filter(([id]) => !unreported.errored.includes(String(id))),
+});
+
+const archTests = [
+    'tests/Unit/ArchTest.php::preset  → php ',
+    'tests/Unit/ArchTest.php::preset  → security ',
+    'tests/Unit/ArchTest.php::preset  → strict ',
+];
 
 const isWindowsConfigurationSuite = (line: string) =>
     /^ STARTED {2}\w:\\.+\\phpunit\.xml$/.test(line);
 
-describe.skipIf(parallelStubs.length === 0)('Pest --parallel', () => {
+describe.skipIf(stubs.pest.length === 0)('Pest --parallel', () => {
     beforeAll(async () => initTreeSitter());
     afterEach(() => vi.clearAllMocks());
 
@@ -63,7 +84,7 @@ describe.skipIf(parallelStubs.length === 0)('Pest --parallel', () => {
         };
     };
 
-    describe.each(parallelStubs)('Pest $name ($pestVersion)', ({ name, root, binary, args }) => {
+    describe.each(stubs.pest)('Pest $name ($pestVersion)', ({ name, root, binary, args }) => {
         const fixture = (folder: string) => ({
             root: fixturePath(folder),
             binary: `../pest-stub/${name}/vendor/bin/pest`,
@@ -90,7 +111,19 @@ describe.skipIf(parallelStubs.length === 0)('Pest --parallel', () => {
             ]);
 
             expect(sequential.passed.length).toBeGreaterThan(0);
-            expect(withoutTodo(parallel)).toEqual(withoutTodo(sequential));
+            const unreported = unreportedBy(sequential, parallel);
+            expect(withoutTodo(without(parallel, unreported))).toEqual(withoutTodo(sequential));
+            expect(archTests).toEqual(expect.arrayContaining(unreported.errored));
+            expect(
+                unreported.started.filter(
+                    (id) =>
+                        !archTests.includes(id) &&
+                        !parallel.started.some((other) => other.startsWith(`${id} with data set `)),
+                ),
+            ).toEqual([]);
+            if (name === 'v4') {
+                expect(unreported).toEqual({ started: [], errored: [] });
+            }
             expect(printed.filter((line) => /__pest_evaluable_|\(P\\/.test(line))).toEqual([]);
         });
 
@@ -112,11 +145,13 @@ describe.skipIf(parallelStubs.length === 0)('Pest --parallel', () => {
             );
         });
 
-        it('skips a todo, which Pest passes without it', async () => {
+        it('skips a todo, which Pest v3 and v4 pass without it', async () => {
             const sequential = await resultsOf(root, binary, args, todo);
             const parallel = await resultsOf(root, binary, [...args, '--parallel'], todo);
 
-            expect(sequential).toMatchObject({ passed: [todo], skipped: [] });
+            expect(sequential).toMatchObject(
+                name === 'v2' ? { passed: [], skipped: [todo] } : { passed: [todo], skipped: [] },
+            );
             expect(parallel).toMatchObject({ passed: [], skipped: [todo] });
         });
 

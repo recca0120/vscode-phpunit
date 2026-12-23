@@ -3,6 +3,7 @@ import type { TestResult } from '../types';
 const EVALUATED_CODE =
     /eval\(\)'d code::\\?P\\(?<className>[^:]+)(?:::(?<method>__pest_evaluable_.+?)(?<dataSet> with data set .+)?)?$/s;
 const EVALUATED_NAME = /^__pest_evaluable_/;
+const DESCRIBE_SEPARATOR = '` → ';
 const DATA_SET = / with data set .+$/s;
 
 type KnownFile = { file: string; className: string; idByMethod: Map<string, string> };
@@ -81,7 +82,21 @@ export class PestParallelFixer {
             idByMethod: new Map(),
         };
         known.idByMethod.set(evaluable(title.join('::')), id);
+        this.rememberInnermostDescribe(known, title.join('::'));
         this.knownFiles.set(file, known);
+    }
+
+    private rememberInnermostDescribe({ file, idByMethod }: KnownFile, title: string): void {
+        const describes = title.split(DESCRIBE_SEPARATOR);
+        if (describes.length < 3) {
+            return;
+        }
+
+        const innermost = describes.slice(-2).join(DESCRIBE_SEPARATOR);
+        const method = evaluable(innermost);
+        if (!idByMethod.has(method)) {
+            idByMethod.set(method, `${file}::${innermost}`);
+        }
     }
 
     private findFile(className: string): KnownFile | undefined {

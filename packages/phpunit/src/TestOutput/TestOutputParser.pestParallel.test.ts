@@ -40,6 +40,30 @@ describe('TestOutputParser with Pest --parallel', () => {
         });
     });
 
+    it('names a test in nested describe blocks the way Pest v2 does without --parallel', () => {
+        const parser = givenParser('tests/Unit/ExampleTest.php::`outer` → `in-ner` → it works');
+
+        expect(
+            parser.parse(
+                started('Tests\\Unit\\ExampleTest', '__pest_evaluable__in_ner__→_it_works'),
+            ),
+        ).toMatchObject({
+            id: 'tests/Unit/ExampleTest.php::`in-ner` → it works',
+            name: '`in-ner` → it works',
+        });
+    });
+
+    it('prefers a test whose whole title matches over one in nested describe blocks', () => {
+        const parser = givenParser(
+            'tests/Unit/ExampleTest.php::`a-b` → it works',
+            'tests/Unit/ExampleTest.php::`outer` → `a b` → it works',
+        );
+
+        expect(
+            parser.parse(started('Tests\\Unit\\ExampleTest', '__pest_evaluable__a_b__→_it_works')),
+        ).toMatchObject({ id: 'tests/Unit/ExampleTest.php::`a-b` → it works' });
+    });
+
     it('reports a failure', () => {
         const id = 'tests/Unit/ExampleTest.php::it fails';
         const parser = givenParser(id);
