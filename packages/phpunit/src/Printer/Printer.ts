@@ -111,11 +111,11 @@ export class Printer {
             return undefined;
         }
 
-        const [, label] = this.getIcon(TeamcityEvent.testFinished);
+        const [, label] = this.getIcon(TeamcityEvent.testStarted);
 
         return this.line(
             this.interpolate(this.format.suiteStarted, {
-                label: this.style.passedBadge(label),
+                label: this.style.startedBadge(label),
                 id: this.style.bold(result.id),
                 name: this.style.bold(result.name),
             }),

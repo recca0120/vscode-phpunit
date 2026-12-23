@@ -39,6 +39,12 @@ describe('AnsiStyle', () => {
             );
         });
 
+        it('startedBadge applies bgBlue + white + bold with padding', () => {
+            expect(style.startedBadge('STARTED')).toBe(
+                `${styles.bold.open}${styles.white.open}${styles.bgBlue.open} STARTED ${styles.bgBlue.close}${styles.white.close}${styles.bold.close}`,
+            );
+        });
+
         it('failedBadge applies bgRed + white + bold with padding', () => {
             expect(style.failedBadge('FAILED')).toBe(
                 `${styles.bold.open}${styles.white.open}${styles.bgRed.open} FAILED ${styles.bgRed.close}${styles.white.close}${styles.bold.close}`,
@@ -101,6 +107,10 @@ describe('AnsiStyle', () => {
 
         it('failedBadge returns padded plain text', () => {
             expect(style.failedBadge('FAILED')).toBe(' FAILED ');
+        });
+
+        it('startedBadge returns padded plain text', () => {
+            expect(style.startedBadge('STARTED')).toBe(' STARTED ');
         });
     });
 
