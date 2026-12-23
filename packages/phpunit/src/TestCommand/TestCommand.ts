@@ -11,6 +11,7 @@ import type { CommandOption } from './Option/CommandOption';
 import { type Mode, Xdebug } from './Option/Xdebug';
 import { XdebugCoverage } from './Option/XdebugCoverage';
 import { XdebugDebug } from './Option/XdebugDebug';
+import { ShellCommandLauncher, usesShellOperators } from './ShellCommandLauncher';
 
 export type TestCommandInputs = {
     cwd: string;
@@ -111,10 +112,13 @@ export class TestCommand {
     }
 
     private launcher(): CommandLauncher {
-        return new TemplateCommandLauncher(
-            this.getConfigString('command'),
-            this.pathResolver,
-            (text) => this.pathResolver.resolveVariables(text),
+        const template = this.getConfigString('command');
+        const Launcher = usesShellOperators(template)
+            ? ShellCommandLauncher
+            : TemplateCommandLauncher;
+
+        return new Launcher(template, this.pathResolver, (text) =>
+            this.pathResolver.resolveVariables(text),
         );
     }
 
