@@ -10,6 +10,7 @@ import {
     type TestSuiteStarted,
 } from '.';
 import { PestFixer } from './Fixers/PestFixer';
+import { PestParallelFixer } from './Fixers/PestParallelFixer';
 import { PestV1Fixer } from './Fixers/PestV1Fixer';
 import { PHPUnitFixer } from './Fixers/PHPUnitFixer';
 import { OutputLineParser } from './OutputLineParser';
@@ -20,17 +21,25 @@ export class TestOutputParser {
     private cache = new TestResultCache();
     private suites = new SuiteAggregator();
 
-    constructor(private lineParser: OutputLineParser = new OutputLineParser()) {}
+    constructor(
+        private lineParser: OutputLineParser = new OutputLineParser(),
+        private pestParallelFixer = new PestParallelFixer(),
+    ) {}
+
+    static forTests(knownIds: Iterable<string>, root?: string): TestOutputParser {
+        return new TestOutputParser(new OutputLineParser(root), new PestParallelFixer(knownIds));
+    }
 
     parse(input: string | Buffer): TestResult | undefined {
         let result = this.lineParser.parse(stripAnsi(input.toString()));
         result = PestV1Fixer.restoreMissingFlowId(this.cache, result);
+        result = this.pestParallelFixer.restoreId(result);
 
         if (!this.isDispatchable(result)) {
             return result;
         }
 
-        return this.dispatch(result);
+        return this.pestParallelFixer.restoreName(this.dispatch(result));
     }
 
     private isDispatchable(result?: TestResult): result is TestResult {
