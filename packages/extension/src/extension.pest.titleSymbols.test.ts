@@ -58,6 +58,25 @@ describe.skipIf(stubs.pest.length === 0)('titles with regular expression symbols
                 `${file}::it repeats a{2}`,
                 [`${file}::it repeats a{2}`],
             ],
+            ['a test with / in its title', `${file}::it divides a/b`, [`${file}::it divides a/b`]],
+            [
+                'a test with a comment in its title',
+                `${file}::it reads /** a comment */`,
+                [`${file}::it reads /** a comment */`],
+            ],
+            [
+                'every data set of a test with / in its title',
+                `${file}::it halves 1/2`,
+                [
+                    `${file}::it halves 1/2 with data set "(1)"`,
+                    `${file}::it halves 1/2 with data set "(2)"`,
+                ],
+            ],
+            [
+                'the tests of a describe block with / in its title',
+                `${file}::\`and/or\``,
+                [`${file}::\`and/or\` → it picks one`],
+            ],
             ['every data set of a test', withDataSets, dataSets],
             [
                 'the tests of a describe block',
@@ -71,5 +90,14 @@ describe.skipIf(stubs.pest.length === 0)('titles with regular expression symbols
         it.skipIf(!filtersDataSets(name))('runs only a single data set', async () => {
             expect(await passedWhenRunning(dataSets[0])).toEqual([dataSets[0]]);
         });
+
+        it.skipIf(!filtersDataSets(name))(
+            'runs only a single data set of a test with / in its title',
+            async () => {
+                const dataSet = `${file}::it halves 1/2 with data set "(1)"`;
+
+                expect(await passedWhenRunning(dataSet)).toEqual([dataSet]);
+            },
+        );
     });
 });
