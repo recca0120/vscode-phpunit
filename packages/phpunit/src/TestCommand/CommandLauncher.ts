@@ -20,6 +20,16 @@ const RUNS_IN_SHELL = /^ssh|sh\s+-c/;
 const variable = (name: string) => `\${${name}}`;
 const intactArgToken = (index: number) => `__ARG_PLACEHOLDER_${index}__`;
 
+const TEMPLATE_VARIABLES = ['php', 'phpargs', 'phpunit', 'phpunitargs'].map(variable);
+
+export function withCommandTemplate(template: string): string {
+    if (TEMPLATE_VARIABLES.some((name) => template.includes(name))) {
+        return template;
+    }
+
+    return `${template} ${RUNS_IN_SHELL.test(template) ? CMD_TEMPLATE_QUOTED : CMD_TEMPLATE}`;
+}
+
 export class TemplateCommandLauncher implements CommandLauncher {
     private readonly runsInShell: boolean;
 
@@ -76,11 +86,7 @@ export class TemplateCommandLauncher implements CommandLauncher {
     }
 
     private commandTemplate(variables: TemplateVariables) {
-        let template = this.template;
-        if (!Object.keys(variables).some((name) => template.includes(variable(name)))) {
-            template += this.runsInShell ? ` ${CMD_TEMPLATE_QUOTED}` : ` ${CMD_TEMPLATE}`;
-        }
-        template = template.replace(
+        const template = withCommandTemplate(this.template).replace(
             /('\${(php|phpargs|phpunit|phpunitargs)}.*?')/g,
             (_m, quoted: string) => quoted.replace(/^['"]|['"]$/g, '"'),
         );
