@@ -32,8 +32,8 @@ export class SourceText {
         return { ...loc, end: this.positionAt(semicolon + 1) };
     }
 
-    withoutAttributes({ loc, attrGroups }: RawNode): RawLocation | undefined {
-        const attributesEnd: RawPosition | undefined = attrGroups?.at(-1)?.loc?.end;
+    withoutAttributes({ loc, attrGroups = [] }: RawNode): RawLocation | undefined {
+        const attributesEnd: RawPosition | undefined = attrGroups[attrGroups.length - 1]?.loc?.end;
         if (!loc || attributesEnd?.offset === undefined) {
             return loc;
         }
