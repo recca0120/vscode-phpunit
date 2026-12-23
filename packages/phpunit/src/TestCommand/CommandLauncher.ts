@@ -1,8 +1,10 @@
-import { parseArgv } from '../Configuration/arguments';
+import { mapArgv, parseArgv } from '../Configuration/arguments';
 import { CMD_TEMPLATE, CMD_TEMPLATE_QUOTED } from '../constants';
 import type { PathMapper } from '../Path/PathMapper';
 import type { Arg, Invocation } from './Invocation';
 import type { SpawnSpec } from './SpawnSpec';
+import { quoteForRemote, remoteCommandStart } from './sshCommand';
+import { VARIABLE } from './templateSegments';
 
 export interface CommandLauncher {
     readonly paths: PathMapper;
@@ -16,9 +18,24 @@ type TemplateVariables = {
     phpunitargs: string;
 };
 
+const COMMAND_IN_DOUBLE_QUOTES = /`|\$(?=[\w({])|\\(?=[\\"$`]|$)/g;
 const RUNS_IN_SHELL = /^ssh|sh\s+-c/;
 const variable = (name: string) => `\${${name}}`;
+const remoteValueToken = (index: number) => `__REMOTE_PLACEHOLDER_${index}__`;
 const intactArgToken = (index: number) => `__ARG_PLACEHOLDER_${index}__`;
+
+const TEMPLATE_VARIABLES = ['php', 'phpargs', 'phpunit', 'phpunitargs'].map(variable);
+
+const runsInShell = (template: string) =>
+    RUNS_IN_SHELL.test(template) || remoteCommandStart(template) !== undefined;
+
+export function withCommandTemplate(template: string): string {
+    if (TEMPLATE_VARIABLES.some((name) => template.includes(name))) {
+        return template;
+    }
+
+    return `${template} ${runsInShell(template) ? CMD_TEMPLATE_QUOTED : CMD_TEMPLATE}`;
+}
 
 export class TemplateCommandLauncher implements CommandLauncher {
     private readonly runsInShell: boolean;
@@ -28,28 +45,36 @@ export class TemplateCommandLauncher implements CommandLauncher {
         readonly paths: PathMapper,
         private readonly resolveVariables: (text: string) => string = (text) => text,
     ) {
-        this.runsInShell = RUNS_IN_SHELL.test(template);
+        this.runsInShell = runsInShell(template);
     }
 
     toSpawnSpec(invocation: Invocation): SpawnSpec {
         const intactArgs = new Map<string, string>();
+        const remoteValues = new Map<string, string>();
         const variables: TemplateVariables = {
             php: this.quoteIfNeeded(this.paths.toRemote(invocation.php)),
             phpargs: invocation.phpArgs.join(' '),
             phpunit: this.quoteIfNeeded(this.paths.toRemote(invocation.binary)),
             phpunitargs: invocation.args.map((arg) => this.renderArg(arg, intactArgs)).join(' '),
         };
-        const command = this.fillTemplate(this.commandTemplate(variables), variables);
+        const template = this.quoteRemoteVariables(this.commandTemplate(variables), remoteValues);
+        const command = this.fillTemplate(template, variables);
         const [runtime, ...args] = this.restoreIntactArgs(parseArgv(command), intactArgs)
             .filter((input) => !!input)
-            .map((input) => this.resolveVariables(input).trim());
+            .map((input) => this.resolveVariables(input).trim())
+            .map((input) =>
+                [...remoteValues].reduce(
+                    (text, [token, value]) => text.split(token).join(value),
+                    input,
+                ),
+            );
 
         return { runtime, args, options: invocation.options };
     }
 
     private renderArg(arg: Arg, intactArgs: Map<string, string>) {
         if (typeof arg === 'string') {
-            return arg;
+            return /\s/.test(arg) ? this.keepIntact(arg, intactArgs) : arg;
         }
 
         if ('intact' in arg) {
@@ -76,16 +101,36 @@ export class TemplateCommandLauncher implements CommandLauncher {
     }
 
     private commandTemplate(variables: TemplateVariables) {
-        let template = this.template;
-        if (!Object.keys(variables).some((name) => template.includes(variable(name)))) {
-            template += this.runsInShell ? ` ${CMD_TEMPLATE_QUOTED}` : ` ${CMD_TEMPLATE}`;
-        }
-        template = template.replace(
+        const template = withCommandTemplate(this.template).replace(
             /('\${(php|phpargs|phpunit|phpunitargs)}.*?')/g,
             (_m, quoted: string) => quoted.replace(/^['"]|['"]$/g, '"'),
         );
 
         return variables.phpargs ? template : template.replace(/\s+\$\{phpargs\}/, '');
+    }
+
+    private quoteRemoteVariables(template: string, remoteValues: Map<string, string>) {
+        const start = remoteCommandStart(template);
+        if (start === undefined) {
+            return template;
+        }
+
+        const quoted = mapArgv(template.slice(start), (argument, isQuoted) =>
+            argument.replace(VARIABLE, (name, offset: number) => {
+                const value = this.resolveVariables(name);
+                if (value === name) {
+                    return name;
+                }
+
+                const token = remoteValueToken(remoteValues.size);
+                const textBefore = argument.slice(isQuoted ? 1 : 0, offset);
+                remoteValues.set(token, quoteForRemote(value, textBefore));
+
+                return token;
+            }),
+        );
+
+        return template.slice(0, start) + quoted;
     }
 
     private fillTemplate(template: string, variables: TemplateVariables) {
@@ -119,7 +164,7 @@ export class TemplateCommandLauncher implements CommandLauncher {
             return `'${arg}'`;
         }
 
-        return `"${arg.replace(/"/g, '\\"')}"`;
+        return `"${arg.replace(COMMAND_IN_DOUBLE_QUOTES, '\\$&').replace(/"/g, '\\"')}"`;
     }
 
     private quoteIfNeeded(value: string) {

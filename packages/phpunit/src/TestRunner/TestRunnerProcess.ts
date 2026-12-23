@@ -8,6 +8,7 @@ import { TestOutputParser, type TestResult } from '../TestOutput';
 import { OutputLineParser } from '../TestOutput/OutputLineParser';
 import { finalizeResult } from './finalizeResult';
 import type { ProcessCommand } from './ProcessCommand';
+import { canStopGroup, stopProcessTree } from './processTree';
 import { TestRunnerEvent } from './TestRunnerEvent';
 import type { TestRunnerEmitter } from './TestRunnerObserver';
 
@@ -22,6 +23,7 @@ export class TestRunnerProcess {
     private abortController: AbortController;
     private aborted = false;
     private closed = false;
+    private stopShellChildren?: () => void;
 
     constructor(
         private command: ProcessCommand,
@@ -83,6 +85,7 @@ export class TestRunnerProcess {
     abort() {
         this.aborted = true;
         this.emitter.emit('abort');
+        this.stopShellChildren?.();
         this.abortController.abort();
     }
 
@@ -93,7 +96,13 @@ export class TestRunnerProcess {
 
         this.emitter.emit('start', this.command);
         const { runtime, args, options } = this.command.build();
-        this.child = spawn(runtime, args, { ...options, signal: this.abortController.signal });
+        const signal = this.abortController.signal;
+        this.child = options.shell
+            ? spawn(runtime, args, { ...options, detached: canStopGroup, signal })
+            : spawn(runtime, args, { ...options, signal });
+        const { pid } = this.child;
+        this.stopShellChildren =
+            options.shell && pid !== undefined ? () => stopProcessTree(pid) : undefined;
         const decoders = { stdout: new StringDecoder('utf8'), stderr: new StringDecoder('utf8') };
         const decode = (data: Buffer | string, decoder: StringDecoder) =>
             typeof data === 'string' ? data : decoder.write(data);
@@ -106,7 +115,10 @@ export class TestRunnerProcess {
         this.child.stdout?.on('end', () => this.flushCompleteLines(this.stdoutBuffer));
         this.child.stderr?.on('end', () => this.flushCompleteLines(this.stderrBuffer));
         this.child.on('error', (err: Error) => this.emitter.emit('error', err));
-        this.child.on('close', (code) => this.emitter.emit('close', code, this.output));
+        this.child.on('close', (code) => {
+            this.stopShellChildren = undefined;
+            this.emitter.emit('close', code, this.output);
+        });
     }
 
     private processStream(data: string, stream: 'stdout' | 'stderr') {
@@ -146,8 +158,10 @@ export class TestRunnerProcess {
     }
 
     private forwardLine(events: TestRunnerEmitter, line: string) {
-        this.forwardResult(events, this.testOutputParser.parse(line));
-        events.emit(TestRunnerEvent.line, line);
+        for (const restored of this.testOutputParser.restoreLines(line)) {
+            this.forwardResult(events, this.testOutputParser.parse(restored));
+            events.emit(TestRunnerEvent.line, restored);
+        }
     }
 
     private forwardResult(events: TestRunnerEmitter, result: TestResult | undefined) {

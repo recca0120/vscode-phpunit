@@ -118,7 +118,7 @@ export class TestRunHandler {
             ? await this.testQueueBuilder.build(items, request, undefined, testRun)
             : await this.testQueueBuilder.buildFromCollection(this.ctrl.items, request, testRun);
 
-        const runner = new TestRunner();
+        const runner = new TestRunner([...queue.keys()].map(({ id }) => id));
         for (const observer of this.observerFactory.create(queue, testRun)) {
             runner.observe(observer);
         }

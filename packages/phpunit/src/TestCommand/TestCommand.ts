@@ -11,6 +11,7 @@ import type { CommandOption } from './Option/CommandOption';
 import { type Mode, Xdebug } from './Option/Xdebug';
 import { XdebugCoverage } from './Option/XdebugCoverage';
 import { XdebugDebug } from './Option/XdebugDebug';
+import { ShellCommandLauncher, usesShellOperators } from './ShellCommandLauncher';
 
 export type TestCommandInputs = {
     cwd: string;
@@ -111,10 +112,13 @@ export class TestCommand {
     }
 
     private launcher(): CommandLauncher {
-        return new TemplateCommandLauncher(
-            this.getConfigString('command'),
-            this.pathResolver,
-            (text) => this.pathResolver.resolveVariables(text),
+        const template = this.getConfigString('command');
+        const Launcher = usesShellOperators(template)
+            ? ShellCommandLauncher
+            : TemplateCommandLauncher;
+
+        return new Launcher(template, this.pathResolver, (text) =>
+            this.pathResolver.resolveVariables(text),
         );
     }
 
@@ -136,7 +140,7 @@ export class TestCommand {
         const args: Arg[] = userArgs.map((arg) =>
             /^--filter=/.test(arg) ? intactArg(`--filter=${lastFilter}`) : pathArg(arg),
         );
-        args.push('--colors=always', '--teamcity');
+        args.push('--colors=always', ...this.teamcityArgs(userArgs));
         if (filters.length > 0 && this.isParaTest()) {
             args.push('--functional');
         }
@@ -145,6 +149,15 @@ export class TestCommand {
             ...args,
             ...this.enabledOptions().flatMap((option) => option.phpUnitArgs(this.pathResolver)),
         ];
+    }
+
+    private teamcityArgs(userArgs: string[]): string[] {
+        const hasOwnLog = userArgs.some((arg) => /^--log-teamcity\b/.test(arg));
+        if (hasOwnLog || !this.isPestParallel(userArgs)) {
+            return ['--teamcity'];
+        }
+
+        return ['--log-teamcity=php://stdout', '--no-progress'];
     }
 
     private getEnvironment() {
@@ -161,6 +174,18 @@ export class TestCommand {
 
     private getConfigString(key: string) {
         return String(this.configuration.get(key) ?? '');
+    }
+
+    private isPestParallel(userArgs: string[]) {
+        const commandLine = `${this.getConfigString('command')} ${this.getConfigString('phpunit')}`;
+        if (!/\bpest\b/.test(commandLine)) {
+            return false;
+        }
+
+        return (
+            /\s--parallel\b/.test(commandLine) ||
+            userArgs.some((arg) => arg === '--parallel' || arg === '-p')
+        );
     }
 
     private isParaTest() {

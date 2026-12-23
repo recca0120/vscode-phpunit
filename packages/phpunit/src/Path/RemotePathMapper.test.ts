@@ -318,6 +318,37 @@ describe('RemotePathMapper', () => {
             );
         });
 
+        it(`maps a folder inside ${VAR_WORKSPACE_FOLDER}`, () => {
+            const remotePathMapper = new RemotePathMapper(
+                { cwd: '/workspace/project' },
+                { [`${VAR_WORKSPACE_FOLDER}/project`]: '/project' },
+                '/workspace',
+            );
+
+            const local = '/workspace/project/tests/AssertionsTest.php';
+            const remote = '/project/tests/AssertionsTest.php';
+
+            expect(remotePathMapper.toRemote(local)).toEqual(remote);
+            expect(remotePathMapper.toLocal(remote)).toEqual(local);
+            expect(remotePathMapper.toRemote('/workspace/project2/Test.php')).toEqual(
+                '/workspace/project2/Test.php',
+            );
+        });
+
+        it(`maps a folder inside ${VAR_WORKSPACE_FOLDER} for windows`, () => {
+            const remotePathMapper = new RemotePathMapper(
+                { cwd: 'c:\\workspace\\project' },
+                { [`${VAR_WORKSPACE_FOLDER}/project`]: '/project' },
+                'c:\\workspace',
+            );
+
+            const local = 'c:\\workspace\\project\\tests\\AssertionsTest.php';
+            const remote = '/project/tests/AssertionsTest.php';
+
+            expect(remotePathMapper.toRemote(local)).toEqual(remote);
+            expect(remotePathMapper.toLocal(remote)).toEqual(local);
+        });
+
         it(`can't replace path when ${VAR_WORKSPACE_FOLDER} is /`, () => {
             const remotePathMapper = givenRemotePathMapper(
                 {
