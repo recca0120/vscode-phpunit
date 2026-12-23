@@ -63,4 +63,72 @@ describe('TestOutputParser with a line that a parallel worker had only half writ
             first,
         ]);
     });
+
+    describe('when the lines of two workers are cut at the same time', () => {
+        const suite = `##teamcity[testSuiteStarted name='Tests\\ExampleTest' locationHint='php_qn://tests/ExampleTest.php::\\Tests\\ExampleTest' flowId='30196']`;
+        const started = `##teamcity[testStarted name='test_example' locationHint='php_qn://tests/ExampleTest.php::\\Tests\\ExampleTest::test_example' flowId='30192']`;
+        const ignored = `##teamcity[testIgnored name='test_todo' message='__TODO__' duration='0' flowId='41863']`;
+        const finished = `##teamcity[testFinished name='test_example' duration='14' flowId='30192']`;
+        const suiteFinished = `##teamcity[testSuiteFinished name='Tests\\ExampleTest' flowId='30196']`;
+        const cut = (line: string, attribute: string): [string, string] => {
+            const at = line.indexOf(` ${attribute}=`);
+
+            return [line.slice(0, at), line.slice(at)];
+        };
+
+        it('does not give a line the end of another kind of line', () => {
+            const [suiteHead, suiteTail] = cut(suite, 'locationHint');
+            const [ignoredHead, ignoredTail] = cut(ignored, 'message');
+
+            expect(
+                restore(`${suiteHead}${third}`, `${ignoredHead}${third}`, ignoredTail, suiteTail),
+            ).toEqual([third, third, ignored, suite]);
+        });
+
+        it('separates a cut line from the end of another one behind it', () => {
+            const [suiteHead, suiteTail] = cut(suite, 'name');
+            const [startedHead, startedTail] = cut(started, 'locationHint');
+
+            expect(
+                restore(`${suiteHead}${third}`, `${startedHead}${suiteTail}`, startedTail),
+            ).toEqual([third, suite, started]);
+        });
+
+        it('separates a cut line from the closing bracket of another one behind it', () => {
+            const [startedHead, startedTail] = cut(started, 'flowId');
+
+            expect(
+                restore(`${finished.slice(0, -1)}${third}`, `${startedHead}]`, startedTail),
+            ).toEqual([third, finished, started]);
+        });
+
+        it('separates two cut lines in front of a whole one', () => {
+            const [suiteHead, suiteTail] = cut(suite, 'locationHint');
+            const [finishedHead, finishedTail] = cut(finished, 'duration');
+
+            expect(restore(`${suiteHead}${finishedHead}${third}`, finishedTail, suiteTail)).toEqual(
+                [third, finished, suite],
+            );
+        });
+
+        it('joins a line that was cut twice', () => {
+            const [head, rest] = cut(started, 'name');
+            const [middle, tail] = cut(rest, 'locationHint');
+
+            expect(restore(`${head}${third}`, `${middle}${second}`, tail)).toEqual([
+                third,
+                second,
+                started,
+            ]);
+        });
+
+        it('does not join a line with the end of a worker that wrote other lines since', () => {
+            const [suiteHead, suiteTail] = cut(suiteFinished, 'flowId');
+            const [otherHead, otherTail] = cut(suiteFinished.replace('30196', '38872'), 'flowId');
+
+            expect(
+                restore(`${suiteHead}${third}`, `${otherHead}${first}`, otherTail, suiteTail),
+            ).toEqual([third, first, suiteFinished.replace('30196', '38872'), suiteFinished]);
+        });
+    });
 });
