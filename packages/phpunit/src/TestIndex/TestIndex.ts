@@ -1,11 +1,12 @@
 import { URI } from 'vscode-uri';
 import { ComposerAutoload } from '../Composer/ComposerAutoload';
-import { PHPUNIT_TESTCASE_FQN } from '../constants';
 import { datasetNaming } from '../Dataset/DatasetNaming';
-import type { PHPUnitXML, TestDefinition, TestParser } from '../index';
+import type { PHPUnitXML } from '../PHPUnitXML/PHPUnitXML';
 import type { TestStarted } from '../TestOutput';
 import type { ClassInfo } from '../TestParser/ClassInfo';
-import { checkFileExists } from '../utils';
+import type { TestParser } from '../TestParser/TestParser';
+import type { TestDefinition } from '../types';
+import { AncestorLoader } from './AncestorLoader';
 import { ClassRegistry } from './ClassRegistry';
 import type { IndexChange } from './IndexChange';
 import type { IndexedFile } from './IndexedFile';
@@ -22,6 +23,7 @@ export class TestIndex {
     private inheritance = new InheritanceResolver(this.classes);
     private ownTests = new Map<string, { testsuite: string; tests: TestDefinition[] }>();
     private testSuiteMatcher: TestSuiteMatcher;
+    private ancestors: AncestorLoader;
 
     constructor(
         protected phpUnitXML: PHPUnitXML,
@@ -29,6 +31,7 @@ export class TestIndex {
         private autoload = new ComposerAutoload(() => phpUnitXML.root()),
     ) {
         this.testSuiteMatcher = new TestSuiteMatcher(phpUnitXML);
+        this.ancestors = new AncestorLoader(this.classes, testParser, autoload);
     }
 
     get size() {
@@ -135,35 +138,34 @@ export class TestIndex {
     }
 
     private async indexFile(uri: URI): Promise<IndexChange> {
-        const parsed: IndexChange['parsed'] = [];
-        const deleted: IndexChange['deleted'] = [];
-
         const testsuite = this.testSuiteMatcher.testsuiteOf(uri);
         if (!testsuite) {
-            return this.isSupportFile(uri) ? this.indexSupportFile(uri) : { parsed, deleted };
+            return this.isSupportFile(uri)
+                ? this.indexSupportFile(uri)
+                : { parsed: [], deleted: [] };
         }
 
         const previous = this.classes.unregisterPath(uri.fsPath);
 
         this.store.defineTestsuites(this.phpUnitXML.testSuites().map((s) => s.name));
-        const tests = await this.parseTests(uri, testsuite);
-        if (tests.length === 0) {
-            const file = this.store.find(uri);
-            this.removeFiles(uri);
-            if (file) {
-                deleted.push(file);
-            }
-        } else {
-            this.store.set(testsuite, uri, tests);
-            parsed.push({ uri, tests });
-        }
-
+        const own = this.storeTests(testsuite, uri, await this.parseTests(uri, testsuite));
         const dependents = await this.reparseDependents(uri, previous);
 
         return {
-            parsed: [...parsed, ...dependents.parsed],
-            deleted: [...deleted, ...dependents.deleted],
+            parsed: [...own.parsed, ...dependents.parsed],
+            deleted: [...own.deleted, ...dependents.deleted],
         };
+    }
+
+    private storeTests(testsuite: string, uri: URI, tests: TestDefinition[]): IndexChange {
+        if (tests.length > 0) {
+            this.store.set(testsuite, uri, tests);
+            return { parsed: [{ uri, tests }], deleted: [] };
+        }
+
+        const file = this.store.find(uri);
+        this.store.remove(uri);
+        return { parsed: [], deleted: file ? [file] : [] };
     }
 
     private isSupportFile(uri: URI): boolean {
@@ -176,71 +178,22 @@ export class TestIndex {
     private async indexSupportFile(uri: URI): Promise<IndexChange> {
         const previous = this.classes.unregisterPath(uri.fsPath);
         const parseResult = await this.testParser.parseFile(uri.fsPath);
-        await this.registerClasses(parseResult?.classes ?? [], parseResult?.includes);
+        if (parseResult) {
+            await this.ancestors.register(parseResult);
+        }
 
         return this.reparseDependents(uri, previous);
     }
 
-    private async registerClasses(classes: ClassInfo[], includes: string[] = []): Promise<void> {
-        for (const cls of classes) {
-            this.classes.register(cls);
-        }
-        for (const cls of classes) {
-            await this.indexAncestors(cls);
-        }
-        if (classes.some((cls) => this.hasUnresolvedAncestors(cls))) {
-            await this.indexIncludedFiles(includes);
-        }
-    }
-
-    private hasUnresolvedAncestors(cls: ClassInfo): boolean {
-        return [cls.parentFQN, ...cls.traitFQNs].some(
-            (fqn) => !!fqn && fqn !== PHPUNIT_TESTCASE_FQN && !this.classes.get(fqn),
-        );
-    }
-
-    private async indexIncludedFiles(includes: string[]): Promise<void> {
-        for (const file of includes) {
-            if (this.classes.declaredIn(file).length > 0 || !(await checkFileExists(file))) {
-                continue;
-            }
-            const parseResult = await this.testParser.parseFile(file);
-            await this.registerClasses(parseResult?.classes ?? [], parseResult?.includes);
-        }
-    }
-
-    private async indexAncestors(cls: ClassInfo): Promise<void> {
-        for (const fqn of [cls.parentFQN, ...cls.traitFQNs]) {
-            if (!fqn || fqn === PHPUNIT_TESTCASE_FQN || this.classes.get(fqn)) {
-                continue;
-            }
-
-            const file = await this.findExistingFile(await this.autoload.locate(fqn));
-            if (!file) {
-                continue;
-            }
-
-            const parseResult = await this.testParser.parseFile(file);
-            await this.registerClasses(parseResult?.classes ?? [], parseResult?.includes);
-        }
-    }
-
-    private async findExistingFile(candidates: string[]): Promise<string | undefined> {
-        for (const candidate of candidates) {
-            if (await checkFileExists(candidate)) {
-                return candidate;
-            }
-        }
-        return undefined;
-    }
-
     private async reparseDependents(uri: URI, previous: ClassInfo[] = []): Promise<IndexChange> {
-        const result: IndexChange = { parsed: [], deleted: [] };
         const files = new Set(
             this.getDependentClasses(uri.fsPath, previous).map((child) => child.uri),
         );
+        const result: IndexChange = { parsed: [], deleted: [] };
         for (const file of files) {
-            await this.reparseFile(URI.file(file), result);
+            const { parsed, deleted } = await this.reparseFile(URI.file(file));
+            result.parsed.push(...parsed);
+            result.deleted.push(...deleted);
         }
 
         return result;
@@ -252,27 +205,18 @@ export class TestIndex {
             .filter((dependent) => dependent.uri !== fsPath);
     }
 
-    private async reparseFile(uri: URI, result: IndexChange): Promise<void> {
+    private async reparseFile(uri: URI): Promise<IndexChange> {
         const own = this.ownTests.get(uri.toString());
         const testsuite = own?.testsuite ?? this.testSuiteMatcher.testsuiteOf(uri);
         if (!testsuite) {
-            return;
+            return { parsed: [], deleted: [] };
         }
 
         const tests = own
             ? this.inheritance.resolve(own.tests)
             : await this.parseTests(uri, testsuite);
-        if (tests.length > 0) {
-            this.store.set(testsuite, uri, tests);
-            result.parsed.push({ uri, tests });
-            return;
-        }
 
-        const file = this.store.find(uri);
-        if (file) {
-            this.store.remove(file.uri);
-            result.deleted.push(file);
-        }
+        return this.storeTests(testsuite, uri, tests);
     }
 
     private removeFile(file: IndexedFile<TestDefinition>): void {
@@ -283,11 +227,12 @@ export class TestIndex {
     private async parseTests(uri: URI, testsuite: string) {
         const parseResult = await this.testParser.parseFile(uri.fsPath, testsuite);
         if (!parseResult) {
+            this.ownTests.delete(uri.toString());
             return [];
         }
 
         this.ownTests.set(uri.toString(), { testsuite, tests: parseResult.tests });
-        await this.registerClasses(parseResult.classes, parseResult.includes);
+        await this.ancestors.register(parseResult);
 
         return this.inheritance.resolve(parseResult.tests);
     }
