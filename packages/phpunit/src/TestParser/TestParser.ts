@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import type { AstParser } from '../Interpreter/AstParser/AstParser';
 import { interpret } from '../Interpreter/Interpreter';
 import type { PHPUnitXML } from '../PHPUnitXML';
-import { resolveIncludes } from './IncludeResolver';
+import { IncludeResolver } from './IncludeResolver';
 import type { ParseResult } from './ParseResult';
 import { ReadAhead, type ReadText } from './ReadAhead';
 import { TestExtractor } from './TestExtractor';
@@ -55,6 +55,6 @@ export class TestParser {
             testDefinition.testsuite = testsuite;
         }
 
-        return { ...result, includes: resolveIncludes(ast, file) };
+        return { ...result, includes: new IncludeResolver(file).resolve(ast) };
     }
 }

@@ -18,9 +18,10 @@ import type {
 import type { URI } from 'vscode-uri';
 import { TYPES } from '../types';
 import { type Folder, FolderItem } from './FolderItem';
-import { icon, TestHierarchyBuilder } from './TestHierarchyBuilder';
+import { TestHierarchyBuilder } from './TestHierarchyBuilder';
 import { TestItemFinder } from './TestItemFinder';
 import { TestItemRegistry } from './TestItemRegistry';
+import { icon } from './TestItemText';
 
 const registryKey = (item: TestItem): string => item.uri?.toString() ?? item.id;
 

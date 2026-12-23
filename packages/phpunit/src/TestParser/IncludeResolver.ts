@@ -1,53 +1,84 @@
 import { dirname, isAbsolute, join, normalize } from 'node:path';
 import type { AstNode } from '../Interpreter/AstParser/AstNode';
 
-export function resolveIncludes(ast: AstNode, file: string): string[] {
-    return topLevelStatements(ast)
-        .map((statement) =>
-            statement.kind === 'expression_statement' &&
-            statement.expression.kind === 'include_expression'
-                ? resolvePath(statement.expression.path, file)
-                : undefined,
-        )
-        .filter((path): path is string => path !== undefined)
-        .map((path) => normalize(isAbsolute(path) ? path : join(dirname(file), path)));
-}
+type NodeOf<Kind extends AstNode['kind']> = Extract<AstNode, { kind: Kind }>;
 
-function topLevelStatements(ast: AstNode): AstNode[] {
-    if (ast.kind !== 'program') {
-        return [];
-    }
-    return ast.children.flatMap((child) =>
-        child.kind === 'namespace_definition' ? child.children : [child],
-    );
-}
+export class IncludeResolver {
+    constructor(private readonly file: string) {}
 
-function resolvePath(node: AstNode, file: string): string | undefined {
-    if (node.kind === 'string') {
-        return node.value;
+    resolve(ast: AstNode): string[] {
+        return this.topLevelStatements(ast)
+            .flatMap((statement) => this.includedPath(statement) ?? [])
+            .map((path) => normalize(isAbsolute(path) ? path : join(dirname(this.file), path)));
     }
-    if (node.kind === 'magic_constant') {
-        return magicConstant(node.name, file);
-    }
-    if (node.kind === 'binary_expression' && node.operator === '.') {
-        const left = resolvePath(node.left, file);
-        const right = resolvePath(node.right, file);
-        return left !== undefined && right !== undefined ? left + right : undefined;
-    }
-    if (node.kind === 'function_call_expression' && node.name === 'dirname' && !node.chain) {
-        const argument = node.arguments.length === 1 ? node.arguments[0] : undefined;
-        const path = argument ? resolvePath(argument, file) : undefined;
-        return path !== undefined ? dirname(path) : undefined;
-    }
-    return undefined;
-}
 
-function magicConstant(name: string, file: string): string | undefined {
-    if (name === '__DIR__') {
-        return dirname(file);
+    private topLevelStatements(ast: AstNode): AstNode[] {
+        if (ast.kind !== 'program') {
+            return [];
+        }
+
+        return ast.children.flatMap((child) =>
+            child.kind === 'namespace_definition' ? child.children : [child],
+        );
     }
-    if (name === '__FILE__') {
-        return file;
+
+    private includedPath(statement: AstNode): string | undefined {
+        if (
+            statement.kind !== 'expression_statement' ||
+            statement.expression.kind !== 'include_expression'
+        ) {
+            return undefined;
+        }
+
+        return this.read(statement.expression.path);
     }
-    return undefined;
+
+    private read(node: AstNode): string | undefined {
+        switch (node.kind) {
+            case 'string':
+                return node.value;
+            case 'magic_constant':
+                return this.readMagicConstant(node.name);
+            case 'binary_expression':
+                return this.readJoinedText(node);
+            case 'function_call_expression':
+                return this.readDirname(node);
+            default:
+                return undefined;
+        }
+    }
+
+    private readMagicConstant(name: string): string | undefined {
+        switch (name) {
+            case '__DIR__':
+                return dirname(this.file);
+            case '__FILE__':
+                return this.file;
+            default:
+                return undefined;
+        }
+    }
+
+    private readJoinedText({
+        operator,
+        left,
+        right,
+    }: NodeOf<'binary_expression'>): string | undefined {
+        const start = this.read(left);
+        const end = this.read(right);
+        if (operator !== '.' || start === undefined || end === undefined) {
+            return undefined;
+        }
+
+        return start + end;
+    }
+
+    private readDirname(call: NodeOf<'function_call_expression'>): string | undefined {
+        if (call.name !== 'dirname' || call.chain || call.arguments.length !== 1) {
+            return undefined;
+        }
+        const path = this.read(call.arguments[0]);
+
+        return path === undefined ? undefined : dirname(path);
+    }
 }

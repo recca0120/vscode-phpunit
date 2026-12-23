@@ -1,6 +1,6 @@
 import { TestType } from '@vscode-phpunit/phpunit';
 import type { TestController, TestItem, TestItemCollection, WorkspaceFolder } from 'vscode';
-import { icon } from './TestHierarchyBuilder';
+import { icon } from './TestItemText';
 
 export type Folder = Pick<WorkspaceFolder, 'index' | 'name' | 'uri'>;
 
