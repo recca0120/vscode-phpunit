@@ -221,4 +221,34 @@ describe('FilterStrategyFactory', () => {
             `--filter='/^.*::(it has user\\'s email with data set "\\(\\'enunomaduro@gmail\\.com\\'\\)")$/' %2Fpath%2Fto%2Ftests%2FUnit%2FExampleTest.php`,
         );
     });
+
+    it.each([
+        [
+            TestType.method,
+            'it divides a/b',
+            '--filter="/^.*::(it divides a\\/b)(( with (data set )?.*)?)?$/" %2Fpath%2Fto%2FSlashTest.php',
+        ],
+        [
+            TestType.describe,
+            '`and/or`',
+            '--filter="/^.*::(`and\\/or`.*)(( with (data set )?.*)?)?$/" %2Fpath%2Fto%2FSlashTest.php',
+        ],
+        [
+            TestType.dataset,
+            'it halves 1/2',
+            `--filter='/^.*::(it halves 1\\/2 with data set "\\(1\\)")$/' %2Fpath%2Fto%2FSlashTest.php`,
+        ],
+    ])('%s type escapes the slash in %s', (type, methodName, expected) => {
+        const dataset = type === TestType.dataset ? ' with data set "(1)"' : '';
+        const testDef: TestDefinition = {
+            type,
+            id: `tests/Unit/SlashTest.php::${methodName}${dataset}`,
+            label: methodName,
+            classFQN: 'P\\Tests\\Unit\\SlashTest',
+            methodName,
+            file: '/path/to/SlashTest.php',
+        };
+
+        expect(FilterStrategyFactory.create(testDef).filter()).toBe(expected);
+    });
 });
