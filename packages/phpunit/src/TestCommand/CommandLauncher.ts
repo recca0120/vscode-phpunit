@@ -2,6 +2,7 @@ import { mapArgv, parseArgv } from '../Configuration/arguments';
 import { CMD_TEMPLATE, CMD_TEMPLATE_QUOTED } from '../constants';
 import type { PathMapper } from '../Path/PathMapper';
 import type { Arg, Invocation } from './Invocation';
+import { Placeholders } from './Placeholders';
 import type { SpawnSpec } from './SpawnSpec';
 import { quoteForRemote, remoteCommandStart } from './sshCommand';
 import { VARIABLE } from './templateSegments';
@@ -21,8 +22,6 @@ type TemplateVariables = {
 const COMMAND_IN_DOUBLE_QUOTES = /`|\$(?=[\w({])|\\(?=[\\"$`]|$)/g;
 const RUNS_IN_SHELL = /^ssh|sh\s+-c/;
 const variable = (name: string) => `\${${name}}`;
-const remoteValueToken = (index: number) => `__REMOTE_PLACEHOLDER_${index}__`;
-const intactArgToken = (index: number) => `__ARG_PLACEHOLDER_${index}__`;
 
 const TEMPLATE_VARIABLES = ['php', 'phpargs', 'phpunit', 'phpunitargs'].map(variable);
 
@@ -49,8 +48,8 @@ export class TemplateCommandLauncher implements CommandLauncher {
     }
 
     toSpawnSpec(invocation: Invocation): SpawnSpec {
-        const intactArgs = new Map<string, string>();
-        const remoteValues = new Map<string, string>();
+        const intactArgs = new Placeholders('ARG');
+        const remoteValues = new Placeholders('REMOTE');
         const variables: TemplateVariables = {
             php: this.quoteIfNeeded(this.paths.toRemote(invocation.php)),
             phpargs: invocation.phpArgs.join(' '),
@@ -58,46 +57,31 @@ export class TemplateCommandLauncher implements CommandLauncher {
             phpunitargs: invocation.args.map((arg) => this.renderArg(arg, intactArgs)).join(' '),
         };
         const template = this.quoteRemoteVariables(this.commandTemplate(variables), remoteValues);
-        const command = this.fillTemplate(template, variables);
-        const [runtime, ...args] = this.restoreIntactArgs(parseArgv(command), intactArgs)
-            .filter((input) => !!input)
-            .map((input) => this.resolveVariables(input).trim())
-            .map((input) =>
-                [...remoteValues].reduce(
-                    (text, [token, value]) => text.split(token).join(value),
-                    input,
-                ),
-            );
+        const quote = (arg: string) => (this.runsInShell ? this.quoteForShell(arg) : arg);
+        const [runtime, ...args] = parseArgv(this.fillTemplate(template, variables))
+            .map((word) => intactArgs.fillIn(word, quote))
+            .filter((word) => word !== '')
+            .map((word) => this.resolveVariables(word).trim())
+            .map((word) => remoteValues.fillIn(word));
 
         return { runtime, args, options: invocation.options };
     }
 
-    private renderArg(arg: Arg, intactArgs: Map<string, string>) {
+    private renderArg(arg: Arg, intactArgs: Placeholders) {
         if (typeof arg === 'string') {
-            return /\s/.test(arg) ? this.keepIntact(arg, intactArgs) : arg;
+            return /\s/.test(arg) ? intactArgs.put(arg) : arg;
         }
 
         if ('intact' in arg) {
-            return this.keepIntact(arg.intact, intactArgs);
+            return intactArgs.put(arg.intact);
         }
 
         const remote = this.paths.toRemote(arg.path);
         if (/^-.*\s/.test(remote) || (this.runsInShell && /\s/.test(remote))) {
-            return this.keepIntact(remote, intactArgs);
+            return intactArgs.put(remote);
         }
 
         return this.quoteIfNeeded(remote);
-    }
-
-    private keepIntact(value: string, intactArgs: Map<string, string>) {
-        for (const [token, existing] of intactArgs) {
-            if (existing === value) {
-                return token;
-            }
-        }
-        const token = intactArgToken(intactArgs.size);
-        intactArgs.set(token, value);
-        return token;
     }
 
     private commandTemplate(variables: TemplateVariables) {
@@ -109,7 +93,7 @@ export class TemplateCommandLauncher implements CommandLauncher {
         return variables.phpargs ? template : template.replace(/\s+\$\{phpargs\}/, '');
     }
 
-    private quoteRemoteVariables(template: string, remoteValues: Map<string, string>) {
+    private quoteRemoteVariables(template: string, remoteValues: Placeholders) {
         const start = remoteCommandStart(template);
         if (start === undefined) {
             return template;
@@ -121,12 +105,8 @@ export class TemplateCommandLauncher implements CommandLauncher {
                 if (value === name) {
                     return name;
                 }
-
-                const token = remoteValueToken(remoteValues.size);
                 const textBefore = argument.slice(isQuoted ? 1 : 0, offset);
-                remoteValues.set(token, quoteForRemote(value, textBefore));
-
-                return token;
+                return remoteValues.put(quoteForRemote(value, textBefore));
             }),
         );
 
@@ -138,25 +118,6 @@ export class TemplateCommandLauncher implements CommandLauncher {
             (command, [name, value]) => command.replace(variable(name), value.trim()),
             template.trim(),
         );
-    }
-
-    private restoreIntactArgs(tokens: string[], intactArgs: Map<string, string>) {
-        if (intactArgs.size === 0) {
-            return tokens;
-        }
-
-        return tokens.map((token) => {
-            for (const [placeholder, arg] of intactArgs) {
-                if (!token.includes(placeholder)) {
-                    continue;
-                }
-
-                const value = this.runsInShell ? this.quoteForShell(arg) : arg;
-                token = token.split(placeholder).join(value);
-            }
-
-            return token;
-        });
     }
 
     private quoteForShell(arg: string) {
