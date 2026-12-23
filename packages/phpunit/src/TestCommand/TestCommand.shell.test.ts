@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -101,18 +101,89 @@ describe('TestCommand with shell operators in phpunit.command', () => {
         expect(options.shell).toBeUndefined();
     });
 
-    it('quotes the arguments again for the shell on the other side of ssh', () => {
-        const { runtime } = givenCommand({
-            command: `echo ready && ssh user@host \${php} \${phpunit} \${phpunitargs}`,
-            phpunit: 'vendor/bin/phpunit',
-        })
-            .withArguments('--filter=(a|b)')
+    it.each([
+        ['&', 'a & echo injected & b'],
+        ['quotes and &', 'a "& echo injected &" b'],
+        ['a variable of the Windows shell', '%PATH% %OS%'],
+        ['a variable and a command of a POSIX shell', '$HOME $(echo injected) `echo injected`'],
+        ['a backslash before a quote', 'a\\"& echo injected'],
+        ['^, |, < and >', '^a|b<c>d'],
+    ])('passes %s in a test name on as text', (_, name) => {
+        const spec = givenCommand(
+            {
+                command: `echo ready && \${php} \${phpunit} \${phpunitargs}`,
+                php: 'node',
+                phpunit: 'phpunit.js',
+            },
+            cwd,
+        )
+            .withArguments(`--filter='${name}'`)
             .build();
+        const { stdout } = spawnSync(spec.runtime, spec.args, {
+            ...spec.options,
+            encoding: 'utf8',
+        });
 
-        expect(runtime).toContain(
+        expect(JSON.parse(stdout.trim().split(/\r?\n/)[1])[0]).toEqual(`--filter=${name}`);
+    });
+
+    it.each([
+        ['outside quotes', `echo ready && node \${phpunit} \${phpunitargs}`],
+        ['in quotes', `echo ready && node "\${phpunit}" \${phpunitargs}`],
+    ])('runs a PHPUnit whose path has & in it %s', async (_, command) => {
+        const folder = join(cwd, 'R&D');
+        await mkdir(folder, { recursive: true });
+        await copyFile(join(cwd, 'phpunit.js'), join(folder, 'phpunit.js'));
+        const spec = givenCommand({ command, phpunit: join(folder, 'phpunit.js') }, cwd).build();
+        const { stdout } = spawnSync(spec.runtime, spec.args, {
+            ...spec.options,
+            encoding: 'utf8',
+        });
+
+        expect(stdout).toContain(JSON.stringify(['--colors=always', '--teamcity']));
+    });
+
+    describe('with ssh', () => {
+        const filter = '(a|b)';
+        const quotedTwice =
             process.platform === 'win32'
-                ? `vendor/bin/phpunit "'--filter=(a|b)'"`
-                : `vendor/bin/phpunit ''\\''--filter=(a|b)'\\'''`,
+                ? `"'--filter=${filter}'"`
+                : `''\\''--filter=${filter}'\\'''`;
+        const commandLineOf = (command: string) =>
+            givenCommand({ command, phpunit: 'vendor/bin/phpunit' })
+                .withArguments(`--filter=${filter}`)
+                .build().runtime;
+
+        it.each([
+            ['ssh', 'ssh user@host'],
+            ['the path of ssh', '/usr/bin/ssh user@host'],
+            ['an environment variable before ssh', 'A=1 ssh user@host'],
+            ['a program that starts ssh', 'sshpass -p secret ssh user@host'],
+            ['an operator in a quoted option', 'ssh -o "ProxyCommand=a; b" user@host'],
+            ['an escaped operator', 'ssh user@host cd /app \\;'],
+        ])('quotes the arguments again for the other side with %s', (_, ssh) => {
+            expect(
+                commandLineOf(`echo ready && ${ssh} \${php} \${phpunit} \${phpunitargs}`),
+            ).toContain(`vendor/bin/phpunit ${quotedTwice}`);
+        });
+
+        it('quotes the arguments once for a command after ssh', () => {
+            expect(
+                commandLineOf(
+                    `echo ready && ssh user@host ls && \${php} \${phpunit} \${phpunitargs}`,
+                ),
+            ).not.toContain(quotedTwice);
+        });
+
+        it.each([['/usr/bin/ssh'], ['A=1 ssh'], ['sshpass -p secret ssh']])(
+            'leaves an operator to the other side with %s',
+            (ssh) => {
+                const { options } = givenCommand({
+                    command: `${ssh} user@host cd /app; \${php} \${phpunit}`,
+                }).build();
+
+                expect(options.shell).toBeUndefined();
+            },
         );
     });
 });

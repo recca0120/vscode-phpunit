@@ -1,14 +1,16 @@
+import { parseArgv } from '../Configuration/arguments';
 import { VAR_PHP, VAR_PHPARGS, VAR_PHPUNIT, VAR_PHPUNITARGS } from '../constants';
 import type { PathMapper } from '../Path/PathMapper';
 import { type CommandLauncher, withCommandTemplate } from './CommandLauncher';
 import type { Arg, Invocation } from './Invocation';
 import type { SpawnSpec } from './SpawnSpec';
-import { escapeInQuotes, posixWord, shellWord } from './shellQuoting';
+import { escapeInQuotes, isShellQuote, posixWord, shellWord } from './shellQuoting';
 
 const SEGMENTS = /"(?:[^"\\]|\\.)*"|'[^']*'|(?:[^"'\\]|\\.)+|./gs;
 const VARIABLE = /\$\{[^}]+\}/g;
 const OPERATOR = /&&|(?:^|\s)\|\|?(?:\s|$)|;(?:\s|$)|(?:^|\s)(?:\d|&)?>|(?:^|\s)\d?<\s*\S/;
-const SSH_COMMAND = /^\s*ssh\s/;
+const SSH_COMMAND = /(?:^|[\s/\\])ssh(?:\.exe)?\s/;
+const COMMAND_END = /&&|\|\|?|;/;
 
 type Place = { quote: '"' | "'" | ''; alone: boolean; inSsh: boolean };
 
@@ -20,17 +22,17 @@ const quoteOf = (segment: string): Place['quote'] => {
 
 const splitSegments = (template: string): string[] => template.match(SEGMENTS) ?? [];
 
-export function usesShellOperators(template: string): boolean {
-    if (SSH_COMMAND.test(template)) {
-        return false;
-    }
-
-    const unquoted = splitSegments(template)
-        .map((segment) => (quoteOf(segment) ? '""' : segment.replace(/\\./g, '_')))
+const withoutQuotedText = (text: string) =>
+    splitSegments(text)
+        .map((segment) => (quoteOf(segment) ? '""' : segment.replace(/\\[^\w]/g, '_')))
         .join('')
         .replace(VARIABLE, '_');
 
-    return OPERATOR.test(unquoted);
+export function usesShellOperators(template: string): boolean {
+    const text = withoutQuotedText(template);
+    const operator = text.match(OPERATOR);
+
+    return !!operator && !SSH_COMMAND.test(text.slice(0, operator.index));
 }
 
 export class ShellCommandLauncher implements CommandLauncher {
@@ -52,7 +54,7 @@ export class ShellCommandLauncher implements CommandLauncher {
         const template = withCommandTemplate(this.template);
         let written = '';
         for (const segment of splitSegments(template)) {
-            const quote = quoteOf(segment);
+            const quote = isShellQuote(segment[0]) ? quoteOf(segment) : '';
             const start = written;
             written += segment.replace(VARIABLE, (variable, offset: number) =>
                 this.render(variable, invocation, {
@@ -69,7 +71,7 @@ export class ShellCommandLauncher implements CommandLauncher {
     }
 
     private lastCommand(text: string) {
-        return text.split(/&&|\|\|?|;/).pop() ?? '';
+        return withoutQuotedText(text).split(COMMAND_END).pop() ?? '';
     }
 
     private render(variable: string, invocation: Invocation, place: Place): string {
@@ -96,9 +98,9 @@ export class ShellCommandLauncher implements CommandLauncher {
             return escapeInQuotes(remote, place.quote);
         }
 
-        const needsQuotes = /\s/.test(remote) && /[/\\]/.test(remote) && !/^["']/.test(remote);
+        const isPath = /[/\\]/.test(remote) && !/^["']/.test(remote);
 
-        return needsQuotes ? this.renderWords([remote], place) : remote;
+        return this.renderWords(isPath ? [remote] : parseArgv(remote), place);
     }
 
     private renderWords(words: readonly string[], { quote, inSsh }: Place) {
