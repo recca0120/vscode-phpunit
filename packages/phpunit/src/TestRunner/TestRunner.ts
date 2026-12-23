@@ -1,3 +1,4 @@
+import { TestOutputParser } from '../TestOutput';
 import type { ProcessCommand } from './ProcessCommand';
 import type { EventResultMap } from './TestRunnerEvent';
 import { createTestRunnerEventProxy, type TestRunnerEventProxy } from './TestRunnerEventProxy';
@@ -8,7 +9,7 @@ export class TestRunner implements TestRunnerEmitter {
     private readonly listeners: TestRunnerEventProxy;
     private observers: TestRunnerObserver[] = [];
 
-    constructor() {
+    constructor(private readonly knownTestIds: Iterable<string> = []) {
         this.listeners = createTestRunnerEventProxy();
         this.observe(this.listeners);
     }
@@ -27,7 +28,13 @@ export class TestRunner implements TestRunnerEmitter {
     }
 
     run(command: ProcessCommand) {
-        return new TestRunnerProcess(command, this);
+        const root = command.build().options.cwd?.toString();
+
+        return new TestRunnerProcess(
+            command,
+            this,
+            TestOutputParser.forTests(this.knownTestIds, root),
+        );
     }
 
     emit<K extends keyof EventResultMap>(eventName: K, result: EventResultMap[K]) {
