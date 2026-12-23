@@ -331,7 +331,7 @@ const writer = new ConsoleWriter();
 // 3. 接入 TestRunner observer 事件
 printer.start(command);               // → "php vendor/bin/phpunit ..."
 printer.testVersion(result);          // → "🚀 PHPUnit 11.5.0"
-printer.testSuiteStarted(result);     // → "PASS  App\Tests\ExampleTest"
+printer.testSuiteStarted(result);     // → "STARTED  App\Tests\ExampleTest"
 printer.testFinished(result);         // → "  ✓ test_add  3 ms"（失敗時為 "  ⨯ test_sub  5 ms"）
 printer.testResultSummary(result);    // → "Tests:  1 failed, 3 passed (12 assertions)"
 printer.timeAndMemory(result);        // → "Duration: 0.05s"
