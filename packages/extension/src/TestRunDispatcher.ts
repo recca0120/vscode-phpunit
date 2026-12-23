@@ -6,8 +6,8 @@ import {
     type Uri,
     workspace,
 } from 'vscode';
-import type { WorkspaceFolderContext } from '../WorkspaceFolderContext';
-import { WorkspaceFolderManager } from '../WorkspaceFolderManager';
+import type { WorkspaceFolderContext } from './WorkspaceFolderContext';
+import { WorkspaceFolderManager } from './WorkspaceFolderManager';
 
 @injectable()
 export class TestRunDispatcher {

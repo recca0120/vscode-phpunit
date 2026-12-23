@@ -17,8 +17,8 @@ import {
 } from 'vscode';
 import { PHPUnitLinkProvider, TestCommandRegistry } from './Commands';
 import { createParentContainer } from './container';
-import { TestRunDispatcher } from './TestExecution';
 import { FileCoverageAdapter } from './TestExecution/FileCoverageAdapter';
+import { TestRunDispatcher } from './TestRunDispatcher';
 import { WorkspaceFolderManager } from './WorkspaceFolderManager';
 
 export async function activate(context: ExtensionContext) {
