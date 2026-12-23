@@ -66,14 +66,13 @@ export class StatementReader {
     }
 
     private readBody(node: SyntaxNode): AstNode[] {
-        return node
-            .childrenForFieldName('body')
-            .filter((body) => body !== null)
-            .flatMap((body) =>
-                BLOCKS.has(body.type)
-                    ? this.php.statementsIn(body)
-                    : (this.php.statement(body) ?? []),
-            );
+        return this.childrenOfField(node, 'body').flatMap((body) =>
+            BLOCKS.has(body.type) ? this.php.statementsIn(body) : (this.php.statement(body) ?? []),
+        );
+    }
+
+    private childrenOfField(node: SyntaxNode, field: string): SyntaxNode[] {
+        return node.childrenForFieldName(field).filter((child) => child !== null);
     }
 
     private readFor(node: SyntaxNode): AstNode {
@@ -178,17 +177,29 @@ export class StatementReader {
         };
     }
 
-    private readIf(node: SyntaxNode): AstNode {
+    private readIf(
+        node: SyntaxNode,
+        alternatives = this.childrenOfField(node, 'alternative'),
+    ): AstNode {
         const condition = node.childForFieldName('condition');
-        const elseBranch = node.childForFieldName('alternative');
 
         return {
             kind: 'if_statement',
             condition: condition ? this.php.expression(condition) : emptyString(),
             body: this.readBody(node),
-            elseBody: elseBranch ? this.php.statementsIn(elseBranch) : undefined,
+            elseBody: this.readElse(alternatives),
             loc: locationOf(node),
         };
+    }
+
+    private readElse([alternative, ...others]: SyntaxNode[]): AstNode[] | undefined {
+        if (!alternative) {
+            return undefined;
+        }
+
+        return alternative.type === 'else_if_clause'
+            ? [this.readIf(alternative, others)]
+            : this.readBody(alternative);
     }
 
     private readAssignmentWithOperator(node: SyntaxNode): AstNode {

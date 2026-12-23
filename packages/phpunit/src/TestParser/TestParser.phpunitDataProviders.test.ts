@@ -582,6 +582,54 @@ class KeysTest extends TestCase
             );
         });
 
+        it.each([
+            ['for (++$i)', 'for ($i = 1; $i <= 2; ++$i) { yield "row $i" => [$i]; }'],
+            ['for (--$i)', 'for ($i = 2; $i > 0; --$i) { yield "row $i" => [$i]; }'],
+            ['for without braces', 'for ($i = 1; $i <= 2; $i++) yield "row $i" => [$i];'],
+            ['for with endfor', 'for ($i = 1; $i <= 2; $i++): yield "row $i" => [$i]; endfor;'],
+            ['foreach without braces', 'foreach ([1, 2] as $i) yield "row $i" => [$i];'],
+            [
+                'foreach with endforeach',
+                'foreach ([1, 2] as $i): yield "row $i" => [$i]; endforeach;',
+            ],
+            [
+                'while with endwhile',
+                '$i = 1; while ($i <= 2): yield "row $i" => [$i]; $i++; endwhile;',
+            ],
+            [
+                'if and else',
+                'for ($i = 1; $i <= 2; $i++) { if ($i === 1) { yield "row 1" => [$i]; } else { yield "row 2" => [$i]; } }',
+            ],
+            [
+                'if and elseif',
+                'for ($i = 1; $i <= 3; $i++) { if ($i === 1) { yield "row 1" => [$i]; } elseif ($i === 2) { yield "row 2" => [$i]; } }',
+            ],
+            [
+                'if, elseif and else',
+                'for ($i = 1; $i <= 2; $i++) { if ($i === 5) { yield "row 5" => [$i]; } elseif ($i === 1) { yield "row 1" => [$i]; } else { yield "row 2" => [$i]; } }',
+            ],
+            [
+                'if and else if',
+                'for ($i = 1; $i <= 3; $i++) { if ($i === 1) { yield "row 1" => [$i]; } else if ($i === 2) { yield "row 2" => [$i]; } }',
+            ],
+            [
+                'if and elseif with endif',
+                'for ($i = 1; $i <= 3; $i++) { if ($i === 1): yield "row 1" => [$i]; elseif ($i === 2): yield "row 2" => [$i]; endif; }',
+            ],
+            [
+                'if and else without braces',
+                'for ($i = 1; $i <= 2; $i++) { if ($i === 1) yield "row 1" => [$i]; else yield "row 2" => [$i]; }',
+            ],
+            [
+                'if and else with endif',
+                'for ($i = 1; $i <= 2; $i++) { if ($i === 1): yield "row 1" => [$i]; else: yield "row 2" => [$i]; endif; }',
+            ],
+        ])('reads the rows of a loop written as %s', (_title, body) => {
+            const dataset = givenProviderTest(body)?.annotations?.dataset ?? [];
+
+            expect([...dataset].sort()).toEqual(['data set "row 1"', 'data set "row 2"']);
+        });
+
         it('loop yield with an unresolvable key has no static labels', () => {
             expect(
                 givenProviderTest('for ($i = 0; $i < 2; $i++) { yield PHP_VERSION => [$i]; }'),

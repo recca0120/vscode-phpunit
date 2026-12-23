@@ -116,7 +116,7 @@ export class StatementReader {
             kind: 'if_statement',
             condition: this.php.node(raw.test) ?? emptyString(),
             body: this.readBody(raw),
-            elseBody: raw.alternate ? this.readBody(raw.alternate) : undefined,
+            elseBody: raw.alternate ? this.readBody({ ...raw, body: raw.alternate }) : undefined,
             loc: toLocation(raw.loc),
         };
     }
