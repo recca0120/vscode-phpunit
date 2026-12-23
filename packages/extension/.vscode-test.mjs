@@ -413,6 +413,25 @@ if (pestV1Stub) {
     });
 }
 
+if (pestStubs.length > 0) {
+    const stub = pestStubs.at(-1);
+    const root = join(fixturesPath, 'pest-title-symbols');
+    configs.push({
+        label: 'pest:title-symbols',
+        files: 'out/tests/suite-pest-titles/**/*.test.js',
+        mocha: mochaOpts,
+        launchArgs: [root, '--disable-extensions', ...userDataDirArgs('pest-title-symbols')],
+        env: {
+            STUB_BINARY: `../pest-stub/${stub.binary}`,
+            STUB_ARGS: JSON.stringify([
+                '-c',
+                join(root, 'phpunit.xml'),
+                '--test-directory=../../pest-title-symbols/tests',
+            ]),
+        },
+    });
+}
+
 const xdebugPhp = process.env.E2E_XDEBUG_PHP ?? 'php';
 const xdebugStub = (() => {
     try {

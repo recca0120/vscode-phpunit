@@ -68,7 +68,7 @@ suite(`Pest ${process.env.STUB_VERSION} tests that have data sets`, () => {
         assert.deepStrictEqual(await run(), parents);
     });
 
-    for (const id of parents.filter((each) => !each.includes('?'))) {
+    for (const id of parents) {
         test(`passes ${id} when only it runs`, async () => {
             const item = findTestItem(api.testController.items, id);
             assert.ok(item);

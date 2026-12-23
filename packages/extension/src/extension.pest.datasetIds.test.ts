@@ -106,7 +106,7 @@ describe('data sets of tests with special names', () => {
         it('runs a single data set after Pest has reported it', async () => {
             const { extension, discovered } = await runAll();
 
-            for (const dataSet of ids(dataSetsOf(discovered)).filter((id) => !id.includes('?'))) {
+            for (const dataSet of ids(dataSetsOf(discovered))) {
                 await extension.run(dataSet);
 
                 const passed = (extension.testRuns().slice(-1)[0].passed as Mock).mock.calls.map(
