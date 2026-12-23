@@ -206,7 +206,7 @@ describe('Printer presets', () => {
                 `Runtime: PHP 8.3.1${EOL}`,
                 `Configuration: /app/phpunit.xml${EOL}`,
                 EOL,
-                ` PASS  Recca0120\\VSCode\\Tests\\AssertionsTest${EOL}`,
+                ` STARTED  Recca0120\\VSCode\\Tests\\AssertionsTest${EOL}`,
                 `  ✓ passed 5 ms${EOL}`,
                 `  ⨯ is_not_same 29 ms${EOL}`,
                 `  ⨯ failed 0 ms${EOL}`,
