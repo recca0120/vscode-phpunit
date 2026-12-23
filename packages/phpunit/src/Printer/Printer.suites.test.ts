@@ -44,7 +44,7 @@ describe('Printer suite filtering', () => {
             id: 'App\\Tests\\FooTest',
         } as TestSuiteStarted);
 
-        expect(output).toEqual(` PASS  App\\Tests\\FooTest${EOL}`);
+        expect(output).toEqual(` STARTED  App\\Tests\\FooTest${EOL}`);
     });
 
     it('testSuiteFinished returns undefined when id contains ::', () => {

@@ -167,10 +167,7 @@ export class TestTree {
     }
 
     async add(uri: URI) {
-        if (this.has(uri)) {
-            return;
-        }
-        await this.update(uri);
+        this.applyIndexChange(await this.testIndex.add(uri));
     }
 
     async update(uri: URI) {

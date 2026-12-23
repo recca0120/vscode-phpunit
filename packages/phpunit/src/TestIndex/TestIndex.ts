@@ -40,10 +40,12 @@ export class TestIndex {
     }
 
     async remove(uri: URI): Promise<IndexChange> {
-        const deleted = this.removeFiles(uri);
-        const change = await this.enqueue(() => this.unindexClassesOf(uri));
+        return this.enqueue(async () => {
+            const deleted = this.removeFiles(uri);
+            const change = await this.unindexClassesOf(uri);
 
-        return { parsed: change.parsed, deleted: [...deleted, ...change.deleted] };
+            return { parsed: change.parsed, deleted: [...deleted, ...change.deleted] };
+        });
     }
 
     has(uri: URI) {
@@ -74,11 +76,10 @@ export class TestIndex {
         return { parentId, childDef };
     }
 
-    async add(uri: URI) {
-        if (this.has(uri)) {
-            return;
-        }
-        await this.update(uri);
+    async add(uri: URI): Promise<IndexChange> {
+        return this.enqueue(async () =>
+            this.has(uri) ? { parsed: [], deleted: [] } : this.indexFile(uri),
+        );
     }
 
     clear(): void {
