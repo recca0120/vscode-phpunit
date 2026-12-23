@@ -1,0 +1,184 @@
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { URI } from 'vscode-uri';
+import { generateXML } from '../../test-support/phpUnitXml';
+import { createDefaultAstParser } from '../Interpreter/AstParser/createDefaultAstParser';
+import { initTreeSitter } from '../Interpreter/AstParser/TreeSitter/TreeSitterParser';
+import { PHPUnitXML } from '../PHPUnitXML';
+import { TestParser } from '../TestParser';
+import type { TestDefinition } from '../types';
+import { TestIndex } from './TestIndex';
+
+const baseCase = (method: string) => `<?php
+namespace Support;
+abstract class BaseCase extends RootCase
+{
+    public function ${method}(): void {}
+}
+`;
+
+const rootCase = `<?php
+namespace Support;
+abstract class RootCase extends \\PHPUnit\\Framework\\TestCase
+{
+    public function test_root(): void {}
+}
+`;
+
+const childTest = (requires = '') => `<?php
+${requires}
+class ChildTest extends \\Support\\BaseCase
+{
+    public function test_child(): void {}
+}
+`;
+
+describe('parent classes outside the testsuites', () => {
+    let root: string;
+
+    beforeAll(async () => initTreeSitter());
+
+    beforeEach(async () => {
+        root = await realpath(await mkdtemp(join(tmpdir(), 'vscode-phpunit-')));
+    });
+    afterEach(async () => rm(root, { recursive: true, force: true }));
+
+    const uriOf = (file: string) => URI.file(join(root, file));
+
+    const writeFiles = async (files: Record<string, string>) => {
+        for (const [file, content] of Object.entries(files)) {
+            await mkdir(dirname(join(root, file)), { recursive: true });
+            await writeFile(join(root, file), content);
+        }
+    };
+
+    const givenTestIndex = () => {
+        const phpUnitXML = new PHPUnitXML().load(
+            generateXML(`
+            <testsuites>
+                <testsuite name="default">
+                    <directory suffix=".php">tests</directory>
+                </testsuite>
+            </testsuites>`),
+            join(root, 'phpunit.xml'),
+        );
+
+        return new TestIndex(phpUnitXML, new TestParser(phpUnitXML, createDefaultAstParser()));
+    };
+
+    const methodNames = (tests: TestDefinition[]): string[] =>
+        tests.flatMap(({ children = [], methodName }) =>
+            children.length > 0 ? methodNames(children) : [methodName ?? ''],
+        );
+
+    const methodsOf = (testIndex: TestIndex, file: string) =>
+        methodNames(testIndex.find(uriOf(file))?.tests ?? []).sort();
+
+    it('inherits tests from parents that Composer autoloads', async () => {
+        await writeFiles({
+            'composer.json': JSON.stringify({
+                autoload: { 'psr-4': { 'Support\\': ['missing/', 'support/'] } },
+            }),
+            'support/BaseCase.php': baseCase('test_base'),
+            'support/RootCase.php': rootCase,
+            'tests/ChildTest.php': childTest(),
+        });
+        const testIndex = givenTestIndex();
+
+        await testIndex.update(uriOf('tests/ChildTest.php'));
+
+        expect(methodsOf(testIndex, 'tests/ChildTest.php')).toEqual([
+            'test_base',
+            'test_child',
+            'test_root',
+        ]);
+    });
+
+    it('inherits tests from parents in required files and skips a missing file', async () => {
+        await writeFiles({
+            'support/BaseCase.php': baseCase('test_base'),
+            'support/RootCase.php': rootCase,
+            'tests/ChildTest.php': childTest(`
+require_once __DIR__.'/../support/Missing.php';
+require_once __DIR__.'/../support/RootCase.php';
+require_once __DIR__.'/../support/BaseCase.php';`),
+        });
+        const testIndex = givenTestIndex();
+
+        await testIndex.update(uriOf('tests/ChildTest.php'));
+
+        expect(methodsOf(testIndex, 'tests/ChildTest.php')).toEqual([
+            'test_base',
+            'test_child',
+            'test_root',
+        ]);
+    });
+
+    it('updates the inherited tests when the parent changes', async () => {
+        await writeFiles({
+            'composer.json': JSON.stringify({
+                autoload: { 'psr-4': { 'Support\\': 'support/' } },
+            }),
+            'support/BaseCase.php': baseCase('test_base'),
+            'support/RootCase.php': rootCase,
+            'tests/ChildTest.php': childTest(),
+        });
+        const testIndex = givenTestIndex();
+        await testIndex.update(uriOf('tests/ChildTest.php'));
+
+        await writeFiles({ 'support/BaseCase.php': baseCase('test_renamed') });
+        const { parsed } = await testIndex.update(uriOf('support/BaseCase.php'));
+
+        expect(parsed.map(({ uri }) => uri.fsPath)).toEqual([uriOf('tests/ChildTest.php').fsPath]);
+        expect(methodsOf(testIndex, 'tests/ChildTest.php')).toEqual([
+            'test_child',
+            'test_renamed',
+            'test_root',
+        ]);
+    });
+
+    it('updates only the tests in a testsuite when the parent of a parent changes', async () => {
+        await writeFiles({
+            'composer.json': JSON.stringify({
+                autoload: { 'psr-4': { 'Support\\': 'support/' } },
+            }),
+            'support/BaseCase.php': baseCase('test_base'),
+            'support/RootCase.php': rootCase,
+            'tests/ChildTest.php': childTest(),
+        });
+        const testIndex = givenTestIndex();
+        await testIndex.update(uriOf('tests/ChildTest.php'));
+
+        await writeFiles({
+            'support/RootCase.php': rootCase.replace('test_root', 'test_renamed'),
+        });
+        const { parsed } = await testIndex.update(uriOf('support/RootCase.php'));
+
+        expect(parsed.map(({ uri }) => uri.fsPath)).toEqual([uriOf('tests/ChildTest.php').fsPath]);
+        expect(methodsOf(testIndex, 'tests/ChildTest.php')).toEqual([
+            'test_base',
+            'test_child',
+            'test_renamed',
+        ]);
+    });
+
+    it('lists a test file that was only read as a parent when its own parent changes', async () => {
+        await writeFiles({
+            'composer.json': JSON.stringify({
+                autoload: { 'psr-4': { 'Support\\': ['support/', 'tests/'] } },
+            }),
+            'support/RootCase.php': rootCase,
+            'tests/BaseCase.php': baseCase('test_base').replace('abstract ', ''),
+            'tests/ChildTest.php': childTest(),
+        });
+        const testIndex = givenTestIndex();
+        await testIndex.update(uriOf('tests/ChildTest.php'));
+        expect(testIndex.has(uriOf('tests/BaseCase.php'))).toBe(false);
+
+        await testIndex.update(uriOf('support/RootCase.php'));
+
+        expect(methodsOf(testIndex, 'tests/BaseCase.php')).toEqual(['test_base', 'test_root']);
+    });
+});

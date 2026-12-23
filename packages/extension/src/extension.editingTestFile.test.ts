@@ -3,10 +3,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { initTreeSitter } from '@vscode-phpunit/phpunit';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ExtensionContext } from 'vscode';
+import { type ExtensionContext, Uri } from 'vscode';
 import { createExtensionContext } from '../fakes/extensionContext';
 import { openWorkspace } from '../fakes/openWorkspace';
-import { editTextDocument } from '../fakes/vscodeEvents';
+import { createTextDocument } from '../fakes/textDocument';
+import { changeTextDocument, editTextDocument } from '../fakes/vscodeEvents';
 import { activateExtension } from '../test-support/harness';
 import { allIds } from '../test-support/testItems';
 
@@ -98,5 +99,43 @@ describe('editing a test file', () => {
 
         await vi.advanceTimersByTimeAsync(1);
         await vi.waitFor(() => expect(allIds(items)).toEqual(['A', 'A::It works', 'A::Typed']));
+    });
+
+    const givenPausedTyping = async () => {
+        const { controller, resolve } = await activateExtension(context);
+        await resolve();
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+        const everyParseIsDone = async () => {
+            await vi.advanceTimersByTimeAsync(300);
+            const file = join(tmp, 'tests/BTest.php');
+            await writeFile(file, savedTest.replace('ATest', 'BTest'));
+            await controller.resolveHandler?.(controller.createTestItem('b', 'b', Uri.file(file)));
+        };
+
+        return { items: controller.items, everyParseIsDone };
+    };
+
+    it('leaves no typing timer behind when the extension stops', async () => {
+        await givenPausedTyping();
+        await editTextDocument(join(tmp, 'tests/ATest.php'), typedTest);
+        expect(vi.getTimerCount()).toBe(1);
+
+        for (const subscription of context.subscriptions) {
+            subscription.dispose();
+        }
+
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('does not parse a document again when its text did not change', async () => {
+        const { items, everyParseIsDone } = await givenPausedTyping();
+        const file = join(tmp, 'tests/ATest.php');
+        await writeFile(file, typedTest);
+
+        await changeTextDocument(createTextDocument(typedTest, Uri.file(file)));
+        await everyParseIsDone();
+
+        expect(allIds(items)).toEqual(['A', 'A::It works', 'B', 'B::It works']);
     });
 });

@@ -17,8 +17,9 @@ import {
 } from 'vscode';
 import { PHPUnitLinkProvider, TestCommandRegistry } from './Commands';
 import { createParentContainer } from './container';
-import { TestRunDispatcher } from './TestExecution';
+import { OpenDocumentWatcher } from './OpenDocumentWatcher';
 import { FileCoverageAdapter } from './TestExecution/FileCoverageAdapter';
+import { TestRunDispatcher } from './TestRunDispatcher';
 import { WorkspaceFolderManager } from './WorkspaceFolderManager';
 
 export async function activate(context: ExtensionContext) {
@@ -35,8 +36,7 @@ export async function activate(context: ExtensionContext) {
 
     setupControllerHandlers(ctrl, folderManager, context);
 
-    await addOpenDocuments(folderManager);
-    registerDocumentListeners(context, folderManager);
+    context.subscriptions.push(await parentContainer.get(OpenDocumentWatcher).startWatching());
 
     context.subscriptions.push(folderManager.registerFolderChangeListener());
 
@@ -96,45 +96,6 @@ function setupControllerHandlers(
             activeWatchers = [];
         },
     });
-}
-
-async function addOpenDocuments(folderManager: WorkspaceFolderManager): Promise<void> {
-    await Promise.all(
-        workspace.textDocuments.flatMap((document) => {
-            const folderContext = folderManager.contextAt(document.uri);
-            return folderContext ? [folderContext.tree.add(document.uri)] : [];
-        }),
-    );
-}
-
-const TYPING_PAUSE_MS = 300;
-
-function registerDocumentListeners(
-    context: ExtensionContext,
-    folderManager: WorkspaceFolderManager,
-): void {
-    const typingTimers = new Map<string, ReturnType<typeof setTimeout>>();
-
-    context.subscriptions.push(
-        workspace.onDidOpenTextDocument((document) => {
-            folderManager.contextAt(document.uri)?.tree.add(document.uri);
-        }),
-        workspace.onDidChangeTextDocument((e) => {
-            if (e.contentChanges.length === 0) {
-                return;
-            }
-            const { uri } = e.document;
-            clearTimeout(typingTimers.get(uri.toString()));
-            typingTimers.set(
-                uri.toString(),
-                setTimeout(() => {
-                    typingTimers.delete(uri.toString());
-                    folderManager.contextAt(uri)?.tree.update(uri);
-                }, TYPING_PAUSE_MS),
-            );
-        }),
-        { dispose: () => typingTimers.forEach(clearTimeout) },
-    );
 }
 
 function createRunProfiles(ctrl: TestController, dispatcher: TestRunDispatcher) {

@@ -121,6 +121,7 @@ const createTestController = vi
             createRunProfile,
             createTestItem,
             createTestRun,
+            dispose: vi.fn(),
             invalidated: [] as string[],
             invalidateTestResults(items: readonly TestItem[]) {
                 const withChildren = (item: TestItem): string[] => [
