@@ -7,6 +7,7 @@ const window = {
             appendLine: vi.fn(),
             clear: vi.fn(),
             show: vi.fn(),
+            dispose: vi.fn(),
         };
     }),
     showErrorMessage: vi.fn(),
