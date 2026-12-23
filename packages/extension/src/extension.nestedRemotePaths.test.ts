@@ -1,6 +1,6 @@
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { initTreeSitter, VAR_WORKSPACE_FOLDER } from '@vscode-phpunit/phpunit';
+import { initTreeSitter } from '@vscode-phpunit/phpunit';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExtensionContext, TestMessage } from 'vscode';
 import { createExtensionContext } from '../fakes/extensionContext';
@@ -68,7 +68,7 @@ describe('a project in a subfolder that is mounted in a container', () => {
                 phpunit: 'vendor/bin/phpunit',
                 command: `php ../container.php \${phpunitargs}`,
                 args: ['-c', 'project/phpunit.xml'],
-                paths: { [`${VAR_WORKSPACE_FOLDER}/project`]: '/project' },
+                paths: { [`\${workspaceFolder}/project`]: '/project' },
             },
         });
     });
