@@ -9,6 +9,7 @@ import {
     type TestSuiteFinished,
     type TestSuiteStarted,
 } from '.';
+import { ParallelLineFixer } from './Fixers/ParallelLineFixer';
 import { PestFixer } from './Fixers/PestFixer';
 import { PestParallelFixer } from './Fixers/PestParallelFixer';
 import { PestV1Fixer } from './Fixers/PestV1Fixer';
@@ -20,6 +21,7 @@ import { TestResultCache } from './TestResultCache';
 export class TestOutputParser {
     private cache = new TestResultCache();
     private suites = new SuiteAggregator();
+    private parallelLineFixer = new ParallelLineFixer();
 
     constructor(
         private lineParser: OutputLineParser = new OutputLineParser(),
@@ -28,6 +30,10 @@ export class TestOutputParser {
 
     static forTests(knownIds: Iterable<string>, root?: string): TestOutputParser {
         return new TestOutputParser(new OutputLineParser(root), new PestParallelFixer(knownIds));
+    }
+
+    restoreLines(line: string): string[] {
+        return this.parallelLineFixer.restore(line);
     }
 
     parse(input: string | Buffer): TestResult | undefined {
