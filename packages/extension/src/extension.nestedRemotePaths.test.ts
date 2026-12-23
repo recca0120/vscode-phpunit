@@ -66,7 +66,7 @@ describe('a project in a subfolder that is mounted in a container', () => {
             settings: {
                 php: 'php',
                 phpunit: 'vendor/bin/phpunit',
-                command: 'php ../container.php',
+                command: `php ../container.php \${phpunitargs}`,
                 args: ['-c', 'project/phpunit.xml'],
                 paths: { [`${VAR_WORKSPACE_FOLDER}/project`]: '/project' },
             },
