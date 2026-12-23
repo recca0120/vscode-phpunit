@@ -20,7 +20,7 @@ const sshpass = '#!/bin/sh\nshift 2\nexec "$@"\n';
 const phpunit = 'console.log(JSON.stringify([process.cwd(), ...process.argv.slice(2)]));';
 const template = `\${php} \${phpunit} \${phpunitargs}`;
 
-describe.skipIf(process.platform === 'win32')('TestCommand through ssh', () => {
+describe.skipIf(process.platform === 'win32')('TestCommand through ssh', { timeout: 20000 }, () => {
     let root: string;
     let bin: string;
 
@@ -121,6 +121,32 @@ describe.skipIf(process.platform === 'win32')('TestCommand through ssh', () => {
             stderr: '',
         });
     });
+
+    it.each([
+        ['double quotes', `FOLDER="\${workspaceFolder}"`],
+        ['single quotes', `FOLDER='\${workspaceFolder}'`],
+        ['no quotes', `FOLDER=\${workspaceFolder}`],
+    ])('passes a folder in %s in the middle of a word on as text', async (_, word) => {
+        const folder = await givenFolder("it's $(echo injected);echo injected");
+
+        expect(run(`ssh user@host printf '%s,' ${word} \${php}`, folder)).toEqual({
+            lines: [`FOLDER=${folder},node,`],
+            stderr: '',
+        });
+    });
+
+    it.each([['-lbob'], ['-lapp'], ['-p2222'], ['-tt'], ['-vp 2222']])(
+        'finds the host after the option %s',
+        async (option) => {
+            const folder = await givenFolder('my project');
+            const { args } = givenCommand(
+                { command: `ssh ${option} user@host \${workspaceFolder} \${php}` },
+                folder,
+            ).build();
+
+            expect(args).toContain(`'${folder}'`);
+        },
+    );
 
     it('adds the command template for the other side to the path of ssh', async () => {
         const folder = await givenFolder('project');

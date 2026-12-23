@@ -2,7 +2,7 @@ import { escapeInDoubleQuotes, escapeInSingleQuotes, posixWord } from './shellQu
 
 const WORD = /(?:"(?:[^"\\]|\\.)*"|'[^']*'|\\.|[^\s"'\\]|["'])+/gs;
 const SSH = /(?:^|[/\\])ssh(?:\.exe)?$/;
-const OPTION_WITH_VALUE = /^-[a-zA-Z0-9]*[BbcDEeFIiJLlmOoPpQRSWw]$/;
+const OPTION_WITH_VALUE = /^-[^BbcDEeFIiJLlmOoPpQRSWw]*[BbcDEeFIiJLlmOoPpQRSWw]$/;
 const COMMAND_END = /^(?:&&|\|\|?|;)$|;$/;
 
 export function remoteCommandStart(command: string): number | undefined {

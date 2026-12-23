@@ -1,10 +1,10 @@
-import { parseArgv } from '../Configuration/arguments';
+import { mapArgv, parseArgv } from '../Configuration/arguments';
 import { CMD_TEMPLATE, CMD_TEMPLATE_QUOTED } from '../constants';
 import type { PathMapper } from '../Path/PathMapper';
 import type { Arg, Invocation } from './Invocation';
 import type { SpawnSpec } from './SpawnSpec';
 import { quoteForRemote, remoteCommandStart } from './sshCommand';
-import { quoteOf, splitSegments, VARIABLE } from './templateSegments';
+import { VARIABLE } from './templateSegments';
 
 export interface CommandLauncher {
     readonly paths: PathMapper;
@@ -115,22 +115,22 @@ export class TemplateCommandLauncher implements CommandLauncher {
             return template;
         }
 
-        const quoted = splitSegments(template.slice(start)).map((segment) =>
-            segment.replace(VARIABLE, (name, offset: number) => {
+        const quoted = mapArgv(template.slice(start), (argument, isQuoted) =>
+            argument.replace(VARIABLE, (name, offset: number) => {
                 const value = this.resolveVariables(name);
                 if (value === name) {
                     return name;
                 }
 
                 const token = remoteValueToken(remoteValues.size);
-                const textBefore = quoteOf(segment) ? segment.slice(1, offset) : '';
+                const textBefore = argument.slice(isQuoted ? 1 : 0, offset);
                 remoteValues.set(token, quoteForRemote(value, textBefore));
 
                 return token;
             }),
         );
 
-        return template.slice(0, start) + quoted.join('');
+        return template.slice(0, start) + quoted;
     }
 
     private fillTemplate(template: string, variables: TemplateVariables) {
