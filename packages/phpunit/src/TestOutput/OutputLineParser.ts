@@ -1,6 +1,6 @@
-import { TestIdentifierFactory } from '../TestIdentifier/TestIdentifierFactory';
 import { LabeledValueParser } from './LabeledValueParser';
 import type { LineParser } from './LineParser';
+import { LocationHintParserFactory } from './LocationHint/LocationHintParserFactory';
 import type { Teamcity } from './parseTeamcity';
 import { parseTeamcity } from './parseTeamcity';
 import { TestDurationParser } from './TestDurationParser';
@@ -89,7 +89,7 @@ export class OutputLineParser implements LineParser<TestResult | undefined> {
             return {};
         }
 
-        return TestIdentifierFactory.create(argv.locationHint).fromLocationHint(
+        return LocationHintParserFactory.create(argv.locationHint).parse(
             argv.locationHint,
             argv.name,
             this.root,

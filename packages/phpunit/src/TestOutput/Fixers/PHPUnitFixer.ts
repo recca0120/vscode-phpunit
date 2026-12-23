@@ -1,4 +1,4 @@
-import { TestIdentifierFactory } from '../../TestIdentifier/TestIdentifierFactory';
+import { LocationHintParserFactory } from '../LocationHint/LocationHintParserFactory';
 import type { TestResultCache } from '../TestResultCache';
 import type { TestFailed, TestIgnored } from '../types';
 
@@ -21,8 +21,8 @@ export const PHPUnitFixer = {
                 .join('::');
         }
 
-        const identifier = TestIdentifierFactory.create(testResult.locationHint);
-        const { id, file } = identifier.fromLocationHint(testResult.locationHint, testResult.name);
+        const parser = LocationHintParserFactory.create(testResult.locationHint);
+        const { id, file } = parser.parse(testResult.locationHint, testResult.name);
         testResult.id = id;
         testResult.file = file;
 

@@ -89,6 +89,13 @@ export class TestTree {
         return this.createDatasetItem(resolved.parentId, resolved.childDef);
     }
 
+    rememberReportedName(result: TestStarted): void {
+        const definition = this.registry.definitionOf(result.id);
+        if (definition?.type === TestType.dataset) {
+            definition.reportedName = result.name;
+        }
+    }
+
     private createDatasetItem(parentId: string, childDef: TestDefinition): TestItem | undefined {
         const existing = this.registry.itemOf(childDef.id);
         if (existing) {

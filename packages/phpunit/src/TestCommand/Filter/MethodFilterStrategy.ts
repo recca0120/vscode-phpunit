@@ -1,4 +1,3 @@
-import { TestIdentifier } from '../../TestIdentifier/TestIdentifier';
 import { DescribeFilterStrategy } from './DescribeFilterStrategy';
 
 export class MethodFilterStrategy extends DescribeFilterStrategy {
@@ -11,7 +10,6 @@ export class MethodFilterStrategy extends DescribeFilterStrategy {
     }
 
     protected methodNamePattern() {
-        const methodName = (this.testDefinition.methodName ?? '').trim();
-        return TestIdentifier.generateSearchText(methodName);
+        return this.escapedMethodName();
     }
 }
