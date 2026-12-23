@@ -89,6 +89,10 @@ export class AnsiStyle {
         return this.apply('bgGreen.bold', ` ${text} `);
     }
 
+    startedBadge(text: string): string {
+        return this.apply('bgBlue.white.bold', ` ${text} `);
+    }
+
     failedBadge(text: string): string {
         return this.apply('bgRed.white.bold', ` ${text} `);
     }

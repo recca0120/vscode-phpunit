@@ -285,6 +285,49 @@ describe('TestIndex', () => {
         await shouldBe(testIndex, { default: [] });
     });
 
+    describe('changes that arrive before the previous one is parsed', () => {
+        const uri = URI.file(phpUnitProject('tests/AssertionsTest.php'));
+        const givenDefaultTestIndex = () =>
+            givenTestIndex(`
+            <testsuites>
+                <testsuite name="default">
+                    <directory>tests</directory>
+                </testsuite>
+            </testsuites>`);
+
+        it('forgets a file that is removed while it is parsed', async () => {
+            const testIndex = givenDefaultTestIndex();
+
+            const [updated, removed] = await Promise.all([
+                testIndex.update(uri),
+                testIndex.remove(uri),
+            ]);
+
+            expect(updated.parsed.map((file) => file.uri)).toEqual([uri]);
+            expect(removed.deleted.map((file) => file.uri)).toEqual([uri]);
+            expect(testIndex.has(uri)).toBe(false);
+        });
+
+        it('indexes a file that is added right after it was removed', async () => {
+            const testIndex = givenDefaultTestIndex();
+            await testIndex.update(uri);
+
+            const [, added] = await Promise.all([testIndex.remove(uri), testIndex.add(uri)]);
+
+            expect(added.parsed.map((file) => file.uri)).toEqual([uri]);
+            expect(testIndex.has(uri)).toBe(true);
+        });
+
+        it('parses a file once when it is added twice', async () => {
+            const testIndex = givenDefaultTestIndex();
+
+            const [first, second] = await Promise.all([testIndex.add(uri), testIndex.add(uri)]);
+
+            expect(first.parsed.map((file) => file.uri)).toEqual([uri]);
+            expect(second).toEqual({ parsed: [], deleted: [] });
+        });
+    });
+
     it('removing a folder keeps a sibling file whose name starts with the folder name', async () => {
         const testIndex = givenTestIndex(`
             <testsuites>
