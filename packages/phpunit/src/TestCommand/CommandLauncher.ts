@@ -49,7 +49,7 @@ export class TemplateCommandLauncher implements CommandLauncher {
 
     private renderArg(arg: Arg, intactArgs: Map<string, string>) {
         if (typeof arg === 'string') {
-            return arg;
+            return /\s/.test(arg) ? this.keepIntact(arg, intactArgs) : arg;
         }
 
         if ('intact' in arg) {
