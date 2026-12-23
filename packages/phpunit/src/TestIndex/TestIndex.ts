@@ -63,7 +63,9 @@ export class TestIndex {
             return undefined;
         }
 
-        const childDef = datasetNaming.fromTestOutput(parentDef, result.name);
+        const childDef =
+            datasetNaming.fromTestOutput(parentDef, result.id) ??
+            datasetNaming.fromTestOutput(parentDef, result.name);
         if (!childDef || this.store.hasDefinition(childDef.id)) {
             return undefined;
         }

@@ -80,6 +80,18 @@ function detectPestStubs() {
     });
 }
 
+function detectPestV1Stub() {
+    const php = process.env.PEST_V1_PHP ?? 'php';
+    const root = join(fixturesPath, 'pest-v1-stub');
+    try {
+        execSync(`${php} -r "exit(PHP_VERSION_ID < 80400 ? 0 : 1);"`);
+        execSync(`${php} vendor/bin/pest --version`, { cwd: root, timeout: 10000 });
+        return { php, root };
+    } catch {
+        return undefined;
+    }
+}
+
 function watchingWorkspace(name, files) {
     const root = join(e2eBase, 'workspaces', name);
     rmSync(root, { recursive: true, force: true });
@@ -365,6 +377,17 @@ if (phpUnitStubs.length > 0) {
             },
         });
     }
+}
+
+const pestV1Stub = detectPestV1Stub();
+if (pestV1Stub) {
+    configs.push({
+        label: 'pest:v1',
+        files: 'out/tests/suite-pest-v1/**/*.test.js',
+        mocha: mochaOpts,
+        launchArgs: [pestV1Stub.root, '--disable-extensions', ...userDataDirArgs('pest-v1')],
+        env: { PEST_V1_PHP: pestV1Stub.php },
+    });
 }
 
 const xdebugPhp = process.env.E2E_XDEBUG_PHP ?? 'php';
