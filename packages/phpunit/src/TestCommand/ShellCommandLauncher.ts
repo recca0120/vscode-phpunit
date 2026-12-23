@@ -4,7 +4,13 @@ import type { PathMapper } from '../Path/PathMapper';
 import { type CommandLauncher, withCommandTemplate } from './CommandLauncher';
 import type { Arg, Invocation } from './Invocation';
 import type { SpawnSpec } from './SpawnSpec';
-import { escapeInQuotes, isShellQuote, posixWord, shellWord } from './shellQuoting';
+import {
+    escapeInQuotes,
+    escapeInSingleQuotes,
+    isShellQuote,
+    posixWord,
+    shellWord,
+} from './shellQuoting';
 
 const SEGMENTS = /"(?:[^"\\]|\\.)*"|'[^']*'|(?:[^"'\\]|\\.)+|./gs;
 const VARIABLE = /\$\{[^}]+\}/g;
@@ -12,9 +18,10 @@ const OPERATOR = /&&|(?:^|\s)\|\|?(?:\s|$)|;(?:\s|$)|(?:^|\s)(?:\d|&)?>|(?:^|\s)
 const SSH_COMMAND = /(?:^|[\s/\\])ssh(?:\.exe)?\s/;
 const COMMAND_END = /&&|\|\|?|;/;
 
-type Place = { quote: '"' | "'" | ''; alone: boolean; inSsh: boolean };
+type Quote = '"' | "'" | '';
+type Place = { quote: Quote; remoteQuote: Quote; alone: boolean; inSsh: boolean };
 
-const quoteOf = (segment: string): Place['quote'] => {
+const quoteOf = (segment: string): Quote => {
     const [first] = segment;
 
     return segment.length > 1 && (first === '"' || first === "'") ? first : '';
@@ -54,14 +61,16 @@ export class ShellCommandLauncher implements CommandLauncher {
         const template = withCommandTemplate(this.template);
         let written = '';
         for (const segment of splitSegments(template)) {
-            const quote = isShellQuote(segment[0]) ? quoteOf(segment) : '';
+            const templateQuote = quoteOf(segment);
+            const quote = isShellQuote(segment[0]) ? templateQuote : '';
             const start = written;
             written += segment.replace(VARIABLE, (variable, offset: number) =>
                 this.render(variable, invocation, {
                     quote,
+                    remoteQuote: quote ? '' : templateQuote,
                     alone: segment === `${quote}${variable}${quote}`,
                     inSsh: SSH_COMMAND.test(
-                        this.lastCommand(quote ? start : start + segment.slice(0, offset)),
+                        this.lastCommand(templateQuote ? start : start + segment.slice(0, offset)),
                     ),
                 }),
             );
@@ -94,7 +103,7 @@ export class ShellCommandLauncher implements CommandLauncher {
 
     private renderProgram(program: string, place: Place) {
         const remote = this.paths.toRemote(program);
-        if (place.quote && place.alone) {
+        if (place.quote && place.alone && !place.inSsh) {
             return escapeInQuotes(remote, place.quote);
         }
 
@@ -103,21 +112,34 @@ export class ShellCommandLauncher implements CommandLauncher {
         return this.renderWords(isPath ? [remote] : parseArgv(remote), place);
     }
 
-    private renderWords(words: readonly string[], { quote, inSsh }: Place) {
+    private renderWords(words: readonly string[], { quote, remoteQuote, inSsh }: Place) {
         if (quote) {
             return escapeInQuotes(words.map(posixWord).join(' '), quote);
         }
+        if (!inSsh) {
+            return words.map(shellWord).join(' ');
+        }
 
-        return words.map((word) => shellWord(inSsh ? posixWord(word) : word)).join(' ');
+        return words
+            .map(posixWord)
+            .map((word) => shellWord(remoteQuote ? escapeInSingleQuotes(word) : word))
+            .join(' ');
     }
 
-    private renderOther(variable: string, { quote }: Place) {
+    private renderOther(variable: string, { quote, remoteQuote, inSsh }: Place) {
         const value = this.resolveVariables(variable);
         if (value === variable) {
             return variable;
         }
 
-        return quote ? escapeInQuotes(value, quote) : shellWord(value);
+        if (quote) {
+            return escapeInQuotes(value, quote);
+        }
+        if (!inSsh) {
+            return shellWord(value);
+        }
+
+        return shellWord(remoteQuote ? escapeInSingleQuotes(value) : posixWord(value));
     }
 
     private valueOf(arg: Arg): string {

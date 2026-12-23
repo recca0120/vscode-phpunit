@@ -14,7 +14,7 @@ function windowsWord(value: string): string {
     return `"${escapeInWindowsQuotes(value).replace(/(\\+)$/, '$1$1')}"`;
 }
 
-function escapeInSingleQuotes(value: string) {
+export function escapeInSingleQuotes(value: string): string {
     return value.replace(/'/g, `'\\''`);
 }
 
