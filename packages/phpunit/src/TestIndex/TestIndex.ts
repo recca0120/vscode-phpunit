@@ -38,7 +38,14 @@ export class TestIndex {
     }
 
     async add(uri: URI): Promise<IndexChange> {
-        return this.enqueue(async () => (this.has(uri) ? noChange() : this.indexFile(uri)));
+        if (this.has(uri) || !this.testSuiteMatcher.testsuiteOf(uri)) {
+            return this.enqueue(() => this.indexNewFile(uri));
+        }
+
+        this.testParser.readAhead(uri.fsPath);
+        return this.enqueue(() => this.indexNewFile(uri)).finally(() =>
+            this.testParser.forget(uri.fsPath),
+        );
     }
 
     async update(uri: URI): Promise<IndexChange> {
@@ -110,6 +117,10 @@ export class TestIndex {
         this.lastTask = change.catch(() => {});
 
         return change;
+    }
+
+    private async indexNewFile(uri: URI): Promise<IndexChange> {
+        return this.has(uri) ? noChange() : this.indexFile(uri);
     }
 
     private async indexFile(uri: URI): Promise<IndexChange> {
