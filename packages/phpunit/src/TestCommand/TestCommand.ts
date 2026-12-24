@@ -12,6 +12,7 @@ import { type Mode, Xdebug } from './Option/Xdebug';
 import { XdebugCoverage } from './Option/XdebugCoverage';
 import { XdebugDebug } from './Option/XdebugDebug';
 import { ShellCommandLauncher, usesShellOperators } from './ShellCommandLauncher';
+import { WorkspaceFiles } from './WorkspaceFiles';
 
 export type TestCommandInputs = {
     cwd: string;
@@ -28,6 +29,7 @@ export class TestCommand {
         private options: SpawnOptions,
         private readonly pathResolver: PathResolver,
         private commandOptions: CommandOption[] = [],
+        private readonly files?: WorkspaceFiles,
     ) {}
 
     static async create(
@@ -42,7 +44,13 @@ export class TestCommand {
         );
         const xdebug = await new Xdebug(configuration).setMode(mode, launch);
 
-        return new TestCommand(configuration, options, pathMapper, xdebug.options());
+        return new TestCommand(
+            configuration,
+            options,
+            pathMapper,
+            xdebug.options(),
+            WorkspaceFiles.of(configuration, cwd, folder),
+        );
     }
 
     withArguments(args: string): TestCommand {
@@ -126,7 +134,7 @@ export class TestCommand {
         return {
             php: this.getConfigString('php'),
             phpArgs: this.enabledOptions().flatMap((option) => option.phpArgs()),
-            binary: this.getConfigString('phpunit'),
+            binary: this.locate(this.getConfigString('phpunit')),
             args: this.phpUnitArgs(),
             options: { ...this.options, env: this.getEnvironment() },
         };
@@ -138,7 +146,9 @@ export class TestCommand {
         const lastFilter = filters[filters.length - 1]?.match(/^--filter=(.*)/)?.[1];
 
         const args: Arg[] = userArgs.map((arg) =>
-            /^--filter=/.test(arg) ? intactArg(`--filter=${lastFilter}`) : pathArg(arg),
+            /^--filter=/.test(arg)
+                ? intactArg(`--filter=${lastFilter}`)
+                : pathArg(this.locateConfiguration(arg)),
         );
         args.push('--colors=always', ...this.teamcityArgs(userArgs));
         if (filters.length > 0 && this.isParaTest()) {
@@ -149,6 +159,17 @@ export class TestCommand {
             ...args,
             ...this.enabledOptions().flatMap((option) => option.phpUnitArgs(this.pathResolver)),
         ];
+    }
+
+    private locateConfiguration(arg: string) {
+        return arg.replace(
+            /^(--configuration=)(.+)$/,
+            (_, option: string, file: string) => `${option}${this.locate(file)}`,
+        );
+    }
+
+    private locate(file: string) {
+        return this.files?.locate(file) ?? file;
     }
 
     private teamcityArgs(userArgs: string[]): string[] {

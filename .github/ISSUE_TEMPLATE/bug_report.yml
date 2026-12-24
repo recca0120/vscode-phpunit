@@ -39,6 +39,7 @@ body:
         {
           "phpunit.command": "...",
           "phpunit.phpunit": "vendor/bin/phpunit",
+          "phpunit.args": [],
           "phpunit.paths": {}
         }
 
@@ -47,9 +48,21 @@ body:
     attributes:
       label: Output channel log
       description: |
-        Copy the content from the **PHPUnit** output channel.
-        (View → Output → select "PHPUnit" from the dropdown)
+        Run all tests, then copy the content of the **PHPUnit Debug** output channel, including the first line with the command.
+        (View → Output → select "PHPUnit Debug" from the dropdown)
       render: text
+
+  - type: dropdown
+    id: terminal
+    attributes:
+      label: Does the same command work in a terminal?
+      description: Run all tests in VS Code, then run the first line of the **PHPUnit Debug** output in a terminal, in the folder of `phpunit.xml`.
+      options:
+        - "Yes, it only fails in VS Code"
+        - "No, it fails in the terminal too"
+        - "I could not try it, or there is no command"
+    validations:
+      required: true
 
   - type: textarea
     id: environment

@@ -19,15 +19,16 @@ import type {
 } from 'vscode';
 import type { URI } from 'vscode-uri';
 import { TYPES } from '../types';
-import { icon, TestHierarchyBuilder } from './TestHierarchyBuilder';
+import { TestHierarchyBuilder } from './TestHierarchyBuilder';
 import { TestItemRegistry } from './TestItemRegistry';
+import { icon } from './TestItemText';
 
 const registryKey = (item: TestItem): string => item.uri?.toString() ?? item.id;
+
 @injectable()
 export class TestTree {
     private readonly registry = new TestItemRegistry();
     private readonly shownTests = new Map<string, TestDefinition[]>();
-    private _rootItems: TestItemCollection | undefined;
     private folderItem?: TestItem;
 
     constructor(
@@ -37,11 +38,10 @@ export class TestTree {
     ) {}
 
     get rootItems(): TestItemCollection {
-        return this._rootItems ?? this.ctrl.items;
+        return this.folderItem?.children ?? this.ctrl.items;
     }
 
     showAtRoot(): void {
-        this._rootItems = undefined;
         this.folderItem = undefined;
     }
 
@@ -54,7 +54,6 @@ export class TestTree {
         );
         folderItem.sortText = String(folder.index).padStart(5, '0');
         folderItem.canResolveChildren = true;
-        this._rootItems = folderItem.children;
         this.folderItem = folderItem;
         this.registry.register(registryKey(folderItem), folderItem, {
             type: TestType.workspace,
@@ -99,46 +98,17 @@ export class TestTree {
         }
     }
 
-    private createDatasetItem(parentId: string, childDef: TestDefinition): TestItem | undefined {
-        const existing = this.registry.itemOf(childDef.id);
-        if (existing) {
-            return existing;
-        }
-
-        const parentItem = this.registry.itemOf(parentId);
-        if (!parentItem) {
-            return undefined;
-        }
-
-        const childItem = this.ctrl.createTestItem(
-            childDef.id,
-            `${icon(TestType.dataset)} ${childDef.label}`,
-            parentItem.uri,
-        );
-        childItem.range = parentItem.range;
-        parentItem.children.add(childItem);
-
-        const uri = registryKey(parentItem);
-        this.registry.register(uri, childItem, childDef);
-
-        return childItem;
-    }
-
     itemsInFile(uri: URI): TestItem[] {
-        const tests: TestItem[] = [];
-        for (const [testItem, testDef] of this.registry.entriesIn(uri.toString())) {
-            if (testDef.type === TestType.class) {
-                tests.push(testItem);
-            }
-        }
-
-        return tests;
+        return this.registry
+            .entriesIn(uri.toString())
+            .filter(([, { type }]) => type === TestType.class)
+            .map(([testItem]) => testItem);
     }
 
     itemsAt(uri: URI, position: Position): TestItem[] {
-        const items = this.inRangeTestItems(uri, position);
+        const [closest] = this.itemsAround(uri, position);
 
-        return items.length > 0 ? [items[0]] : this.itemsInFile(uri);
+        return closest ? [closest] : this.itemsInFile(uri);
     }
 
     itemsOf(request?: TestRunRequest) {
@@ -190,6 +160,31 @@ export class TestTree {
         this.testIndex.clear();
     }
 
+    private createDatasetItem(parentId: string, childDef: TestDefinition): TestItem | undefined {
+        const existing = this.registry.itemOf(childDef.id);
+        if (existing) {
+            return existing;
+        }
+
+        const parentItem = this.registry.itemOf(parentId);
+        if (!parentItem) {
+            return undefined;
+        }
+
+        const childItem = this.ctrl.createTestItem(
+            childDef.id,
+            `${icon(TestType.dataset)} ${childDef.label}`,
+            parentItem.uri,
+        );
+        childItem.range = parentItem.range;
+        parentItem.children.add(childItem);
+
+        const uri = registryKey(parentItem);
+        this.registry.register(uri, childItem, childDef);
+
+        return childItem;
+    }
+
     private applyIndexChange(changed: URI, result: IndexChange) {
         for (const { uri, tests } of result.parsed) {
             if (uri.toString() === changed.toString() || !this.isShown(uri, tests)) {
@@ -208,11 +203,7 @@ export class TestTree {
 
     private handleTestsParsed(uri: URI, tests: TestDefinition[]) {
         for (const testItem of this.itemsInFile(uri)) {
-            if (testItem.parent) {
-                testItem.parent.children.delete(testItem.id);
-            } else {
-                this.rootItems.delete(testItem.id);
-            }
+            this.siblingsOf(testItem).delete(testItem.id);
         }
         this.registry.unregisterFile(uri.toString());
 
@@ -226,11 +217,7 @@ export class TestTree {
 
     private handleFileDeleted(file: IndexedFile<TestDefinition>) {
         for (const testItem of this.itemsInFile(file.uri)) {
-            if (!testItem.parent) {
-                this.rootItems.delete(testItem.id);
-                continue;
-            }
-            this.pruneEmptyParents(testItem);
+            this.removeWithEmptyParents(testItem);
         }
         this.registry.unregisterFile(file.uri.toString());
         this.shownTests.delete(file.uri.toString());
@@ -253,42 +240,24 @@ export class TestTree {
         }
     }
 
-    private inRangeTestItems(uri: URI, position: Position) {
-        const items: TestItem[] = [];
-        for (const [testItem, testDef] of this.registry.entriesIn(uri.toString())) {
-            if (testDef.type !== TestType.describe && testDef.type !== TestType.method) {
-                continue;
-            }
-
-            if (
-                !testItem.range ||
-                position.line < testItem.range.start.line ||
-                position.line > testItem.range.end.line
-            ) {
-                continue;
-            }
-
-            items.push(testItem);
-        }
-        items.sort((a, b) => (b.range?.start.line ?? 0) - (a.range?.start.line ?? 0));
-
-        return items;
+    private itemsAround(uri: URI, { line }: Position): TestItem[] {
+        return this.registry
+            .entriesIn(uri.toString())
+            .filter(([, { type }]) => type === TestType.describe || type === TestType.method)
+            .map(([testItem]) => testItem)
+            .filter(({ range }) => range && range.start.line <= line && line <= range.end.line)
+            .sort((a, b) => (b.range?.start.line ?? 0) - (a.range?.start.line ?? 0));
     }
 
-    private pruneEmptyParents(testItem: TestItem) {
-        let current = testItem;
-        while (current.parent) {
-            const parent = current.parent;
-            parent.children.delete(current.id);
-            if (parent.children.size !== 0) {
-                return;
-            }
-
-            current = parent;
-            if (!current.parent || current.parent.children === this._rootItems) {
-                this.rootItems.delete(current.id);
-                return;
-            }
+    private removeWithEmptyParents(testItem: TestItem) {
+        const siblings = this.siblingsOf(testItem);
+        siblings.delete(testItem.id);
+        if (testItem.parent && siblings !== this.rootItems && siblings.size === 0) {
+            this.removeWithEmptyParents(testItem.parent);
         }
+    }
+
+    private siblingsOf(testItem: TestItem): TestItemCollection {
+        return testItem.parent?.children ?? this.rootItems;
     }
 }

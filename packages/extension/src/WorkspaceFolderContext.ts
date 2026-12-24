@@ -61,4 +61,10 @@ export class WorkspaceFolderContext {
     detach(ctrl: TestController): void {
         ctrl.items.delete(`folder:${this.key}`);
     }
+
+    dispose(): void {
+        this.watcher.dispose();
+        this.tree.clear();
+        this.fileChanged.dispose();
+    }
 }

@@ -7,7 +7,7 @@ Thanks for your interest in improving PHPUnit & Pest Test Explorer!
 Please use the [Bug Report](https://github.com/recca0120/vscode-phpunit/issues/new?template=bug_report.yml) template. The most helpful reports include:
 
 - Your `phpunit.*` settings from `.vscode/settings.json`
-- The output from the **PHPUnit** output channel (View → Output → "PHPUnit")
+- The output from the **PHPUnit Debug** output channel (View → Output → "PHPUnit Debug")
 - Your PHP and PHPUnit/Pest versions
 
 These details help us reproduce the issue quickly. Without them, we may need to go back and forth asking for more info, which slows things down for everyone.
@@ -39,10 +39,10 @@ pnpm install    # also installs Lefthook git hooks
 ### Running Tests
 
 ```bash
-pnpm vitest run       # unit tests (fast, no VS Code needed)
-pnpm vitest:watch     # unit tests in watch mode
-pnpm test:e2e         # end-to-end tests (launches VS Code)
-pnpm lint             # lint with Biome
+pnpm test                                  # unit and acceptance tests (no VS Code needed)
+pnpm --filter vscode-phpunit test:watch    # tests of the extension in watch mode
+pnpm test:e2e                              # end-to-end tests (launches VS Code)
+pnpm lint                                  # lint with Biome
 ```
 
 To manually test the extension, press `F5` in VS Code to launch the Extension Development Host.

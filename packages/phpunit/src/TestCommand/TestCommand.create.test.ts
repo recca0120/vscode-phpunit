@@ -49,4 +49,33 @@ describe('TestCommand.create', () => {
 
         expect(command.build().args.filter((arg) => arg.startsWith('-dxdebug'))).toEqual([]);
     });
+
+    it('reads relative paths from the workspace folder when phpunit.xml is in a subfolder', async () => {
+        const command = await TestCommand.create(
+            givenConfiguration({
+                phpunit: 'phpunit-stub/composer.json',
+                args: ['-c', 'phpunit-stub/phpunit.xml'],
+            }),
+            { cwd: phpUnitProject(''), folder: phpUnitProject('..') },
+        );
+
+        expect(command.build().args).toEqual(
+            expect.arrayContaining([
+                phpUnitProject('composer.json'),
+                `--configuration=${phpUnitProject('phpunit.xml')}`,
+            ]),
+        );
+    });
+
+    it('keeps relative paths for a command that runs in a container', async () => {
+        const command = await TestCommand.create(
+            givenConfiguration({
+                command: 'docker exec app',
+                args: ['-c', 'phpunit-stub/phpunit.xml'],
+            }),
+            { cwd: phpUnitProject(''), folder: phpUnitProject('..') },
+        );
+
+        expect(command.build().args).toContain('--configuration=phpunit-stub/phpunit.xml');
+    });
 });
