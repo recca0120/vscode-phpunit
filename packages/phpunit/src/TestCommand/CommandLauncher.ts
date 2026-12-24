@@ -19,6 +19,7 @@ type TemplateVariables = {
 };
 
 const COMMAND_IN_DOUBLE_QUOTES = /`|\$(?=[\w({])|\\(?=[\\"$`]|$)/g;
+const SPLIT_WHEN_PARSED = /^-.*\s|^[^-].*["']/;
 const RUNS_IN_SHELL = /^ssh|sh\s+-c/;
 const variable = (name: string) => `\${${name}}`;
 const remoteValueToken = (index: number) => `__REMOTE_PLACEHOLDER_${index}__`;
@@ -82,7 +83,7 @@ export class TemplateCommandLauncher implements CommandLauncher {
         }
 
         const remote = this.paths.toRemote(arg.path);
-        if (/^-.*\s/.test(remote) || (this.runsInShell && /\s/.test(remote))) {
+        if (SPLIT_WHEN_PARSED.test(remote) || (this.runsInShell && /\s/.test(remote))) {
             return this.keepIntact(remote, intactArgs);
         }
 
