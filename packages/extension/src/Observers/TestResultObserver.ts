@@ -12,6 +12,7 @@ import {
 } from '@vscode-phpunit/phpunit';
 import {
     Location,
+    l10n,
     Position,
     Range,
     type TestItem,
@@ -152,7 +153,7 @@ export class TestResultObserver implements TestRunnerObserver {
 
             this.testRun.skipped(testItem);
             this.testRun.appendOutput(
-                'Skipped: a test in this run is marked with ->only(), so this test did not run.\r\n',
+                `${l10n.t('Skipped: a test in this run is marked with ->only(), so this test did not run.')}\r\n`,
                 undefined,
                 testItem,
             );

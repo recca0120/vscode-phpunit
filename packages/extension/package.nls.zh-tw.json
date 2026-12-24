@@ -1,0 +1,21 @@
+{
+    "command.reload": "PHPUnit: 重新載入測試",
+    "command.run-all": "PHPUnit: 執行所有測試",
+    "command.run-file": "PHPUnit: 執行目前檔案的測試",
+    "command.run-test-at-cursor": "PHPUnit: 執行游標所在的測試",
+    "command.run-by-group": "PHPUnit: 依群組執行測試",
+    "command.rerun": "PHPUnit: 重複上一次的測試",
+    "configuration.title": "PHPUnit 設定",
+    "setting.php": "php 的絕對路徑。未設定時使用命令列找得到的 php。",
+    "setting.phpunit": "phpunit 的路徑，可以是 phpunit 檔案或 phpunit.phar。\n\n會自動在常見的位置尋找：\n  - Composer 的 vendor 資料夾\n  - 專案裡的 phpunit.phar\n\n注意：這個路徑會交給 PHP 執行（例如 `php vendor/bin/phpunit`）。如果 phpunit 是全域安裝的，請改用 `phpunit.command`。",
+    "setting.command": "自訂執行與偵錯測試的指令。可用的變數：`${phpunit}`、`${phpunitargs}`、`${php}`、`${phpargs}`、`${cwd}`。\n\n範例：\n\n`ddev exec phpunit ${phpunitargs}`",
+    "setting.saveBeforeTest": "執行測試前先儲存所有開啟的檔案。",
+    "setting.args": "要傳給 phpunit 的參數（見 phpunit --help），例如 --configuration ${workspaceFolder}/phpunit.xml.dist",
+    "setting.paths": "虛擬或遠端環境的路徑對應，例如 { \"local/workspace/folder\": \"docker/workspace/folder\" }",
+    "setting.environment": "執行 phpunit 指令前要設定的環境變數",
+    "setting.output.preset": "輸出格式。'collision' 顯示每個測試的詳細結果；'progress' 以點顯示進度；'pretty' 顯示每個測試但不含圖示。",
+    "setting.output.format": "覆寫輸出格式的個別欄位。可用的欄位請見說明文件。",
+    "setting.clearDebugOutputOnRun": "每次執行測試前清除偵錯輸出。",
+    "setting.debuggerConfig": "偵錯 PHPUnit 測試時使用的 launch 設定名稱",
+    "setting.xdebugPort": "phpunit 裡的 Xdebug 與偵錯擴充套件之間使用的連接埠。0（預設）表示使用 debuggerConfig 所指 launch 設定的連接埠；沒有設定 debuggerConfig 時使用任一可用的連接埠。"
+}

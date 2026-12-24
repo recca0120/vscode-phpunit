@@ -2,6 +2,7 @@ import { initTreeSitter } from '@vscode-phpunit/phpunit';
 import { phpUnitProject } from '@vscode-phpunit/phpunit/testing';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { commands, type ExtensionContext, Uri, window, workspace } from 'vscode';
+import { useDisplayLanguage } from '../fakes/displayLanguage';
 import { createExtensionContext } from '../fakes/extensionContext';
 import { openWorkspace, setActiveTextEditor } from '../fakes/openWorkspace';
 import { activateExtension } from '../test-support/harness';
@@ -48,6 +49,18 @@ describe.each(stubs.phpUnit)('PHPUnit $name ($phpUnitVersion)', ({ root, binary,
             );
 
             expectSpawned({ cwd: root, args: [binary, '--colors=always', '--teamcity'] });
+        });
+
+        it('asks for the group in Traditional Chinese when VS Code speaks it', async () => {
+            await useDisplayLanguage('zh-tw');
+            await activateExtension(context);
+
+            await commands.executeCommand('phpunit.run-by-group');
+
+            expect(window.showQuickPick).toHaveBeenCalledWith(
+                expect.arrayContaining(['integration']),
+                { placeHolder: '選擇要執行的 PHPUnit 群組', title: '依群組執行測試' },
+            );
         });
 
         it('runs a class with a group by that group', async () => {
