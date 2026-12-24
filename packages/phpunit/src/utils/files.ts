@@ -27,4 +27,7 @@ export const isInsideDirectory = (directory: string, path: string) => {
     return !fromDirectory.startsWith('..') && !isAbsolute(fromDirectory);
 };
 
+export const withLowerDrive = (path: string) =>
+    path.replace(/^[A-Z]:/, (drive) => drive.toLowerCase());
+
 export const toPosixPath = (path: string): string => path.replace(/\\/g, '/');

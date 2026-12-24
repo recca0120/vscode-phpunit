@@ -53,11 +53,13 @@ export class TestFileWatcher {
     private async createTestWatcher() {
         this.testWatcher?.dispose();
 
-        const { pattern } = await this.testFileDiscovery.getWorkspaceTestPattern();
-        const watcher = workspace.createFileSystemWatcher(pattern);
+        const { watched, isTestFile } = await this.testFileDiscovery.getWorkspaceTestPattern();
+        const watcher = workspace.createFileSystemWatcher(watched);
         const reparse = async (uri: Uri) => {
-            await this.testTree.update(uri);
-            this.fileChangedEmitter.fire(uri);
+            const { parsed, deleted } = await this.testTree.update(uri);
+            if (isTestFile(uri) || parsed.length + deleted.length > 0) {
+                this.fileChangedEmitter.fire(uri);
+            }
         };
         watcher.onDidCreate(reparse);
         watcher.onDidChange(reparse);

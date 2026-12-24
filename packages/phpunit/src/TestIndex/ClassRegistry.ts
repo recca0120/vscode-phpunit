@@ -1,7 +1,6 @@
 import { sep } from 'node:path';
 import type { ClassInfo } from '../TestParser/ClassInfo';
-
-const withLowerDrive = (path: string) => path.replace(/^[A-Z]:/, (drive) => drive.toLowerCase());
+import { withLowerDrive } from '../utils';
 
 const isSameFile = (a: string, b: string) => withLowerDrive(a) === withLowerDrive(b);
 
@@ -76,6 +75,10 @@ export class ClassRegistry {
         const declarations = this.declarations.get(classFQN) ?? [];
 
         return declarations[declarations.length - 1];
+    }
+
+    missingAncestors(): string[] {
+        return [...this.byParent.keys(), ...this.byTrait.keys()].filter((fqn) => !this.get(fqn));
     }
 
     declaredIn(uri: string): ClassInfo[] {

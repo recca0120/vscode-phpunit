@@ -1,3 +1,4 @@
+import { relative } from 'node:path';
 import type { ComposerAutoload } from '../Composer/ComposerAutoload';
 import { PHPUNIT_TESTCASE_FQN } from '../constants';
 import type { ClassInfo } from '../TestParser/ClassInfo';
@@ -26,6 +27,17 @@ export class AncestorLoader {
         if (classes.some((cls) => this.missingAncestorsOf(cls).length > 0)) {
             await this.loadFromIncludes(includes);
         }
+    }
+
+    async isWaitingFor(file: string): Promise<boolean> {
+        for (const fqn of this.classes.missingAncestors()) {
+            const candidates = await this.autoload.locate(fqn);
+            if (candidates.some((candidate) => relative(candidate, file) === '')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private async loadFromAutoload(cls: ClassInfo): Promise<void> {

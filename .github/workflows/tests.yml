@@ -106,7 +106,7 @@ jobs:
         run: composer install --working-dir=packages/phpunit/tests/fixtures/pest-v1-stub --prefer-dist --no-interaction --no-progress
 
       - name: Install Dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile || (sleep 10 && pnpm install --frozen-lockfile)
 
       - name: Lint
         if: matrix.os == 'ubuntu-latest' && matrix.php == '8.4'
@@ -143,6 +143,12 @@ jobs:
         run: |
           pnpm compile && pnpm compile-tests
           xvfb-run -a pnpm test:e2e --label pest:v1
+
+      - name: Run e2e tests (closures in attributes)
+        if: matrix.php == '8.6' && runner.os == 'Linux'
+        run: |
+          pnpm compile && pnpm compile-tests
+          xvfb-run -a pnpm test:e2e --label results
 
       - name: Send to codecov
         if: matrix.os == 'ubuntu-latest' && matrix.php == '8.4'

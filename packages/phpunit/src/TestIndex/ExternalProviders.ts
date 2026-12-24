@@ -1,10 +1,9 @@
 import type { ComposerAutoload } from '../Composer/ComposerAutoload';
 import { datasetNaming } from '../Dataset/DatasetNaming';
 import type { ClassDescriptor } from '../Interpreter/types';
-import type { TestParser } from '../TestParser/TestParser';
 import type { DataProvider, TestDefinition } from '../types';
-import { isInsideDirectory } from '../utils';
 import type { ClassRegistry } from './ClassRegistry';
+import type { ProviderFiles } from './ProviderFiles';
 
 export interface TestFile {
     path: string;
@@ -16,17 +15,14 @@ const usesProviders = ({ dataProviders, children = [] }: TestDefinition): boolea
     dataProviders !== undefined || children.some(usesProviders);
 
 export class ExternalProviders {
-    private readonly classesIn = new Map<string, Promise<ClassDescriptor[]>>();
-    private readonly usersByFile = new Map<string, Set<string>>();
-
     constructor(
         private readonly classes: ClassRegistry,
-        private readonly testParser: TestParser,
+        private readonly files: ProviderFiles,
         private readonly autoload: ComposerAutoload,
     ) {}
 
     async addDataSets(file: TestFile): Promise<TestDefinition[]> {
-        this.releaseUser(file.path);
+        this.files.releaseUser(file.path);
 
         const tests: TestDefinition[] = [];
         for (const test of file.tests) {
@@ -34,37 +30,6 @@ export class ExternalProviders {
         }
 
         return tests;
-    }
-
-    usersOf(path: string): string[] {
-        return this.within(path, this.usersByFile).flatMap((file) => [
-            ...(this.usersByFile.get(file) ?? []),
-        ]);
-    }
-
-    releaseUser(testFile: string): void {
-        for (const [file, users] of this.usersByFile) {
-            users.delete(testFile);
-            if (users.size === 0) {
-                this.usersByFile.delete(file);
-                this.classesIn.delete(file);
-            }
-        }
-    }
-
-    forget(path: string): void {
-        for (const file of this.within(path, this.classesIn)) {
-            this.classesIn.delete(file);
-        }
-    }
-
-    clear(): void {
-        this.classesIn.clear();
-        this.usersByFile.clear();
-    }
-
-    private within(path: string, files: Map<string, unknown>): string[] {
-        return [...files.keys()].filter((file) => isInsideDirectory(path, file));
     }
 
     private async addTo(test: TestDefinition, file: TestFile): Promise<TestDefinition> {
@@ -147,23 +112,13 @@ export class ExternalProviders {
         ];
 
         for (const candidate of new Set(candidates)) {
-            const users = this.usersByFile.get(candidate) ?? new Set<string>();
-            this.usersByFile.set(candidate, users.add(file.path));
-
-            const found = (await this.readClasses(candidate)).find((cls) => cls.fqn === fqn);
+            const classes = await this.files.read(candidate, file.path);
+            const found = classes.find((cls) => cls.fqn === fqn);
             if (found) {
                 return found;
             }
         }
 
         return undefined;
-    }
-
-    private readClasses(file: string): Promise<ClassDescriptor[]> {
-        const classes =
-            this.classesIn.get(file) ?? this.testParser.readClasses(file).catch(() => []);
-        this.classesIn.set(file, classes);
-
-        return classes;
     }
 }
