@@ -222,4 +222,22 @@ describe('TestStore', () => {
         expect(store.size).toBe(2);
         expect(store.find(uri)).toBeDefined();
     });
+
+    it.each([
+        ['the old file is removed after its tests moved to a new file', 0, 1],
+        ['a copy of the file is removed', 1, 0],
+    ])('keeps the definition of the remaining file when %s', (_, removed, remaining) => {
+        const store = new IndexStore();
+        const files = ['/project/tests/ATest.php', '/project/tests/Unit/ATest.php'].map((file) => ({
+            uri: URI.file(file),
+            tests: makeTests(['t1'], file),
+        }));
+        for (const { uri, tests } of files) {
+            store.set('default', uri, tests);
+        }
+
+        store.remove(files[removed].uri);
+
+        expect(store.getDefinition('t1')).toBe(files[remaining].tests[0]);
+    });
 });

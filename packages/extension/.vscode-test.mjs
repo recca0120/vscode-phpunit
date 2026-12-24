@@ -329,6 +329,23 @@ if (phpUnitStubs.length > 0) {
 if (phpUnitStubs.length > 0) {
     const stub = phpUnitStubs.at(-1);
     const phpunit = join(fixturesPath, 'phpunit-stub', stub.binary);
+    const root = watchingWorkspace('move-test-file', {
+        'phpunit.xml': testsuite('tests'),
+        'tests/ATest.php': testCase('ATest'),
+        'tests/Unit/BTest.php': testCase('BTest'),
+        '.vscode/settings.json': JSON.stringify({ 'phpunit.phpunit': phpunit }),
+    });
+    configs.push({
+        label: 'watching:move-test-file',
+        files: 'out/tests/suite-watching/moveTestFile.test.js',
+        mocha: mochaOpts,
+        launchArgs: [root, '--disable-extensions', ...userDataDirArgs('move-test-file')],
+    });
+}
+
+if (phpUnitStubs.length > 0) {
+    const stub = phpUnitStubs.at(-1);
+    const phpunit = join(fixturesPath, 'phpunit-stub', stub.binary);
     const root = watchingWorkspace('edit-test-file', {
         'phpunit.xml': testsuite('tests'),
         'tests/ATest.php': testCase('ATest'),
