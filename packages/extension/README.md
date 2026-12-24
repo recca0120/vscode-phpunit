@@ -32,7 +32,7 @@ Run [PHPUnit](https://phpunit.de/) and [Pest](https://pestphp.com/) tests direct
 - **Clickable stack traces** — jump to file:line directly from error output
 - **Remote environments** — Docker, SSH, Laravel Sail, DDEV via custom commands
 - **Multi-workspace Docker** — single shared container for multiple workspace folders
-- **Parallel execution** — ParaTest support
+- **Parallel execution** — ParaTest and Pest `--parallel`
 - **Xdebug debugging** — step-through debugging with one click
 - **Continuous runs** — auto-run tests on file changes
 - **Errors and failures** — an exception is reported as an error, a failed assertion as a failure
@@ -66,7 +66,7 @@ Add to `.vscode/settings.json`. All settings use the `phpunit.*` prefix.
   //   ${pathSeparator}           — OS path separator ("/" or "\")
   "phpunit.command": "\"${php}\" ${phpargs} \"${phpunit}\" ${phpunitargs}",
 
-  // Extra arguments passed to PHPUnit
+  // Extra arguments passed to PHPUnit, e.g. ["--configuration", "tests/phpunit.xml"]
   "phpunit.args": [],
 
   // Path mappings for remote environments { "local/path": "remote/path" }
@@ -117,7 +117,22 @@ For most local projects, zero configuration is needed. To use a different test r
 
 // ParaTest (parallel execution)
 { "phpunit.phpunit": "vendor/bin/paratest" }
+
+// Pest in parallel
+{ "phpunit.args": ["--parallel"] }
 ```
+
+### `phpunit.xml` in a Subfolder
+
+If `phpunit.xml` is not in the workspace root, point to it with `--configuration`:
+
+```jsonc
+{
+  "phpunit.args": ["--configuration", "tests/phpunit.xml"]
+}
+```
+
+PHPUnit runs in the folder of that `phpunit.xml`, so relative paths in your bootstrap file and tests start there. No `cd` is needed.
 
 ### Docker
 
@@ -166,6 +181,14 @@ If your `docker-compose.yml` is not in the workspace root, use the `-f` flag:
 ```jsonc
 {
   "phpunit.command": "docker compose -f /path/to/docker-compose.yml exec -t app /bin/sh -c \"${php} ${phpargs} ${phpunit} ${phpunitargs}\""
+}
+```
+
+To start the container before the tests, join the commands with `&&` or `;`:
+
+```jsonc
+{
+  "phpunit.command": "docker compose up -d app && docker compose exec -t app ${php} ${phpargs} ${phpunit} ${phpunitargs}"
 }
 ```
 
@@ -346,6 +369,8 @@ Use VS Code's `runCommands` to combine opening the Test Results panel with runni
 ```
 
 ## Troubleshooting
+
+Start with the command the extension runs: run all tests, open **View → Output** and select **PHPUnit Debug**. The first line is the full command. Run it in a terminal, in the folder of `phpunit.xml`. If it fails there too, the problem is in the settings or the environment.
 
 <details>
 <summary><code>${workspaceFolder}</code> resolves to <code>/</code></summary>
