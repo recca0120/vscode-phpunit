@@ -35,6 +35,11 @@ export class StartupProblemDialog {
                     'Cannot find "{0}". Run "composer install", or check "phpunit.phpunit".',
                     subject,
                 );
+            case 'dockerNotRunning':
+                return l10n.t(
+                    'Cannot connect to Docker at "{0}". Start Docker and run the tests again.',
+                    subject,
+                );
             case 'containerNotRunning':
                 return l10n.t(
                     'The container "{0}" is not running. Start it and run the tests again, or check "phpunit.command".',
@@ -54,6 +59,7 @@ export class StartupProblemDialog {
                 return 'phpunit.php';
             case 'testRunnerNotFound':
                 return 'phpunit.phpunit';
+            case 'dockerNotRunning':
             case 'containerNotRunning':
                 return 'phpunit.command';
             case 'pathNotFound':

@@ -3,8 +3,14 @@ import stripAnsi from 'strip-ansi';
 export type StartupProblemKind =
     | 'commandNotFound'
     | 'testRunnerNotFound'
+    | 'dockerNotRunning'
     | 'containerNotRunning'
     | 'pathNotFound';
+
+const DOCKER_NOT_RUNNING = [
+    /^failed to connect to the docker API at (?<subject>[^\s;]+)/im,
+    /^Cannot connect to the Docker daemon at (?<subject>\S+)\. Is the docker daemon running/im,
+];
 
 const CONTAINER_NOT_RUNNING = [
     /^service "(?<subject>[^"]+)" is not running/m,
@@ -43,6 +49,11 @@ export class StartupProblem {
 
     static from(output: string): StartupProblem | undefined {
         const text = stripAnsi(output).replace(/\r\n/g, '\n').trim();
+
+        const docker = StartupProblem.find(DOCKER_NOT_RUNNING, text);
+        if (docker) {
+            return new StartupProblem('dockerNotRunning', docker);
+        }
 
         const container = StartupProblem.find(CONTAINER_NOT_RUNNING, text);
         if (container) {

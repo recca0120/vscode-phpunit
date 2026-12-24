@@ -102,6 +102,19 @@ describe.each(stubs.phpUnit)('PHPUnit $name ($phpUnitVersion)', ({ root, binary 
             );
         });
 
+        it('says that Docker is not running', async () => {
+            await openWithCommandPrinting(
+                'failed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such file or directory\n',
+            );
+
+            await activateAndRun(context);
+
+            expect(window.showErrorMessage).toHaveBeenCalledExactlyOnceWith(
+                'Cannot connect to Docker at "unix:///var/run/docker.sock". Start Docker and run the tests again.',
+                ...buttons,
+            );
+        });
+
         it('says that a mapped path does not exist where PHPUnit runs', async () => {
             await open({ paths: { [tmp]: '/not-mounted' } });
 
@@ -131,17 +144,26 @@ describe.each(stubs.phpUnit)('PHPUnit $name ($phpUnitVersion)', ({ root, binary 
             expect(window.showErrorMessage).not.toHaveBeenCalled();
         });
 
-        it('opens the setting to change with Open Settings', async () => {
+        it.each([
+            ['phpunit.php', 'sh: php: command not found\n'],
+            ['phpunit.phpunit', 'Could not open input file: vendor/bin/phpunit\n'],
+            ['phpunit.command', 'service "app" is not running\n'],
+            [
+                'phpunit.command',
+                'Cannot connect to the Docker daemon at tcp://127.0.0.1:1. Is the docker daemon running?\n',
+            ],
+            ['phpunit.paths', 'Test file "/app/tests/FailingTest.php" not found\n'],
+        ])('opens %s with Open Settings after %j', async (setting, output) => {
             (window.showErrorMessage as Mock).mockResolvedValue('Open Settings');
             const executeCommand = vi.spyOn(commands, 'executeCommand');
-            await open({ paths: { [tmp]: '/not-mounted' } });
+            await openWithCommandPrinting(output);
 
-            await activateAndRun(context, { include: 'Failing' });
+            await activateAndRun(context);
 
             await vi.waitFor(() =>
                 expect(executeCommand).toHaveBeenCalledWith(
                     'workbench.action.openSettings',
-                    'phpunit.paths',
+                    setting,
                 ),
             );
         });

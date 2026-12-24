@@ -60,6 +60,19 @@ describe('StartupProblem', () => {
         expect(StartupProblem.from(output)).toEqual({ kind: 'containerNotRunning', subject });
     });
 
+    it.each([
+        [
+            'unix:///nope/docker.sock',
+            'failed to connect to the docker API at unix:///nope/docker.sock; check if the path is correct and if the daemon is running: dial unix /nope/docker.sock: connect: no such file or directory\n',
+        ],
+        [
+            'tcp://127.0.0.1:1',
+            'Cannot connect to the Docker daemon at tcp://127.0.0.1:1. Is the docker daemon running?\n',
+        ],
+    ])('reads that Docker is not running at %s', (subject, output) => {
+        expect(StartupProblem.from(output)).toEqual({ kind: 'dockerNotRunning', subject });
+    });
+
     it('reads the missing working directory from Docker', () => {
         expect(
             StartupProblem.from(
