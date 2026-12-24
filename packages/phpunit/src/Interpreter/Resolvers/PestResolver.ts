@@ -1,27 +1,17 @@
-import type { Interpreter } from '../Interpreter';
-import type { FileInfo, PestCallDescriptor, Resolver } from '../types';
-import { CallVisitor } from '../Visitors/CallVisitor';
-import { FQNResolver } from './FQNResolver';
+import type { AstNode, CallNode } from '../AstParser/AstNode';
+import type { NamespaceScope } from '../NamespaceScope';
+import type { PestCallDescriptor } from '../types';
 import { PestCallReader } from './Pest/PestCallReader';
 
-export class PestResolver implements Resolver {
-    private pestCalls: PestCallDescriptor[] = [];
+const callIn = (node: AstNode): CallNode[] =>
+    node.kind === 'expression_statement' && node.expression.kind === 'function_call_expression'
+        ? [node.expression]
+        : [];
 
-    reset(): void {
-        this.pestCalls = [];
-    }
+export class PestResolver {
+    resolve(scope: NamespaceScope): PestCallDescriptor[] {
+        const reader = new PestCallReader((name) => scope.resolveFQN(name));
 
-    resolve(interpreter: Interpreter): void {
-        const names = interpreter.getResolver(FQNResolver);
-        const visitor = interpreter.getVisitor(CallVisitor);
-        this.pestCalls = visitor.calls.flatMap((call) => {
-            const scope = visitor.scopeOf(call);
-
-            return new PestCallReader((name) => names.resolveFQN(name, scope)).read(call);
-        });
-    }
-
-    contribute(result: Partial<FileInfo>): void {
-        result.pestCalls = this.pestCalls;
+        return scope.nodes.flatMap(callIn).flatMap((call) => reader.read(call));
     }
 }
