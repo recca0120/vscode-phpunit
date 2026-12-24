@@ -18,7 +18,7 @@
 				"background": {
 					"activeOnStart": true,
 					"beginsPattern": "^CLI Building",
-					"endsPattern": "^(ESM|CJS|DTS) ⚡️ Build success"
+					"endsPattern": "^(ESM|DTS) ⚡️ Build success"
 				}
 			},
 			"presentation": {
@@ -63,14 +63,6 @@
 				"group": "watchers"
 			},
 			"group": "build"
-		},
-		{
-			"label": "tasks: watch-tests",
-			"dependsOn": [
-				"npm: watch - packages/extension",
-				"npm: watch-tests - packages/extension"
-			],
-			"problemMatcher": []
 		}
 	]
 }

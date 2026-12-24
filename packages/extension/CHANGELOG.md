@@ -2,7 +2,7 @@
 
 All notable changes to the "vscode-phpunit" extension will be documented in this file.
 
-Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
+The changes of 3.9.39 and later are in the [GitHub releases](https://github.com/recca0120/vscode-phpunit/releases). This file lists the earlier ones.
 
 ## [3.9.38] - 2026-04-02
 
