@@ -1,0 +1,21 @@
+{
+    "command.reload": "PHPUnit: Reload tests",
+    "command.run-all": "PHPUnit: Run all tests",
+    "command.run-file": "PHPUnit: Run tests in current file",
+    "command.run-test-at-cursor": "PHPUnit: Run the test at the current cursor position",
+    "command.run-by-group": "PHPUnit: Run tests by group",
+    "command.rerun": "PHPUnit: Repeat the last test run",
+    "configuration.title": "PHPUnit Configuration",
+    "setting.php": "Absolute path to php. Fallback to global php if it exists on the command line.",
+    "setting.phpunit": "Path to phpunit. Can be the phpunit file or phpunit.phar.\n\nAutomatically finds it in common places:\n  - Composer vendor directory\n  - phpunit.phar in your project\n\nNote: This path is passed to the PHP binary (e.g. `php vendor/bin/phpunit`). For a globally installed phpunit, use `phpunit.command` instead.",
+    "setting.command": "Custom command to for running and debugging tests. Use variables `${phpunit}`, `${phpunitargs}`, `${php}`, `${phpargs}`, `${cwd}`.\n\nExample:\n\n`ddev exec phpunit ${phpunitargs}`",
+    "setting.saveBeforeTest": "Save all open files before running tests.",
+    "setting.args": "Any phpunit args (phpunit --help) E.g. --configuration ${workspaceFolder}/phpunit.xml.dist",
+    "setting.paths": "Path mappings for your virtual/remote environments. Ex: { \"local/workspace/folder\": \"docker/workspace/folder\" }",
+    "setting.environment": "Set environment variables before running the phpunit command",
+    "setting.output.preset": "Output format preset. 'collision' shows detailed per-test results; 'progress' shows dot-progress; 'pretty' shows per-test without icons.",
+    "setting.output.format": "Override individual format fields from the preset. See documentation for available fields.",
+    "setting.clearDebugOutputOnRun": "Clear the debug output channel before each test run.",
+    "setting.debuggerConfig": "The name of a launch configuration to use for debugging PHPUnit tests",
+    "setting.xdebugPort": "The port that is used to communicate between Xdebug in phpunit and the debug extension. 0 (default) uses the port of the debuggerConfig launch configuration, or a free port when no debuggerConfig is set."
+}

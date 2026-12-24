@@ -2,6 +2,7 @@ import { inject, injectable } from 'inversify';
 import {
     type Disposable,
     type Event,
+    l10n,
     type TestController,
     type Uri,
     EventEmitter as VscodeEventEmitter,
@@ -75,7 +76,9 @@ export class WorkspaceFolderManager {
         return workspace.onDidChangeWorkspaceFolders((event) => {
             this.enqueue(() => this.changeFolders(event)).catch((error) => {
                 const message = error instanceof Error ? error.message : String(error);
-                window.showErrorMessage(`PHPUnit: Failed to handle folder change: ${message}`);
+                window.showErrorMessage(
+                    l10n.t('PHPUnit: Failed to handle folder change: {0}', message),
+                );
             });
         });
     }

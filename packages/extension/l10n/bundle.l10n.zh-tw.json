@@ -1,0 +1,20 @@
+{
+    "Cannot find \"{0}\". Check \"phpunit.php\" or \"phpunit.command\".": "找不到「{0}」。請檢查「phpunit.php」或「phpunit.command」。",
+    "Cannot find \"{0}\". Run \"composer install\", or check \"phpunit.phpunit\".": "找不到「{0}」。請執行「composer install」，或檢查「phpunit.phpunit」。",
+    "Cannot connect to Docker at \"{0}\". Start Docker and run the tests again.": "連不上 Docker（{0}）。請啟動 Docker 後再執行一次測試。",
+    "The container \"{0}\" is not running. Start it and run the tests again, or check \"phpunit.command\".": "容器「{0}」沒有在執行。請啟動容器後再執行一次測試，或檢查「phpunit.command」。",
+    "\"{0}\" does not exist where PHPUnit runs. Check \"phpunit.paths\" or \"phpunit.args\".": "PHPUnit 執行的環境裡沒有「{0}」。請檢查「phpunit.paths」或「phpunit.args」。",
+    "Open Settings": "開啟設定",
+    "Show Output": "顯示輸出",
+    "Update \"phpunit.phpunit\" to {0} ?": "要將「phpunit.phpunit」改為 {0} 嗎？",
+    "Yes": "是",
+    "PHPUnit: Failed to handle folder change: {0}": "PHPUnit：處理資料夾變更時失敗：{0}",
+    "PHPUnit: Failed to run continuous tests: {0}": "PHPUnit：持續執行測試時失敗：{0}",
+    "No PHPUnit groups found. Add @group annotations or #[Group] attributes to your tests.": "找不到 PHPUnit 群組。請在測試加上 @group 註解或 #[Group] 屬性。",
+    "Select a PHPUnit group to run": "選擇要執行的 PHPUnit 群組",
+    "Run Tests by Group": "依群組執行測試",
+    "Run Tests": "執行測試",
+    "Debug Tests": "偵錯測試",
+    "Run with Coverage": "執行測試並顯示涵蓋率",
+    "Skipped: a test in this run is marked with ->only(), so this test did not run.": "已略過：這次執行中有測試標記了 ->only()，所以這個測試沒有執行。"
+}

@@ -6,6 +6,7 @@ import {
     type Disposable,
     type ExtensionContext,
     extensions,
+    l10n,
     languages,
     type OutputChannel,
     type TestController,
@@ -107,7 +108,7 @@ function createRunProfiles(ctrl: TestController, dispatcher: TestRunDispatcher) 
     };
 
     const testRunProfile = ctrl.createRunProfile(
-        'Run Tests',
+        l10n.t('Run Tests'),
         TestRunProfileKind.Run,
         runHandler,
         true,
@@ -120,7 +121,7 @@ function createRunProfiles(ctrl: TestController, dispatcher: TestRunDispatcher) 
     if (extensions.getExtension('xdebug.php-debug') !== undefined) {
         profiles.push(
             ctrl.createRunProfile(
-                'Debug Tests',
+                l10n.t('Debug Tests'),
                 TestRunProfileKind.Debug,
                 runHandler,
                 true,
@@ -131,7 +132,7 @@ function createRunProfiles(ctrl: TestController, dispatcher: TestRunDispatcher) 
     }
 
     const coverageProfile = ctrl.createRunProfile(
-        'Run with Coverage',
+        l10n.t('Run with Coverage'),
         TestRunProfileKind.Coverage,
         runHandler,
         true,
