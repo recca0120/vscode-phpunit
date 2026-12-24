@@ -10,10 +10,10 @@ import {
     type TestSuiteStarted,
 } from '.';
 import { ParallelLineFixer } from './Fixers/ParallelLineFixer';
-import { PestFixer } from './Fixers/PestFixer';
+import { PestMissingStartFixer } from './Fixers/PestMissingStartFixer';
 import { PestParallelFixer } from './Fixers/PestParallelFixer';
 import { PestV1Fixer } from './Fixers/PestV1Fixer';
-import { PHPUnitFixer } from './Fixers/PHPUnitFixer';
+import { PHPUnitMissingStartFixer } from './Fixers/PHPUnitMissingStartFixer';
 import { OutputLineParser } from './OutputLineParser';
 import { classifyEvent, SuiteAggregator } from './SuiteAggregator';
 import { TestResultCache } from './TestResultCache';
@@ -100,9 +100,9 @@ export class TestOutputParser {
     }
 
     private assignMissingId(testResult: TestFailed | TestIgnored) {
-        const fixed = PHPUnitFixer.assignIdWithoutTestStarted(this.cache, testResult);
+        const fixed = PHPUnitMissingStartFixer.assignIdWithoutTestStarted(this.cache, testResult);
 
-        return PestFixer.assignIdWithoutTestStarted(this.cache, fixed);
+        return PestMissingStartFixer.assignIdWithoutTestStarted(this.cache, fixed);
     }
 
     private mergeFaultDetails(target: TestFailed | TestIgnored, source: TestFailed | TestIgnored) {
