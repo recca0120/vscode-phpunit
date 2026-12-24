@@ -4,7 +4,8 @@ import { interpret } from '../Interpreter/Interpreter';
 import type { PHPUnitXML } from '../PHPUnitXML';
 import { resolveIncludes } from './IncludeResolver';
 import type { ParseResult } from './ParseResult';
-import { extractTests } from './TestExtractor';
+import { PestTestExtractor } from './PestTestExtractor';
+import { PhpUnitTestExtractor } from './PhpUnitTestExtractor';
 
 const textDecoder = new TextDecoder('utf-8');
 
@@ -32,7 +33,9 @@ export class TestParser {
         }
 
         const fileInfo = interpret(ast);
-        const result = extractTests(fileInfo, file, this.phpUnitXML.root());
+        const result =
+            new PestTestExtractor(this.phpUnitXML.root(), file).extract(fileInfo) ??
+            new PhpUnitTestExtractor(file).extract(fileInfo);
 
         if (!result) {
             return undefined;
