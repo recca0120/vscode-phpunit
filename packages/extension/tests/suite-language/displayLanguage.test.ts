@@ -37,7 +37,7 @@ suite(`VS Code in ${language}`, () => {
         );
         const settings = manifest.contributes.configuration.properties;
 
-        assert.strictEqual(reload.title, texts[language].reload);
+        assert.strictEqual(reload.title.value ?? reload.title, texts[language].reload);
         assert.strictEqual(
             settings['phpunit.saveBeforeTest'].description,
             texts[language].saveBeforeTest,
