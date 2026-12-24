@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,6 +10,7 @@ import { detectPestStubs, detectPhpUnitStubs } from '../../test-support/stubs';
 import { datasetNaming } from '../Dataset/DatasetNaming';
 import { initTreeSitter } from '../Interpreter/AstParser/TreeSitter/TreeSitterParser';
 import { TestType } from '../types';
+import { semverGte } from '../utils';
 
 beforeAll(async () => initTreeSitter());
 
@@ -35,6 +37,14 @@ class ${className} extends TestCase
     }
 }
 `;
+
+const phpVersion = () => {
+    try {
+        return execFileSync('php', ['-r', 'echo PHP_VERSION;']).toString();
+    } catch {
+        return '0.0.0';
+    }
+};
 
 describe('TestParser ids match the ids the real runner reports', () => {
     describe.each(detectPhpUnitStubs())('PHPUnit $name', ({ root, binary }) => {
@@ -137,6 +147,62 @@ class TraitAliasTest extends TestCase
                     .map((test) => test.id);
 
                 expect([...parsed].sort()).toEqual([...reported].sort());
+            }
+        });
+    });
+
+    const closureProviderStubs = semverGte(phpVersion(), '8.5.0')
+        ? detectPhpUnitStubs().filter(({ phpUnitVersion }) => semverGte(phpUnitVersion, '13.1.0'))
+        : [];
+
+    describe.each(closureProviderStubs)('PHPUnit $name with PHP 8.5', ({ root, binary }) => {
+        it('names data sets of #[DataProviderClosure] after the ones of #[DataProvider]', {
+            timeout: 60_000,
+        }, () => {
+            const dir = mkdtempSync(join(tmpdir(), 'phpunit-runner-ids-'));
+            onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+            const file = join(dir, 'ClosureProviderTest.php');
+            const content = `<?php
+use PHPUnit\\Framework\\Attributes\\DataProvider;
+use PHPUnit\\Framework\\Attributes\\DataProviderClosure;
+use PHPUnit\\Framework\\TestCase;
+
+class ClosureProviderTest extends TestCase
+{
+    const ROWS = ['one' => [1], [2]];
+
+    #[DataProviderClosure(static function (): array { return self::ROWS; })]
+    #[DataProviderClosure(static function (): iterable { foreach ([1, 2] as $i) { yield "row $i" => [$i]; } })]
+    #[DataProvider('provider')]
+    public function test_provided(int $value): void
+    {
+        $this->assertGreaterThan(0, $value);
+    }
+
+    public static function provider(): array
+    {
+        return ['method' => [1], [2]];
+    }
+}
+`;
+            writeFileSync(file, content);
+            const reported = runnerStartedTestIds(
+                [binary, '--no-configuration', '--teamcity', file],
+                root,
+            );
+
+            for (const [, createParser] of parsers) {
+                const method = findTest(
+                    parseTestFile(content, file, dir, createParser()),
+                    'test_provided',
+                );
+                const labels = (method?.annotations?.dataset as string[] | undefined) ?? [];
+                const parsed = method
+                    ? datasetNaming.fromAnnotations(method, labels).map((child) => child.id)
+                    : [];
+
+                expect(reported).toHaveLength(6);
+                expect(parsed).toEqual(reported);
             }
         });
     });

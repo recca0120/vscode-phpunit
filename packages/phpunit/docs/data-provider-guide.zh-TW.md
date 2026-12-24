@@ -35,6 +35,7 @@ Issue: https://github.com/recca0120/vscode-phpunit/issues/297
 | 19 | Pest `->with(fn() =>)` arrow | ⚠️ | ✅ | ✅ | ✅ | 支援 range()/array literal body |
 | 20 | Pest bound dataset `[fn()=>...]` | N/A | N/A | N/A | ✅ | 以 closure 物件的輸出命名 |
 | 21 | Pest `->with()->with()` combined | ✅ | ✅ | ✅ | ✅ | 笛卡爾積 |
+| 22 | `#[DataProviderClosure]` | ✅ | ✅ | ✅ | ✅ | PHPUnit 13.1+ 與 PHP 8.5+，接在 `#[DataProvider]` 的資料之後 |
 
 ---
 

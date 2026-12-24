@@ -15,6 +15,62 @@ describe.each(parsers)('TestParser on PHPUnit data providers (%s)', (_name, crea
     const givenTest = (file: string, content: string, id: string) =>
         findTest(parse(content, file, createParser()), id);
 
+    describe('#[DataProviderClosure]', () => {
+        const file = phpUnitProject('tests/ClosureProviderTest.php');
+        const givenDataset = (attributes: string) =>
+            givenTest(
+                file,
+                `<?php
+namespace Tests;
+
+use PHPUnit\\Framework\\Attributes\\DataProvider;
+use PHPUnit\\Framework\\Attributes\\DataProviderClosure;
+use PHPUnit\\Framework\\TestCase;
+
+class ClosureProviderTest extends TestCase
+{
+    private const ROWS = ['c1' => [1], 'c2' => [2]];
+
+    ${attributes}
+    public function test_number(int $number): void
+    {
+        $this->assertGreaterThan(0, $number);
+    }
+
+    public static function rows(): array
+    {
+        return ['m1' => [1], [2]];
+    }
+}`,
+                'test_number',
+            )?.annotations?.dataset;
+
+        it.each([
+            [
+                'an array',
+                "#[DataProviderClosure(static function (): array { return ['one' => [1], [2]]; })]",
+                ['data set "one"', 'data set #0'],
+            ],
+            [
+                'a constant of the class',
+                '#[DataProviderClosure(static function (): array { return self::ROWS; })]',
+                ['data set "c1"', 'data set "c2"'],
+            ],
+            [
+                'yields in a loop, with named arguments',
+                '#[DataProviderClosure(closure: static function (): iterable { foreach ([1, 2] as $i) { yield "row $i" => [$i]; } }, validateArgumentCount: false)]',
+                ['data set "row 1"', 'data set "row 2"'],
+            ],
+            [
+                'rows after the ones of #[DataProvider]',
+                "#[DataProviderClosure(static function (): array { return ['k' => [1], [5]]; })]\n    #[DataProvider('rows')]",
+                ['data set "m1"', 'data set #0', 'data set "k"', 'data set #1'],
+            ],
+        ])('lists %s', (_, attributes, expected) => {
+            expect(givenDataset(attributes)).toEqual(expected);
+        });
+    });
+
     describe('several providers on one method (#13)', () => {
         it('concatenates datasets from multiple providers', () => {
             const file = phpUnitProject('tests/MultiProviderTest.php');

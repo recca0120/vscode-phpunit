@@ -74,6 +74,10 @@ const FACTORIES: Record<string, Factory> = {
             ? { kind: 'dataProvider', className, methodName }
             : undefined;
     },
+    DataProviderClosure: (args) => {
+        const closure = args.node(0, 'closure');
+        return closure ? { kind: 'dataProviderClosure', closure } : undefined;
+    },
     Depends: dependsOnMethod('none'),
     DependsUsingDeepClone: dependsOnMethod('deep'),
     DependsUsingShallowClone: dependsOnMethod('shallow'),
