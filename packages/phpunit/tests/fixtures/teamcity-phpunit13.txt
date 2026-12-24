@@ -1,0 +1,314 @@
+PHPUnit 13.5.5 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.6.1
+Configuration: /Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/phpunit.xml
+
+##teamcity[testCount count='59' flowId='83298']
+##teamcity[testSuiteStarted name='/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/phpunit.xml' flowId='83298']
+##teamcity[testSuiteStarted name='default' flowId='83298']
+##teamcity[testSuiteStarted name='Tests\CalculatorTest' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/CalculatorTest.php::\Tests\CalculatorTest' flowId='83298']
+##teamcity[testStarted name='test_sum_item_method_not_call' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/CalculatorTest.php::\Tests\CalculatorTest::test_sum_item_method_not_call' flowId='83298']
+##teamcity[testFailed name='test_sum_item_method_not_call' message='Mockery\Exception\InvalidCountException: Method test(<Any Arguments>) from Mockery_0_App_Item_App_Item should be called|n exactly 1 times but called 0 times.' details='/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/vendor/mockery/mockery/library/Mockery/CountValidator/Exact.php:34|n/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/vendor/mockery/mockery/library/Mockery/Expectation.php:755|n/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/vendor/mockery/mockery/library/Mockery/ExpectationDirector.php:204|n/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/vendor/mockery/mockery/library/Mockery/Container.php:432|n/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/vendor/mockery/mockery/library/Mockery/Container.php:365|n/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/vendor/mockery/mockery/library/Mockery.php:175|n/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/vendor/mockery/mockery/library/Mockery/Adapter/Phpunit/MockeryPHPUnitIntegration.php:70|n/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/vendor/mockery/mockery/library/Mockery/Adapter/Phpunit/MockeryPHPUnitIntegration.php:84|n/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/vendor/mockery/mockery/library/Mockery/Adapter/Phpunit/MockeryPHPUnitIntegrationAssertPostConditions.php:24|n' duration='22' flowId='83298']
+##teamcity[testFinished name='test_sum_item_method_not_call' duration='22' flowId='83298']
+##teamcity[testStarted name='test_throw_exception' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/CalculatorTest.php::\Tests\CalculatorTest::test_throw_exception' flowId='83298']
+##teamcity[testFailed name='test_throw_exception' message='Exception' details='/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/src/Calculator.php:21|n/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/CalculatorTest.php:54|n' duration='1' flowId='83298']
+##teamcity[testFinished name='test_throw_exception' duration='1' flowId='83298']
+##teamcity[testStarted name='test_sum_fail' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/CalculatorTest.php::\Tests\CalculatorTest::test_sum_fail' flowId='83298']
+##teamcity[testFailed name='test_sum_fail' message='Failed asserting that 4 is identical to 3.' details='/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/CalculatorTest.php:26|n' duration='1' flowId='83298']
+##teamcity[testFinished name='test_sum_fail' duration='1' flowId='83298']
+##teamcity[testStarted name='test_sum' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/CalculatorTest.php::\Tests\CalculatorTest::test_sum' flowId='83298']
+##teamcity[testFinished name='test_sum' duration='0' flowId='83298']
+##teamcity[testStarted name='test_sum_item' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/CalculatorTest.php::\Tests\CalculatorTest::test_sum_item' flowId='83298']
+##teamcity[testFinished name='test_sum_item' duration='0' flowId='83298']
+##teamcity[testSuiteFinished name='Tests\CalculatorTest' flowId='83298']
+##teamcity[testSuiteStarted name='Tests\DataProviderAnnotationTest' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderAnnotationTest.php::\Tests\DataProviderAnnotationTest' flowId='83298']
+##teamcity[testStarted name='test_annotation_provider' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderAnnotationTest.php::\Tests\DataProviderAnnotationTest::test_annotation_provider' flowId='83298']
+##teamcity[testFailed name='test_annotation_provider' message='ArgumentCountError: Too few arguments to function Tests\DataProviderAnnotationTest::test_annotation_provider(), 0 passed in /Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/vendor/phpunit/phpunit/src/Framework/TestCase.php on line 1170 and exactly 3 expected' details='/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderAnnotationTest.php:13|n' duration='0' flowId='83298']
+##teamcity[testFinished name='test_annotation_provider' duration='1' flowId='83298']
+##teamcity[testStarted name='test_generator_provider' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderAnnotationTest.php::\Tests\DataProviderAnnotationTest::test_generator_provider' flowId='83298']
+##teamcity[testFailed name='test_generator_provider' message='ArgumentCountError: Too few arguments to function Tests\DataProviderAnnotationTest::test_generator_provider(), 0 passed in /Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/vendor/phpunit/phpunit/src/Framework/TestCase.php on line 1170 and exactly 3 expected' details='/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderAnnotationTest.php:29|n' duration='1' flowId='83298']
+##teamcity[testFinished name='test_generator_provider' duration='1' flowId='83298']
+##teamcity[testStarted name='test_multi_provider' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderAnnotationTest.php::\Tests\DataProviderAnnotationTest::test_multi_provider' flowId='83298']
+##teamcity[testFailed name='test_multi_provider' message='ArgumentCountError: Too few arguments to function Tests\DataProviderAnnotationTest::test_multi_provider(), 0 passed in /Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/vendor/phpunit/phpunit/src/Framework/TestCase.php on line 1170 and exactly 3 expected' details='/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderAnnotationTest.php:44|n' duration='1' flowId='83298']
+##teamcity[testFinished name='test_multi_provider' duration='1' flowId='83298']
+##teamcity[testSuiteFinished name='Tests\DataProviderAnnotationTest' flowId='83298']
+##teamcity[testSuiteStarted name='Tests\AssertionsTest' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AssertionsTest.php::\Tests\AssertionsTest' flowId='83298']
+##teamcity[testStarted name='test_failed' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AssertionsTest.php::\Tests\AssertionsTest::test_failed' flowId='83298']
+##teamcity[testFailed name='test_failed' message='Failed asserting that false is true.' details='/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AssertionsTest.php:27|n' duration='1' flowId='83298']
+##teamcity[testFinished name='test_failed' duration='1' flowId='83298']
+##teamcity[testStarted name='test_is_not_same' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AssertionsTest.php::\Tests\AssertionsTest::test_is_not_same' flowId='83298']
+##teamcity[testFailed name='test_is_not_same' message='Failed asserting that two arrays are identical.' details='/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AssertionsTest.php:32|n' duration='1' type='comparisonFailure' actual='Array &0 |[|n    |'e|' => |'f|',|n    0 => |'g|',|n    1 => |'h|',|n|]' expected='Array &0 |[|n    |'a|' => |'b|',|n    |'c|' => |'d|',|n|]' flowId='83298']
+##teamcity[testFinished name='test_is_not_same' duration='1' flowId='83298']
+##teamcity[testStarted name='test_passed' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AssertionsTest.php::\Tests\AssertionsTest::test_passed' flowId='83298']
+##teamcity[testFinished name='test_passed' duration='0' flowId='83298']
+##teamcity[testStarted name='test_risky' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AssertionsTest.php::\Tests\AssertionsTest::test_risky' flowId='83298']
+##teamcity[testFailed name='test_risky' message='This test did not perform any assertions' details='' duration='0' flowId='83298']
+##teamcity[testFinished name='test_risky' duration='0' flowId='83298']
+##teamcity[testStarted name='test_skipped' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AssertionsTest.php::\Tests\AssertionsTest::test_skipped' flowId='83298']
+##teamcity[testIgnored name='test_skipped' message='The MySQLi extension is not available.' duration='0' flowId='83298']
+##teamcity[testFinished name='test_skipped' duration='0' flowId='83298']
+##teamcity[testStarted name='test_incomplete' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AssertionsTest.php::\Tests\AssertionsTest::test_incomplete' flowId='83298']
+##teamcity[testIgnored name='test_incomplete' message='This test has not been implemented yet.' details='/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AssertionsTest.php:56|n' duration='1' flowId='83298']
+##teamcity[testFinished name='test_incomplete' duration='1' flowId='83298']
+##teamcity[testSuiteFinished name='Tests\AssertionsTest' flowId='83298']
+##teamcity[testSuiteStarted name='Tests\AttributeTest' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AttributeTest.php::\Tests\AttributeTest' flowId='83298']
+##teamcity[testSuiteStarted name='testAdd' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AttributeTest.php::\Tests\AttributeTest::testAdd' flowId='83298']
+##teamcity[testStarted name='testAdd with data set #3' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AttributeTest.php::\Tests\AttributeTest::testAdd with data set #3' flowId='83298']
+##teamcity[testFailed name='testAdd with data set #3' message='Failed asserting that 2 is identical to 3.' details='/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AttributeTest.php:24|n' duration='1' flowId='83298']
+##teamcity[testFinished name='testAdd with data set #3' duration='1' flowId='83298']
+##teamcity[testStarted name='testAdd with data set #0' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AttributeTest.php::\Tests\AttributeTest::testAdd with data set #0' flowId='83298']
+##teamcity[testFinished name='testAdd with data set #0' duration='0' flowId='83298']
+##teamcity[testStarted name='testAdd with data set #1' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AttributeTest.php::\Tests\AttributeTest::testAdd with data set #1' flowId='83298']
+##teamcity[testFinished name='testAdd with data set #1' duration='0' flowId='83298']
+##teamcity[testStarted name='testAdd with data set #2' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AttributeTest.php::\Tests\AttributeTest::testAdd with data set #2' flowId='83298']
+##teamcity[testFinished name='testAdd with data set #2' duration='1' flowId='83298']
+##teamcity[testSuiteFinished name='testAdd' flowId='83298']
+##teamcity[testStarted name='hi' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AttributeTest.php::\Tests\AttributeTest::hi' flowId='83298']
+##teamcity[testFinished name='hi' duration='0' flowId='83298']
+##teamcity[testStarted name='testEmpty' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AttributeTest.php::\Tests\AttributeTest::testEmpty' flowId='83298']
+##teamcity[testFinished name='testEmpty' duration='0' flowId='83298']
+##teamcity[testStarted name='testPush' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AttributeTest.php::\Tests\AttributeTest::testPush' flowId='83298']
+##teamcity[testFinished name='testPush' duration='0' flowId='83298']
+##teamcity[testStarted name='balanceIsInitiallyZero' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AttributeTest.php::\Tests\AttributeTest::balanceIsInitiallyZero' flowId='83298']
+##teamcity[testFinished name='balanceIsInitiallyZero' duration='0' flowId='83298']
+##teamcity[testSuiteFinished name='Tests\AttributeTest' flowId='83298']
+##teamcity[testSuiteStarted name='NoNamespaceTest' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/NoNamespaceTest.php::\NoNamespaceTest' flowId='83298']
+##teamcity[testStarted name='test_no_namespace' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/NoNamespaceTest.php::\NoNamespaceTest::test_no_namespace' flowId='83298']
+##teamcity[testFailed name='test_no_namespace' message='Failed asserting that false is true.' details='/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/NoNamespaceTest.php:9|n' duration='1' flowId='83298']
+##teamcity[testFinished name='test_no_namespace' duration='1' flowId='83298']
+##teamcity[testSuiteFinished name='NoNamespaceTest' flowId='83298']
+##teamcity[testSuiteStarted name='Tests\ConcreteFromAbstractTest' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/ConcreteFromAbstractTest.php::\Tests\ConcreteFromAbstractTest' flowId='83298']
+##teamcity[testStarted name='test_abstract' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AbstractTest.php::\Tests\ConcreteFromAbstractTest::test_abstract' flowId='83298']
+##teamcity[testFailed name='test_abstract' message='This test did not perform any assertions' details='' duration='0' flowId='83298']
+##teamcity[testFinished name='test_abstract' duration='0' flowId='83298']
+##teamcity[testSuiteFinished name='Tests\ConcreteFromAbstractTest' flowId='83298']
+##teamcity[testSuiteStarted name='Tests\ConcreteWithOwnTest' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/ConcreteWithOwnTest.php::\Tests\ConcreteWithOwnTest' flowId='83298']
+##teamcity[testStarted name='test_abstract' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AbstractTest.php::\Tests\ConcreteWithOwnTest::test_abstract' flowId='83298']
+##teamcity[testFailed name='test_abstract' message='This test did not perform any assertions' details='' duration='0' flowId='83298']
+##teamcity[testFinished name='test_abstract' duration='1' flowId='83298']
+##teamcity[testStarted name='test_own_method' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/ConcreteWithOwnTest.php::\Tests\ConcreteWithOwnTest::test_own_method' flowId='83298']
+##teamcity[testFinished name='test_own_method' duration='0' flowId='83298']
+##teamcity[testSuiteFinished name='Tests\ConcreteWithOwnTest' flowId='83298']
+##teamcity[testSuiteStarted name='Tests\DataProviderAttributeTest' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderAttributeTest.php::\Tests\DataProviderAttributeTest' flowId='83298']
+##teamcity[testSuiteStarted name='testAttributeProvider' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderAttributeTest.php::\Tests\DataProviderAttributeTest::testAttributeProvider' flowId='83298']
+##teamcity[testStarted name='testAttributeProvider with data set "two plus three"' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderAttributeTest.php::\Tests\DataProviderAttributeTest::testAttributeProvider with data set "two plus three"' flowId='83298']
+##teamcity[testFinished name='testAttributeProvider with data set "two plus three"' duration='0' flowId='83298']
+##teamcity[testStarted name='testAttributeProvider with data set #0' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderAttributeTest.php::\Tests\DataProviderAttributeTest::testAttributeProvider with data set #0' flowId='83298']
+##teamcity[testFinished name='testAttributeProvider with data set #0' duration='0' flowId='83298']
+##teamcity[testSuiteFinished name='testAttributeProvider' flowId='83298']
+##teamcity[testSuiteStarted name='test_multi_provider' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderAttributeTest.php::\Tests\DataProviderAttributeTest::test_multi_provider' flowId='83298']
+##teamcity[testStarted name='test_multi_provider with data set "one plus one"' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderAttributeTest.php::\Tests\DataProviderAttributeTest::test_multi_provider with data set "one plus one"' flowId='83298']
+##teamcity[testFinished name='test_multi_provider with data set "one plus one"' duration='0' flowId='83298']
+##teamcity[testStarted name='test_multi_provider with data set #0' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderAttributeTest.php::\Tests\DataProviderAttributeTest::test_multi_provider with data set #0' flowId='83298']
+##teamcity[testFinished name='test_multi_provider with data set #0' duration='0' flowId='83298']
+##teamcity[testSuiteFinished name='test_multi_provider' flowId='83298']
+##teamcity[testSuiteFinished name='Tests\DataProviderAttributeTest' flowId='83298']
+##teamcity[testSuiteStarted name='Tests\DataProviderLoopTest' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderLoopTest.php::\Tests\DataProviderLoopTest' flowId='83298']
+##teamcity[testSuiteStarted name='test_for_loop_provider' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderLoopTest.php::\Tests\DataProviderLoopTest::test_for_loop_provider' flowId='83298']
+##teamcity[testStarted name='test_for_loop_provider with data set "case 0"' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderLoopTest.php::\Tests\DataProviderLoopTest::test_for_loop_provider with data set "case 0"' flowId='83298']
+##teamcity[testFinished name='test_for_loop_provider with data set "case 0"' duration='0' flowId='83298']
+##teamcity[testStarted name='test_for_loop_provider with data set "case 1"' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderLoopTest.php::\Tests\DataProviderLoopTest::test_for_loop_provider with data set "case 1"' flowId='83298']
+##teamcity[testFinished name='test_for_loop_provider with data set "case 1"' duration='0' flowId='83298']
+##teamcity[testStarted name='test_for_loop_provider with data set "case 2"' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderLoopTest.php::\Tests\DataProviderLoopTest::test_for_loop_provider with data set "case 2"' flowId='83298']
+##teamcity[testFinished name='test_for_loop_provider with data set "case 2"' duration='1' flowId='83298']
+##teamcity[testSuiteFinished name='test_for_loop_provider' flowId='83298']
+##teamcity[testSuiteStarted name='test_foreach_array_provider' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderLoopTest.php::\Tests\DataProviderLoopTest::test_foreach_array_provider' flowId='83298']
+##teamcity[testStarted name='test_foreach_array_provider with data set "alpha"' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderLoopTest.php::\Tests\DataProviderLoopTest::test_foreach_array_provider with data set "alpha"' flowId='83298']
+##teamcity[testFinished name='test_foreach_array_provider with data set "alpha"' duration='0' flowId='83298']
+##teamcity[testStarted name='test_foreach_array_provider with data set "beta"' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderLoopTest.php::\Tests\DataProviderLoopTest::test_foreach_array_provider with data set "beta"' flowId='83298']
+##teamcity[testFinished name='test_foreach_array_provider with data set "beta"' duration='0' flowId='83298']
+##teamcity[testStarted name='test_foreach_array_provider with data set "gamma"' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderLoopTest.php::\Tests\DataProviderLoopTest::test_foreach_array_provider with data set "gamma"' flowId='83298']
+##teamcity[testFinished name='test_foreach_array_provider with data set "gamma"' duration='0' flowId='83298']
+##teamcity[testSuiteFinished name='test_foreach_array_provider' flowId='83298']
+##teamcity[testSuiteStarted name='test_foreach_const_provider' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderLoopTest.php::\Tests\DataProviderLoopTest::test_foreach_const_provider' flowId='83298']
+##teamcity[testStarted name='test_foreach_const_provider with data set "alpha"' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderLoopTest.php::\Tests\DataProviderLoopTest::test_foreach_const_provider with data set "alpha"' flowId='83298']
+##teamcity[testFinished name='test_foreach_const_provider with data set "alpha"' duration='0' flowId='83298']
+##teamcity[testStarted name='test_foreach_const_provider with data set "beta"' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderLoopTest.php::\Tests\DataProviderLoopTest::test_foreach_const_provider with data set "beta"' flowId='83298']
+##teamcity[testFinished name='test_foreach_const_provider with data set "beta"' duration='0' flowId='83298']
+##teamcity[testStarted name='test_foreach_const_provider with data set "gamma"' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderLoopTest.php::\Tests\DataProviderLoopTest::test_foreach_const_provider with data set "gamma"' flowId='83298']
+##teamcity[testFinished name='test_foreach_const_provider with data set "gamma"' duration='0' flowId='83298']
+##teamcity[testSuiteFinished name='test_foreach_const_provider' flowId='83298']
+##teamcity[testSuiteFinished name='Tests\DataProviderLoopTest' flowId='83298']
+##teamcity[testSuiteStarted name='Tests\ExtendsVendorBaseTest' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/ExtendsVendorBaseTest.php::\Tests\ExtendsVendorBaseTest' flowId='83298']
+##teamcity[testStarted name='test_from_vendor_base' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/VendorBaseTestCase.php::\Tests\ExtendsVendorBaseTest::test_from_vendor_base' flowId='83298']
+##teamcity[testFinished name='test_from_vendor_base' duration='0' flowId='83298']
+##teamcity[testStarted name='test_own' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/ExtendsVendorBaseTest.php::\Tests\ExtendsVendorBaseTest::test_own' flowId='83298']
+##teamcity[testFinished name='test_own' duration='0' flowId='83298']
+##teamcity[testSuiteFinished name='Tests\ExtendsVendorBaseTest' flowId='83298']
+##teamcity[testSuiteStarted name='Tests\Feature\ExampleTest' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/Feature/ExampleTest.php::\Tests\Feature\ExampleTest' flowId='83298']
+##teamcity[testStarted name='test_that_true_is_true' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/Feature/ExampleTest.php::\Tests\Feature\ExampleTest::test_that_true_is_true' flowId='83298']
+##teamcity[testFinished name='test_that_true_is_true' duration='0' flowId='83298']
+##teamcity[testSuiteFinished name='Tests\Feature\ExampleTest' flowId='83298']
+##teamcity[testSuiteStarted name='Tests\Feature\SubFolder\ExampleTest' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/Feature/SubFolder/ExampleTest.php::\Tests\Feature\SubFolder\ExampleTest' flowId='83298']
+##teamcity[testStarted name='test_that_true_is_true' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/Feature/SubFolder/ExampleTest.php::\Tests\Feature\SubFolder\ExampleTest::test_that_true_is_true' flowId='83298']
+##teamcity[testFinished name='test_that_true_is_true' duration='0' flowId='83298']
+##teamcity[testSuiteFinished name='Tests\Feature\SubFolder\ExampleTest' flowId='83298']
+##teamcity[testSuiteStarted name='Tests\OnlyInheritsVendorBaseTest' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/OnlyInheritsVendorBaseTest.php::\Tests\OnlyInheritsVendorBaseTest' flowId='83298']
+##teamcity[testStarted name='test_from_vendor_base' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/VendorBaseTestCase.php::\Tests\OnlyInheritsVendorBaseTest::test_from_vendor_base' flowId='83298']
+##teamcity[testFinished name='test_from_vendor_base' duration='1' flowId='83298']
+##teamcity[testSuiteFinished name='Tests\OnlyInheritsVendorBaseTest' flowId='83298']
+##teamcity[testSuiteStarted name='Tests\RequireTraitTest' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/RequireTraitTest.php::\Tests\RequireTraitTest' flowId='83298']
+##teamcity[testStarted name='test_own' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/RequireTraitTest.php::\Tests\RequireTraitTest::test_own' flowId='83298']
+##teamcity[testFinished name='test_own' duration='0' flowId='83298']
+##teamcity[testStarted name='test_from_required_trait' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/support/RequiredTrait.php::\Tests\RequireTraitTest::test_from_required_trait' flowId='83298']
+##teamcity[testFinished name='test_from_required_trait' duration='0' flowId='83298']
+##teamcity[testSuiteFinished name='Tests\RequireTraitTest' flowId='83298']
+##teamcity[testSuiteStarted name='Tests\SharedTraitUserTest' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/SharedTraitUserTest.php::\Tests\SharedTraitUserTest' flowId='83298']
+##teamcity[testStarted name='test_own' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/SharedTraitUserTest.php::\Tests\SharedTraitUserTest::test_own' flowId='83298']
+##teamcity[testFinished name='test_own' duration='0' flowId='83298']
+##teamcity[testStarted name='test_from_shared_trait' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/Concerns/SharedTests.php::\Tests\SharedTraitUserTest::test_from_shared_trait' flowId='83298']
+##teamcity[testFinished name='test_from_shared_trait' duration='0' flowId='83298']
+##teamcity[testSuiteFinished name='Tests\SharedTraitUserTest' flowId='83298']
+##teamcity[testSuiteStarted name='Tests\StaticMethodTest' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/StaticMethodTest.php::\Tests\StaticMethodTest' flowId='83298']
+##teamcity[testStarted name='test_static_public_fail' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/StaticMethodTest.php::\Tests\StaticMethodTest::test_static_public_fail' flowId='83298']
+##teamcity[testFailed name='test_static_public_fail' message='This test did not perform any assertions' details='' duration='1' flowId='83298']
+##teamcity[testFinished name='test_static_public_fail' duration='1' flowId='83298']
+##teamcity[testSuiteFinished name='Tests\StaticMethodTest' flowId='83298']
+##teamcity[testSuiteStarted name='Tests\SubFolder\UseTraitTest' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/SubFolder/UseTraitTest.php::\Tests\SubFolder\UseTraitTest' flowId='83298']
+##teamcity[testStarted name='test_from_trait' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/SubFolder/UseTraitTest.php::\Tests\SubFolder\UseTraitTest::test_from_trait' flowId='83298']
+##teamcity[testFinished name='test_from_trait' duration='0' flowId='83298']
+##teamcity[testStarted name='test_shared' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/SubFolder/UseTraitTest.php::\Tests\SubFolder\UseTraitTest::test_shared' flowId='83298']
+##teamcity[testFinished name='test_shared' duration='0' flowId='83298']
+##teamcity[testStarted name='test_from_another' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/SubFolder/UseTraitTest.php::\Tests\SubFolder\UseTraitTest::test_from_another' flowId='83298']
+##teamcity[testFinished name='test_from_another' duration='0' flowId='83298']
+##teamcity[testStarted name='test_shared_alias' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/SubFolder/UseTraitTest.php::\Tests\SubFolder\UseTraitTest::test_shared_alias' flowId='83298']
+##teamcity[testFinished name='test_shared_alias' duration='0' flowId='83298']
+##teamcity[testSuiteFinished name='Tests\SubFolder\UseTraitTest' flowId='83298']
+##teamcity[testSuiteStarted name='Tests\TestWithAttributeTest' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/TestWithAttributeTest.php::\Tests\TestWithAttributeTest' flowId='83298']
+##teamcity[testSuiteStarted name='testWithInline' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/TestWithAttributeTest.php::\Tests\TestWithAttributeTest::testWithInline' flowId='83298']
+##teamcity[testStarted name='testWithInline with data set #0' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/TestWithAttributeTest.php::\Tests\TestWithAttributeTest::testWithInline with data set #0' flowId='83298']
+##teamcity[testFinished name='testWithInline with data set #0' duration='0' flowId='83298']
+##teamcity[testStarted name='testWithInline with data set #1' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/TestWithAttributeTest.php::\Tests\TestWithAttributeTest::testWithInline with data set #1' flowId='83298']
+##teamcity[testFinished name='testWithInline with data set #1' duration='0' flowId='83298']
+##teamcity[testSuiteFinished name='testWithInline' flowId='83298']
+##teamcity[testSuiteStarted name='testWithJson' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/TestWithAttributeTest.php::\Tests\TestWithAttributeTest::testWithJson' flowId='83298']
+##teamcity[testStarted name='testWithJson with data set #0' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/TestWithAttributeTest.php::\Tests\TestWithAttributeTest::testWithJson with data set #0' flowId='83298']
+##teamcity[testFinished name='testWithJson with data set #0' duration='0' flowId='83298']
+##teamcity[testStarted name='testWithJson with data set #1' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/TestWithAttributeTest.php::\Tests\TestWithAttributeTest::testWithJson with data set #1' flowId='83298']
+##teamcity[testFinished name='testWithJson with data set #1' duration='0' flowId='83298']
+##teamcity[testSuiteFinished name='testWithJson' flowId='83298']
+##teamcity[testSuiteFinished name='Tests\TestWithAttributeTest' flowId='83298']
+##teamcity[testSuiteStarted name='Tests\Unit\ExampleTest' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/Unit/ExampleTest.php::\Tests\Unit\ExampleTest' flowId='83298']
+##teamcity[testStarted name='test_that_true_is_true' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/Unit/ExampleTest.php::\Tests\Unit\ExampleTest::test_that_true_is_true' flowId='83298']
+##teamcity[testFinished name='test_that_true_is_true' duration='0' flowId='83298']
+##teamcity[testSuiteFinished name='Tests\Unit\ExampleTest' flowId='83298']
+##teamcity[testSuiteStarted name='Tests\Unit\SubFolder\ExampleTest' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/Unit/SubFolder/ExampleTest.php::\Tests\Unit\SubFolder\ExampleTest' flowId='83298']
+##teamcity[testStarted name='test_that_true_is_true' locationHint='php_qn:///Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/Unit/SubFolder/ExampleTest.php::\Tests\Unit\SubFolder\ExampleTest::test_that_true_is_true' flowId='83298']
+##teamcity[testFinished name='test_that_true_is_true' duration='0' flowId='83298']
+##teamcity[testSuiteFinished name='Tests\Unit\SubFolder\ExampleTest' flowId='83298']
+##teamcity[testSuiteFinished name='default' flowId='83298']
+##teamcity[testSuiteFinished name='/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/phpunit.xml' flowId='83298']
+Time: 00:00.054, Memory: 24.00 MB
+
+There were 3 PHPUnit test runner warnings:
+
+1) Class Tests\AbstractTest declared in /Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AbstractTest.php is abstract
+
+2) No tests found in class "Tests\SubFolder\HasPropertyTest".
+
+3) No tests found in class "Tests\SubFolder\LeadingCommentsTest".
+
+--
+
+There were 5 errors:
+
+1) Tests\CalculatorTest::test_sum_item_method_not_call
+Mockery\Exception\InvalidCountException: Method test(<Any Arguments>) from Mockery_0_App_Item_App_Item should be called
+ exactly 1 times but called 0 times.
+
+/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/vendor/mockery/mockery/library/Mockery/CountValidator/Exact.php:34
+/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/vendor/mockery/mockery/library/Mockery/Expectation.php:755
+/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/vendor/mockery/mockery/library/Mockery/ExpectationDirector.php:204
+/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/vendor/mockery/mockery/library/Mockery/Container.php:432
+/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/vendor/mockery/mockery/library/Mockery/Container.php:365
+/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/vendor/mockery/mockery/library/Mockery.php:175
+/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/vendor/mockery/mockery/library/Mockery/Adapter/Phpunit/MockeryPHPUnitIntegration.php:70
+/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/vendor/mockery/mockery/library/Mockery/Adapter/Phpunit/MockeryPHPUnitIntegration.php:84
+/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/vendor/mockery/mockery/library/Mockery/Adapter/Phpunit/MockeryPHPUnitIntegrationAssertPostConditions.php:24
+
+2) Tests\CalculatorTest::test_throw_exception
+Exception: 
+
+/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/src/Calculator.php:21
+/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/CalculatorTest.php:54
+
+3) Tests\DataProviderAnnotationTest::test_annotation_provider
+ArgumentCountError: Too few arguments to function Tests\DataProviderAnnotationTest::test_annotation_provider(), 0 passed in /Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/vendor/phpunit/phpunit/src/Framework/TestCase.php on line 1170 and exactly 3 expected
+
+/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderAnnotationTest.php:13
+
+4) Tests\DataProviderAnnotationTest::test_generator_provider
+ArgumentCountError: Too few arguments to function Tests\DataProviderAnnotationTest::test_generator_provider(), 0 passed in /Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/vendor/phpunit/phpunit/src/Framework/TestCase.php on line 1170 and exactly 3 expected
+
+/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderAnnotationTest.php:29
+
+5) Tests\DataProviderAnnotationTest::test_multi_provider
+ArgumentCountError: Too few arguments to function Tests\DataProviderAnnotationTest::test_multi_provider(), 0 passed in /Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/v13/vendor/phpunit/phpunit/src/Framework/TestCase.php on line 1170 and exactly 3 expected
+
+/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/DataProviderAnnotationTest.php:44
+
+--
+
+There were 5 failures:
+
+1) Tests\CalculatorTest::test_sum_fail
+Failed asserting that 4 is identical to 3.
+
+/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/CalculatorTest.php:26
+
+2) Tests\AssertionsTest::test_failed
+Failed asserting that false is true.
+
+/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AssertionsTest.php:27
+
+3) Tests\AssertionsTest::test_is_not_same
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+ Array &0 [
+-    'a' => 'b',
+-    'c' => 'd',
++    'e' => 'f',
++    0 => 'g',
++    1 => 'h',
+ ]
+
+/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AssertionsTest.php:32
+
+4) Tests\AttributeTest::testAdd#3 with data (1, 1, 3)
+Failed asserting that 2 is identical to 3.
+
+/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AttributeTest.php:24
+
+5) NoNamespaceTest::test_no_namespace
+Failed asserting that false is true.
+
+/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/NoNamespaceTest.php:9
+
+--
+
+There were 4 risky tests:
+
+1) Tests\AssertionsTest::test_risky
+This test did not perform any assertions
+
+/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AssertionsTest.php:35
+
+2) Tests\ConcreteFromAbstractTest::test_abstract
+This test did not perform any assertions
+
+/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AbstractTest.php:9
+
+3) Tests\ConcreteWithOwnTest::test_abstract
+This test did not perform any assertions
+
+/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/AbstractTest.php:9
+
+4) Tests\StaticMethodTest::test_static_public_fail
+This test did not perform any assertions
+
+/Users/recca0120/Desktop/vscode-phpunit/packages/phpunit/tests/fixtures/phpunit-stub/tests/StaticMethodTest.php:9
+
+ERRORS!
+Tests: 59, Assertions: 51, Errors: 5, Failures: 5, PHPUnit Warnings: 3, PHPUnit Deprecations: 2, Skipped: 1, Incomplete: 1, Risky: 4.

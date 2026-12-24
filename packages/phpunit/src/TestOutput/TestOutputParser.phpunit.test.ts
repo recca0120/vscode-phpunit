@@ -267,6 +267,57 @@ describe('PHPUnit TestOutputParser Text', () => {
         );
     });
 
+    const hint = "locationHint='php_qn:///srv/tests/FailsTest.php::\\Tests\\FailsTest' flowId='1'";
+    const fault =
+        "name='Tests\\FailsTest' message='RuntimeException: class' details='/srv/tests/FailsTest.php:3|n' duration='0' flowId='1'";
+
+    it.each([
+        [
+            'PHPUnit 10 and 11',
+            [`##teamcity[testFailed ${fault}]`, `##teamcity[testSuiteFinished ${fault}]`],
+        ],
+        [
+            'PHPUnit 12',
+            [
+                `##teamcity[testFailed ${fault}]`,
+                `##teamcity[testSuiteFinished ${fault}]`,
+                "##teamcity[testSuiteFinished name='Tests\\FailsTest' flowId='1']",
+            ],
+        ],
+        [
+            'PHPUnit 13',
+            [
+                "##teamcity[testStarted name='Tests\\FailsTest' flowId='1']",
+                `##teamcity[testFailed ${fault}]`,
+                "##teamcity[testFinished name='Tests\\FailsTest' duration='0' flowId='1']",
+                "##teamcity[testSuiteFinished name='Tests\\FailsTest' flowId='1']",
+            ],
+        ],
+    ])('reports a class that fails in setUpBeforeClass once with %s', (_, printed) => {
+        parser.parse("##teamcity[testSuiteStarted name='default' flowId='1']");
+        parser.parse(`##teamcity[testSuiteStarted name='Tests\\FailsTest' ${hint}]`);
+
+        const results = printed.map((line) => parser.parse(line)).filter((result) => !!result);
+
+        expect(results).toEqual([
+            expect.objectContaining({
+                event: TeamcityEvent.testFailed,
+                id: 'Fails (Tests\\Fails)',
+                file: '/srv/tests/FailsTest.php',
+                message: 'RuntimeException: class',
+                details: [{ file: '/srv/tests/FailsTest.php', line: 3 }],
+            }),
+        ]);
+        expect(parser.parse("##teamcity[testSuiteFinished name='default' flowId='1']")).toEqual(
+            expect.objectContaining({
+                event: TeamcityEvent.testSuiteFinished,
+                passed: 0,
+                failed: 1,
+                skipped: 0,
+            }),
+        );
+    });
+
     it('reports a test that fails in setUp, for which PHPUnit 10 and later print no testStarted', () => {
         const contents = [
             `##teamcity[testSuiteStarted name='App\\Tests\\Ecommerce\\Offer\\Synchronizer\\PriceSynchronizerTest' locationHint='php_qn:///srv/app/tests/Ecommerce/Offer/Synchronizer/PriceSynchronizerTest.php::\\App\\Tests\\Ecommerce\\Offer\\Synchronizer\\PriceSynchronizerTest' flowId='5161']`,
