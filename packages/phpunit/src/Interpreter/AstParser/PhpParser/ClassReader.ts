@@ -1,4 +1,5 @@
 import type { AstNode, TraitAdaptationNode } from '../AstNode';
+import { givesRows } from '../givesRows';
 import type { CommentAndAttributeReader } from './CommentAndAttributeReader';
 import type { NodeReader, Readers } from './NodeReader';
 import { NOWHERE, nameOf, optionalNameOf, type RawNode, toLocation } from './rawNode';
@@ -52,11 +53,15 @@ export class ClassReader {
             name: nameOf(raw.name),
             visibility: raw.visibility ?? '',
             isAbstract: raw.isAbstract === true,
-            body: raw.body ? this.nodes.statementsIn(raw.body) : undefined,
+            body: raw.body ? this.readMethodBody(raw.body) : undefined,
             leadingComments: this.notes.readComments(raw),
             attrGroups: this.notes.readAttributes(raw),
             loc: toLocation(this.nodes.source.withoutAttributes(raw)) ?? NOWHERE,
         };
+    }
+
+    private readMethodBody(body: RawNode): AstNode[] {
+        return givesRows(body.loc?.source ?? '') ? this.nodes.statementsIn(body) : [];
     }
 
     private readTraitUse(raw: RawNode): AstNode {
