@@ -1,5 +1,12 @@
 import { execSync } from 'node:child_process';
-import { mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import {
+    mkdirSync,
+    readFileSync,
+    realpathSync,
+    rmSync,
+    symlinkSync,
+    writeFileSync,
+} from 'node:fs';
 import { platform, tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { defineConfig } from '@vscode/test-cli';
@@ -14,6 +21,17 @@ const e2eBase = join(
 
 function userDataDirArgs(label) {
     return ['--user-data-dir', join(e2eBase, label)];
+}
+
+function installedExtensionsUserDataDirArgs(label) {
+    const installed = resolve(import.meta.dirname, '.vscode-test/user-data');
+    const link = join(e2eBase, label);
+    mkdirSync(installed, { recursive: true });
+    mkdirSync(e2eBase, { recursive: true });
+    rmSync(link, { recursive: true, force: true });
+    symlinkSync(installed, link, 'junction');
+
+    return ['--user-data-dir', link];
 }
 
 function temporaryWorkspace(source) {
@@ -554,6 +572,35 @@ class CalculatorTest extends TestCase
             ...userDataDirArgs('test-explorer'),
         ],
     });
+}
+
+{
+    const root = watchingWorkspace('without-phpunit', {
+        'phpunit.xml': testsuite('tests'),
+        'tests/ATest.php': testCase('ATest'),
+    });
+    const files = 'out/tests/suite-language/**/*.test.js';
+    configs.push(
+        {
+            label: 'language:en',
+            files,
+            mocha: mochaOpts,
+            launchArgs: [root, '--disable-extensions', ...userDataDirArgs('language-en')],
+            env: { DISPLAY_LANGUAGE: 'en' },
+        },
+        {
+            label: 'language:zh-tw',
+            files,
+            mocha: mochaOpts,
+            installExtensions: ['MS-CEINTL.vscode-language-pack-zh-hant'],
+            launchArgs: [
+                root,
+                '--locale=zh-tw',
+                ...installedExtensionsUserDataDirArgs('language-zh-tw'),
+            ],
+            env: { DISPLAY_LANGUAGE: 'zh-tw' },
+        },
+    );
 }
 
 const issue381Root = join(fixturesPath, 'issue-381/php-project');
