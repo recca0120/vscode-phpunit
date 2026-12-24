@@ -1,4 +1,6 @@
-# Pest v1 / v2 / v3 ID Format Comparison
+# Pest ID Format Comparison (v1 – v5)
+
+> v4 與 v5 的 Teamcity 格式和 v3 相同（以 4.4.1、5.5.0 實測），差別是 `locationHint` 可能是相對路徑：`pest_qn://tests/Unit/DatasetTest.php::it adds numbers`。下文的 v3 同時代表 v4 與 v5。
 
 以 `it adds numbers` (named dataset) 和 `it validates emails` (inline dataset) 為例。
 
@@ -131,4 +133,4 @@ v1 does NOT emit `testSuiteStarted` for dataset parent methods — only class-le
 | **testStarted** | human-readable + `pest_qn://` | **相同** | **相同** |
 | **testFinished/testFailed** | human-readable | **相同** | **相同** |
 
-**v1 結論**: v1 和 v3 格式幾乎相同（都用 `pest_qn://` + human-readable name），唯一差異是 v1 不會對 dataset parent 發送 `testSuiteStarted`。evaluable 格式是 v2 獨有的。
+**v1 結論**: v1 和 v3 格式幾乎相同（都用 `pest_qn://` + human-readable name），差異是 v1 不會對 dataset parent 發送 `testSuiteStarted`，具名 dataset 的名稱也沒有 `dataset` 前綴。evaluable 格式是 v2 獨有的。

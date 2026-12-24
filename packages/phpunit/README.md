@@ -396,6 +396,8 @@ pnpm test      # vitest
 ## Docs
 
 - [Data Provider Complete Guide](docs/data-provider-guide.md)
+- [Printer format variables](docs/format-variables.md)
+- [Pest ID formats by version](docs/pest-id-formats.md) (Traditional Chinese)
 
 ## License
 

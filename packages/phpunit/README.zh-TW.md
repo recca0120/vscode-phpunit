@@ -395,6 +395,8 @@ pnpm test      # vitest
 ## 文件
 
 - [Data Provider 完整指南](docs/data-provider-guide.zh-TW.md)
+- [Printer 格式變數](docs/format-variables.md)（英文）
+- [各版本 Pest 的 ID 格式](docs/pest-id-formats.md)
 
 ## 授權
 
