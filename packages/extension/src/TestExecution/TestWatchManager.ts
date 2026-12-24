@@ -2,6 +2,7 @@ import { inject, injectable } from 'inversify';
 import {
     type CancellationToken,
     type EventEmitter,
+    l10n,
     type TestItem,
     type TestRunProfile,
     TestRunRequest,
@@ -58,7 +59,9 @@ export class TestWatchManager {
                 .then(() => this.handler.startTestRun(request))
                 .catch((err) => {
                     const message = err instanceof Error ? err.message : String(err);
-                    window.showErrorMessage(`PHPUnit: Failed to run continuous tests: ${message}`);
+                    window.showErrorMessage(
+                        l10n.t('PHPUnit: Failed to run continuous tests: {0}', message),
+                    );
                 });
         });
     }

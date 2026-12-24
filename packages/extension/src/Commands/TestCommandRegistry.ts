@@ -2,6 +2,7 @@ import {
     CancellationTokenSource,
     commands,
     type Disposable,
+    l10n,
     type TestItem,
     type TestRunProfile,
     type TestRunRequest,
@@ -57,14 +58,16 @@ export class TestCommandRegistry {
 
             if (groups.length === 0) {
                 window.showInformationMessage(
-                    'No PHPUnit groups found. Add @group annotations or #[Group] attributes to your tests.',
+                    l10n.t(
+                        'No PHPUnit groups found. Add @group annotations or #[Group] attributes to your tests.',
+                    ),
                 );
                 return;
             }
 
             const selected = await window.showQuickPick(groups, {
-                placeHolder: 'Select a PHPUnit group to run',
-                title: 'Run Tests by Group',
+                placeHolder: l10n.t('Select a PHPUnit group to run'),
+                title: l10n.t('Run Tests by Group'),
             });
             if (!selected) {
                 return;
