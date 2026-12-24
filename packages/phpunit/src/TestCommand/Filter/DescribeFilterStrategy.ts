@@ -5,7 +5,7 @@ export class DescribeFilterStrategy extends FilterStrategy {
     filter() {
         return this.joinFilters(
             this.dependsFilter(),
-            this.testDefinition.file ? encodeURIComponent(this.testDefinition.file) : undefined,
+            this.testDefinition.file ? this.encode(this.testDefinition.file) : undefined,
         );
     }
 
