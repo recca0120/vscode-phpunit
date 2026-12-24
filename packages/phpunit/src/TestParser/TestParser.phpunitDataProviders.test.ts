@@ -318,6 +318,12 @@ class LoopProviderTest extends TestCase
             ).toEqual(expect.objectContaining({ annotations: { dataProvider: ['provider'] } }));
         });
 
+        it('for loop without a start, condition or update has no static labels', () => {
+            expect(givenProviderTest('for (;;) { yield "case" => [1]; break; }')).toEqual(
+                expect.objectContaining({ annotations: { dataProvider: ['provider'] } }),
+            );
+        });
+
         it('while loop bounded by a constant has no static labels', () => {
             expect(
                 givenProviderTest('$i = 2; while ($i > LIMIT) { yield "case $i" => [$i]; $i--; }'),
