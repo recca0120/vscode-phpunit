@@ -1,5 +1,7 @@
 import { join, normalize, relative } from 'node:path';
+import { minimatch } from 'minimatch';
 import { URI } from 'vscode-uri';
+import { toPosixPath } from '../utils';
 import type { TestSuite } from './PHPUnitXML';
 
 export class TestGlobPattern {
@@ -24,6 +26,12 @@ export class TestGlobPattern {
         }
 
         this.items.push(TestGlobPattern.normalizePath(...args));
+    }
+
+    matches(path: string): boolean {
+        const file = toPosixPath(relative(this.root, path));
+
+        return this.items.some((item) => minimatch(file, item, { dot: true, nocase: true }));
     }
 
     toRelativePattern() {

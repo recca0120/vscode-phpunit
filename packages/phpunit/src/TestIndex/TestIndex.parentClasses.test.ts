@@ -139,6 +139,31 @@ require_once __DIR__.'/../support/BaseCase.php';`),
         ]);
     });
 
+    it('inherits the tests again when a deleted parent comes back', async () => {
+        await writeFiles({
+            'composer.json': JSON.stringify({
+                autoload: { 'psr-4': { 'Support\\': 'support/' } },
+            }),
+            'support/BaseCase.php': baseCase('test_base'),
+            'support/RootCase.php': rootCase,
+            'tests/ChildTest.php': childTest(),
+        });
+        const testIndex = givenTestIndex();
+        await testIndex.update(uriOf('tests/ChildTest.php'));
+
+        await rm(join(root, 'support/BaseCase.php'));
+        await testIndex.remove(uriOf('support/BaseCase.php'));
+        expect(methodsOf(testIndex, 'tests/ChildTest.php')).toEqual(['test_child']);
+
+        await writeFiles({ 'support/BaseCase.php': baseCase('test_again') });
+        await testIndex.update(uriOf('support/BaseCase.php'));
+        expect(methodsOf(testIndex, 'tests/ChildTest.php')).toEqual([
+            'test_again',
+            'test_child',
+            'test_root',
+        ]);
+    });
+
     it('updates only the tests in a testsuite when the parent of a parent changes', async () => {
         await writeFiles({
             'composer.json': JSON.stringify({

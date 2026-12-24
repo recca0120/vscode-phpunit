@@ -26,6 +26,11 @@ export class ComposerAutoload {
             });
     }
 
+    async directories(): Promise<string[]> {
+        const composer = await this.loadComposer();
+        return Object.values(composer?.autoload?.['psr-4'] ?? {}).flat();
+    }
+
     async devDirectories(): Promise<string[]> {
         const composer = await this.loadComposer();
         return Object.values(composer?.['autoload-dev']?.['psr-4'] ?? {}).flat();
