@@ -1,13 +1,12 @@
 import { mapArgv, parseArgv } from '../Configuration/arguments';
 import { CMD_TEMPLATE, CMD_TEMPLATE_QUOTED } from '../constants';
-import type { PathMapper } from '../Path/PathMapper';
+import type { PathResolver } from '../Path/PathResolver';
 import type { Arg, Invocation } from './Invocation';
 import type { SpawnSpec } from './SpawnSpec';
 import { quoteForRemote, remoteCommandStart } from './sshCommand';
 import { VARIABLE } from './templateSegments';
 
 export interface CommandLauncher {
-    readonly paths: PathMapper;
     toSpawnSpec(invocation: Invocation): SpawnSpec;
 }
 
@@ -43,8 +42,7 @@ export class TemplateCommandLauncher implements CommandLauncher {
 
     constructor(
         private readonly template: string,
-        readonly paths: PathMapper,
-        private readonly resolveVariables: (text: string) => string = (text) => text,
+        private readonly paths: PathResolver,
     ) {
         this.runsInShell = runsInShell(template);
     }
@@ -62,7 +60,7 @@ export class TemplateCommandLauncher implements CommandLauncher {
         const command = this.fillTemplate(template, variables);
         const [runtime, ...args] = this.restoreIntactArgs(parseArgv(command), intactArgs)
             .filter((input) => !!input)
-            .map((input) => this.resolveVariables(input).trim())
+            .map((input) => this.paths.resolveVariables(input).trim())
             .map((input) =>
                 [...remoteValues].reduce(
                     (text, [token, value]) => text.split(token).join(value),
@@ -118,7 +116,7 @@ export class TemplateCommandLauncher implements CommandLauncher {
 
         const quoted = mapArgv(template.slice(start), (argument, isQuoted) =>
             argument.replace(VARIABLE, (name, offset: number) => {
-                const value = this.resolveVariables(name);
+                const value = this.paths.resolveVariables(name);
                 if (value === name) {
                     return name;
                 }

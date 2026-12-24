@@ -1,5 +1,7 @@
 # vscode-phpunit
 
+[English](README.md)
+
 **PHPUnit & Pest Test Explorer** VS Code 擴充套件的 Monorepo。
 
 [![Version](https://vsmarketplacebadges.dev/version/recca0120.vscode-phpunit.svg)](https://marketplace.visualstudio.com/items?itemName=recca0120.vscode-phpunit)
@@ -15,7 +17,7 @@
 
 ### packages/phpunit
 
-核心函式庫，負責解析 PHPUnit/Pest 測試檔案（透過 tree-sitter WASM，php-parser 作為備援）、建構命令列、處理測試輸出。它不知道 VS Code 的存在，由 extension 把它組合進 Test Explorer。以 `@vscode-phpunit/phpunit` 發佈。
+核心函式庫，負責解析 PHPUnit/Pest 測試檔案（透過 tree-sitter WASM，php-parser 作為備援）、建構命令列、處理測試輸出。它不知道 VS Code 的存在，由 extension 把它組合進 Test Explorer。它沒有發佈到 npm：extension 直接從這個 workspace 以 `@vscode-phpunit/phpunit` 引用。
 
 - **建置**：`tsup` 輸出 ESM/CJS 到 `dist/`，並複製 `tree-sitter.wasm` / `tree-sitter-php.wasm` 到 `dist/`。
 - **測試**：Vitest
@@ -32,7 +34,7 @@ VS Code 擴充套件，整合原生 Test Explorer UI。以 dev dependency 方式
 
 ### 前置需求
 
-- [Node.js](https://nodejs.org/) >= 20
+- [Node.js](https://nodejs.org/) >= 22
 - [pnpm](https://pnpm.io/)
 
 ### 安裝
@@ -47,7 +49,7 @@ pnpm install
 # 編譯所有套件（phpunit tsup + extension esbuild）
 pnpm compile
 
-# 執行所有單元測試
+# 執行所有單元測試與驗收測試
 pnpm test
 
 # 執行 e2e 測試（僅 extension）
@@ -72,7 +74,8 @@ cd packages/extension && pnpm exec vsce package --no-dependencies
 
 | 設定 | 說明 |
 |---|---|
-| **Run Extension** | 以本地 `phpunit-stub` 專案開啟 |
+| **Run Extension (PHPUnit)** | 以本地 `phpunit-stub` 專案開啟 |
+| **Run Extension (Pest)** | 以本地 `pest-stub` 專案開啟 |
 | **Run Extension (Multi-Workspace)** | 開啟多資料夾工作區（本地） |
 | **Run Extension (Docker Multi-Workspace)** | 開啟在 Docker 中執行的多資料夾工作區 |
 
