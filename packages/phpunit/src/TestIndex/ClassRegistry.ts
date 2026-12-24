@@ -47,20 +47,28 @@ export class ClassRegistry {
         this.index(info);
     }
 
-    unregisterPath(uri: string): ClassInfo[] {
-        const path = withLowerDrive(uri);
-        const folder = `${path}${sep}`;
-        const paths = [...this.byPath.keys()].filter(
-            (declared) => declared === path || declared.startsWith(folder),
-        );
-        const removed = this.inOrder(
-            paths.flatMap((declared) => [...(this.byPath.get(declared) ?? [])]),
-        );
+    unregisterFile(uri: string): ClassInfo[] {
+        const removed = this.declaredIn(uri);
         for (const info of removed) {
             this.unindex(info);
             this.registry.delete(info.classFQN);
             this.order.delete(info.classFQN);
         }
+
+        return removed;
+    }
+
+    unregisterPath(uri: string): ClassInfo[] {
+        const path = withLowerDrive(uri);
+        const folder = `${path}${sep}`;
+        const files = [...this.byPath.keys()].filter(
+            (file) => file === path || file.startsWith(folder),
+        );
+        const removed = this.inOrder(files.flatMap((file) => [...(this.byPath.get(file) ?? [])]));
+        for (const file of files) {
+            this.unregisterFile(file);
+        }
+
         return removed;
     }
 
