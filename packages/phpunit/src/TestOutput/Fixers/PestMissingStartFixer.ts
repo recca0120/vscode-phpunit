@@ -1,7 +1,7 @@
 import type { TestResultCache } from '../TestResultCache';
 import type { TestFailed, TestIgnored } from '../types';
 
-export const PestFixer = {
+export const PestMissingStartFixer = {
     assignIdWithoutTestStarted(cache: TestResultCache, testResult: TestFailed | TestIgnored) {
         if (testResult.id) {
             return testResult;

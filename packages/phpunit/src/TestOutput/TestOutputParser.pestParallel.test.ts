@@ -13,7 +13,7 @@ const line = (event: string, name: string, attributes: Record<string, string> = 
 const started = (className: string, method: string, event = 'testStarted') =>
     line(event, method, { locationHint: `${evaluated}\\P\\${className}::${method}` });
 
-describe('TestOutputParser with Pest --parallel', () => {
+describe('TestOutputParser with --parallel on Pest v2, v3 and v4', () => {
     const givenParser = (...knownIds: string[]) => TestOutputParser.forTests(knownIds, '/app');
 
     it.each([

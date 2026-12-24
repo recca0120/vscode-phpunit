@@ -2,7 +2,7 @@ import { LocationHintParserFactory } from '../LocationHint/LocationHintParserFac
 import type { TestResultCache } from '../TestResultCache';
 import type { TestFailed, TestIgnored } from '../types';
 
-export const PHPUnitFixer = {
+export const PHPUnitMissingStartFixer = {
     assignIdWithoutTestStarted(cache: TestResultCache, testResult: TestFailed | TestIgnored) {
         if (testResult.id) {
             return testResult;
