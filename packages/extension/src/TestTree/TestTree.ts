@@ -64,6 +64,12 @@ export class TestTree {
         return folderItem;
     }
 
+    removeFolderRoot(): void {
+        if (this.folderItem) {
+            this.ctrl.items.delete(this.folderItem.id);
+        }
+    }
+
     markError(message: string | undefined): boolean {
         if (!this.folderItem) {
             return false;

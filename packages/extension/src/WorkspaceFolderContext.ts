@@ -58,8 +58,8 @@ export class WorkspaceFolderContext {
         }
     }
 
-    detach(ctrl: TestController): void {
-        ctrl.items.delete(`folder:${this.key}`);
+    detach(): void {
+        this.tree.removeFolderRoot();
     }
 
     dispose(): void {
