@@ -32,7 +32,7 @@
 - **可點擊的堆疊追蹤** — 從錯誤輸出直接跳到對應的檔案和行號
 - **遠端環境** — 透過自訂命令支援 Docker、SSH、Laravel Sail、DDEV
 - **多工作區 Docker** — 多個工作區資料夾共用單一容器
-- **平行執行** — 支援 ParaTest
+- **平行執行** — 支援 ParaTest 與 Pest `--parallel`
 - **Xdebug 除錯** — 一鍵啟動逐步除錯
 - **持續執行** — 檔案變更時自動執行測試
 - **錯誤與失敗** — 丟出例外顯示為錯誤（error），斷言失敗顯示為失敗（failure）
@@ -66,7 +66,7 @@
   //   ${pathSeparator}           — 作業系統路徑分隔符號（"/" 或 "\"）
   "phpunit.command": "\"${php}\" ${phpargs} \"${phpunit}\" ${phpunitargs}",
 
-  // 傳遞給 PHPUnit 的額外參數
+  // 傳遞給 PHPUnit 的額外參數，例如 ["--configuration", "tests/phpunit.xml"]
   "phpunit.args": [],
 
   // 遠端環境的路徑對應 { "本地路徑": "遠端路徑" }
@@ -87,8 +87,11 @@
   // 每次執行前清除除錯輸出頻道（預設：true）
   "phpunit.clearDebugOutputOnRun": true,
 
-  // 控制 Test Results Panel 何時開啟（VS Code 內建設定）：
-  // "testing.openTesting": "openOnTestStart" | "openOnTestFailure" | "neverOpen"
+  // 控制 Test Results 面板何時自動開啟（VS Code 內建設定）：
+  // - "openOnTestStart"    — 測試開始時開啟
+  // - "openOnTestFailure"  — 只在測試失敗時開啟（適合查看 dd() 輸出）
+  // - "neverOpen"          — 永不自動開啟
+  // "testing.openTesting": "openOnTestFailure"
 
   // 除錯用的 launch.json 設定名稱
   "phpunit.debuggerConfig": "",
@@ -114,7 +117,22 @@
 
 // ParaTest（平行執行）
 { "phpunit.phpunit": "vendor/bin/paratest" }
+
+// Pest 平行執行
+{ "phpunit.args": ["--parallel"] }
 ```
+
+### `phpunit.xml` 在子資料夾
+
+如果 `phpunit.xml` 不在工作區根目錄，用 `--configuration` 指定它：
+
+```jsonc
+{
+  "phpunit.args": ["--configuration", "tests/phpunit.xml"]
+}
+```
+
+PHPUnit 會在那個 `phpunit.xml` 所在的資料夾執行，所以 bootstrap 檔與測試裡的相對路徑都從那裡開始算，不需要自己 `cd`。
 
 ### Docker
 
@@ -163,6 +181,14 @@
 ```jsonc
 {
   "phpunit.command": "docker compose -f /path/to/docker-compose.yml exec -t app /bin/sh -c \"${php} ${phpargs} ${phpunit} ${phpunitargs}\""
+}
+```
+
+若要在測試前先啟動容器，用 `&&` 或 `;` 把命令接起來：
+
+```jsonc
+{
+  "phpunit.command": "docker compose up -d app && docker compose exec -t app ${php} ${phpargs} ${phpunit} ${phpunitargs}"
 }
 ```
 
@@ -344,21 +370,7 @@ services:
 
 ## 疑難排解
 
-<details>
-<summary>Test Results 面板不會自動開啟</summary>
-
-VS Code 預設不會自動開啟 Test Results 面板。若要在測試失敗時自動開啟（適合查看 `dd()` 輸出或錯誤訊息）：
-
-```jsonc
-{
-  "testing.openTesting": "openOnTestFailure"
-}
-```
-
-其他選項：`"openOnTestStart"`（測試開始時開啟）、`"neverOpen"`（永不自動開啟）。
-
-> **注意：** `dd()` 的輸出會以原始輸出的形式顯示在 Test Results 面板中，因為它會在產生任何結構化測試結果之前就終止 PHP 程序。
-</details>
+先看擴充套件執行了什麼命令：執行所有測試，開啟 **View → Output**，選擇 **PHPUnit Debug**。第一行就是完整的命令，在 `phpunit.xml` 所在的資料夾用終端機執行它。如果在終端機也失敗，問題就在設定或環境。
 
 <details>
 <summary><code>${workspaceFolder}</code> 解析為 <code>/</code></summary>
@@ -398,6 +410,22 @@ VS Code 預設不會自動開啟 Test Results 面板。若要在測試失敗時�
   "phpunit.command": "\"${php}\" ${phpargs} \"${phpunit}\" ${phpunitargs}"
 }
 ```
+</details>
+
+<details>
+<summary>Test Results 面板不會自動開啟</summary>
+
+VS Code 預設不會自動開啟 Test Results 面板。若要在測試失敗時自動開啟（適合查看 `dd()` 輸出或錯誤訊息）：
+
+```jsonc
+{
+  "testing.openTesting": "openOnTestFailure"
+}
+```
+
+其他選項：`"openOnTestStart"`（測試開始時開啟）、`"neverOpen"`（永不自動開啟）。
+
+> **注意：** `dd()` 的輸出會以原始輸出的形式顯示在 Test Results 面板中，因為它會在產生任何結構化測試結果之前就終止 PHP 程序。
 </details>
 
 <details>
