@@ -140,7 +140,7 @@ export class WorkspaceFolderManager {
         const key = folder.uri.toString();
         const folderContext = this.folders.get(key);
         folderContext?.dispose();
-        folderContext?.detach(this.ctrl);
+        folderContext?.detach();
         this.folders.delete(key);
     }
 

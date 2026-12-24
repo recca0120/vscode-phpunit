@@ -9,7 +9,6 @@ import {
     TestRunRequest as TestRunRequestImpl,
     type Uri,
     window,
-    workspace,
 } from 'vscode';
 import type { WorkspaceFolderContext } from '../WorkspaceFolderContext';
 import type { WorkspaceFolderManager } from '../WorkspaceFolderManager';
@@ -130,16 +129,6 @@ export class TestCommandRegistry {
         return tests.length > 0 ? tests : undefined;
     }
 
-    private getContextForUri(uri: Uri): WorkspaceFolderContext | undefined {
-        const folder = workspace.getWorkspaceFolder(uri);
-        if (!folder) {
-            return undefined;
-        }
-
-        const folderContext = this.folderManager.contextOf(folder.uri.toString());
-        return folderContext;
-    }
-
     private async runWithEditor(
         findTests: (ctx: WorkspaceFolderContext, uri: Uri) => TestItem[],
     ): Promise<void> {
@@ -148,7 +137,7 @@ export class TestCommandRegistry {
             return;
         }
 
-        const ctx = this.getContextForUri(uri);
+        const ctx = this.folderManager.contextAt(uri);
         if (!ctx) {
             return;
         }
