@@ -92,6 +92,8 @@ export interface RecordedTestRun {
     failedIds: string[];
     erroredIds: string[];
     skipped: number;
+    skippedIds: string[];
+    messages: Map<string, string>;
     ended: boolean;
     request: vscode.TestRunRequest;
     run: vscode.TestRun;
@@ -110,12 +112,26 @@ export function recordTestRuns(ctrl: vscode.TestController) {
             failedIds: [],
             erroredIds: [],
             skipped: 0,
+            skippedIds: [],
+            messages: new Map(),
             ended: false,
             request: args[0],
             run,
             coverage: [],
         };
         runs.push(recorded);
+        const rememberMessage = (
+            item: vscode.TestItem,
+            message: vscode.TestMessage | readonly vscode.TestMessage[],
+        ) => {
+            const text = [message]
+                .flat()
+                .map((each) => (each as vscode.TestMessage).message)
+                .join('\n');
+            if (text) {
+                recorded.messages.set(item.id, text);
+            }
+        };
         const { passed, failed, errored, skipped, end, addCoverage } = run;
         run.passed = (...a) => {
             recorded.passed++;
@@ -125,11 +141,13 @@ export function recordTestRuns(ctrl: vscode.TestController) {
         run.failed = (...a) => {
             recorded.failed++;
             recorded.failedIds.push(a[0].id);
+            rememberMessage(a[0], a[1]);
             failed.apply(run, a);
         };
         run.errored = (...a) => {
             recorded.failed++;
             recorded.erroredIds.push(a[0].id);
+            rememberMessage(a[0], a[1]);
             errored.apply(run, a);
         };
         run.addCoverage = (fileCoverage) => {
@@ -138,6 +156,7 @@ export function recordTestRuns(ctrl: vscode.TestController) {
         };
         run.skipped = (...a) => {
             recorded.skipped++;
+            recorded.skippedIds.push(a[0].id);
             skipped.apply(run, a);
         };
         run.end = () => {

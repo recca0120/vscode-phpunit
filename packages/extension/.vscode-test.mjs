@@ -42,6 +42,15 @@ function temporaryWorkspace(source) {
     return target;
 }
 
+function isPhp85() {
+    try {
+        execSync('php -r "exit(PHP_VERSION_ID >= 80500 ? 0 : 1);"');
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 function detectPhpUnitStubs() {
     const versions = [9, 10, 11, 12, 13];
     const root = join(fixturesPath, 'phpunit-stub');
@@ -222,6 +231,21 @@ if (phpUnitStubs.length > 0) {
             },
         });
     }
+}
+
+if (phpUnitStubs.length > 0) {
+    const stub = phpUnitStubs.at(-1);
+    const root = join(fixturesPath, 'phpunit-regressions');
+    configs.push({
+        label: 'results',
+        files: 'out/tests/suite-results/**/*.test.js',
+        mocha: mochaOpts,
+        launchArgs: [root, '--disable-extensions', ...userDataDirArgs('results')],
+        env: {
+            STUB_BINARY: `../phpunit-stub/${stub.binary}`,
+            RUNS_CLOSURES_IN_ATTRIBUTES: String(stub.name === 'v13' && isPhp85()),
+        },
+    });
 }
 
 if (pestStubs.length > 0) {
