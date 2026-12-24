@@ -366,7 +366,7 @@ const printer = new Printer(phpUnitXML, format);
 ## 建置
 
 ```bash
-pnpm build     # tsup → dist/（ESM + CJS + .d.ts）
+pnpm build     # tsup → dist/（ESM + .d.ts）
 ```
 
 建置時會複製 `tree-sitter.wasm` 和 `tree-sitter-php.wasm` 到 `dist/`，讓 tree-sitter 在執行時能找到它們。

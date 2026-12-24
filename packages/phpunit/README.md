@@ -367,7 +367,7 @@ Templates use `{variable}` placeholders. For example, `finished: '  {icon} {name
 ## Build
 
 ```bash
-pnpm build     # tsup → dist/ (ESM + CJS + .d.ts)
+pnpm build     # tsup → dist/ (ESM + .d.ts)
 ```
 
 Build copies `tree-sitter.wasm` and `tree-sitter-php.wasm` into `dist/` so that tree-sitter can locate them at runtime.
