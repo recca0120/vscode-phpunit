@@ -2,7 +2,7 @@ import type { Comment } from 'php-parser';
 import { Engine } from 'php-parser';
 import type { AstNode } from '../AstNode';
 import type { AstParser } from '../AstParser';
-import { adapt } from './PhpParserAdapter';
+import { PhpParserAdapter } from './PhpParserAdapter';
 
 const engine = new Engine({
     ast: { withPositions: true, withSource: true },
@@ -22,7 +22,7 @@ export class PhpParserAstParser implements AstParser {
                 normalizeCommentLineBreaks(ast.comments);
             }
 
-            return adapt(ast);
+            return new PhpParserAdapter(ast).adapt();
         } catch {
             return undefined;
         }
