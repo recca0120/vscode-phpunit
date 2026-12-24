@@ -50,7 +50,7 @@ function temporaryWorkspace(source) {
 }
 
 function detectPhpUnitStubs() {
-    const versions = [9, 10, 11, 12];
+    const versions = [9, 10, 11, 12, 13];
     const root = join(fixturesPath, 'phpunit-stub');
 
     return versions.flatMap((v) => {
@@ -73,7 +73,7 @@ function detectPhpUnitStubs() {
 }
 
 function detectPestStubs() {
-    const versions = [2, 3, 4];
+    const versions = [2, 3, 4, 5];
     const root = join(fixturesPath, 'pest-stub');
 
     return versions.flatMap((v) => {
@@ -214,19 +214,21 @@ if (phpUnitStubs.length > 0 && pestStubs.length > 0) {
 if (phpUnitStubs.length > 0) {
     const stub = phpUnitStubs.at(-1);
     const root = join(fixturesPath, 'phpunit-regressions');
-    configs.push({
-        label: 'regressions:phpunit',
-        files: 'out/tests/suite-regressions/**/*.test.js',
-        mocha: mochaOpts,
-        launchArgs: [root, '--disable-extensions', ...userDataDirArgs('regressions-phpunit')],
-        env: {
-            STUB_TYPE: 'phpunit',
-            STUB_VERSION: stub.name,
-            STUB_BINARY: `../phpunit-stub/${stub.binary}`,
-            STUB_ARGS: JSON.stringify(['-c', join(root, 'regressions/phpunit.xml')]),
-            EXPECTED_TEST_COUNT: '14',
-        },
-    });
+    for (const runner of ['phpunit', 'paratest']) {
+        configs.push({
+            label: `regressions:${runner}`,
+            files: 'out/tests/suite-regressions/**/*.test.js',
+            mocha: mochaOpts,
+            launchArgs: [root, '--disable-extensions', ...userDataDirArgs(`regressions-${runner}`)],
+            env: {
+                STUB_TYPE: runner,
+                STUB_VERSION: stub.name,
+                STUB_BINARY: `../phpunit-stub/${stub.name}/vendor/bin/${runner}`,
+                STUB_ARGS: JSON.stringify(['-c', join(root, 'regressions/phpunit.xml')]),
+                EXPECTED_TEST_COUNT: '14',
+            },
+        });
+    }
 }
 
 if (pestStubs.length > 0) {

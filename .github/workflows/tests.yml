@@ -5,7 +5,6 @@ on:
     branches:
       - main
       - dev
-      - '*.x'
   pull_request:
 
 concurrency:
@@ -20,15 +19,15 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        php: ['7.4', '8.2', '8.4']
+        php: ['7.4', '8.2', '8.4', '8.6']
         node: ['22']
         exclude: >-
           ${{ fromJSON(
             github.event_name == 'pull_request' && github.base_ref != 'main'
-              && '[{"os":"macos-latest","php":"7.4"},{"os":"macos-latest","php":"8.2"}]'
+              && '[{"os":"macos-latest"},{"os":"windows-latest","php":"8.6"}]'
             || github.event_name == 'push' && github.ref_name == 'dev'
-              && '[{"os":"macos-latest"},{"os":"windows-latest"},{"php":"7.4"},{"php":"8.2"}]'
-            || '[]'
+              && '[{"os":"macos-latest"},{"os":"windows-latest"},{"php":"7.4"},{"php":"8.2"},{"php":"8.6"}]'
+            || '[{"os":"macos-latest","php":"8.6"},{"os":"windows-latest","php":"8.6"}]'
           ) }}
 
     name: ${{ matrix.os }} node-${{ matrix.node }} php-${{ matrix.php }}
@@ -38,16 +37,12 @@ jobs:
     env:
       extensions: curl, dom, libxml, mbstring, pcntl, pdo, pdo_sqlite, sqlite, xdebug, zip
       key: cache-v1
-      GITHUB_ACTIONS: true
       PHPUNIT_PROJECT: packages/phpunit/tests/fixtures/phpunit-stub
       PEST_PROJECT: packages/phpunit/tests/fixtures/pest-stub
-      # Minimum PHP version per stub (used to skip incompatible installs)
-      PHPUNIT_MIN_PHP: v9=7.3 v10=8.1 v11=8.2 v12=8.3
-      PEST_MIN_PHP: v2=8.2 v3=8.2 v4=8.3
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup cache environment
         id: extcache
@@ -58,7 +53,7 @@ jobs:
           key: ${{ env.key }}
 
       - name: Cache extensions
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ steps.extcache.outputs.dir }}
           key: ${{ steps.extcache.outputs.key }}
@@ -73,59 +68,42 @@ jobs:
           coverage: xdebug
 
       - name: Install pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
           cache: pnpm
 
       - name: Cache Composer dependencies (stubs)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ${{ env.PHPUNIT_PROJECT }}/*/vendor
             ${{ env.PEST_PROJECT }}/*/vendor
-          key: composer-stubs-${{ matrix.os }}-php${{ matrix.php }}-${{ hashFiles('packages/phpunit/tests/fixtures/**/composer.lock') }}
+          key: composer-stubs-${{ matrix.os }}-php${{ matrix.php }}-${{ hashFiles('packages/phpunit/tests/fixtures/*-stub/**/composer.json', '!**/vendor/**') }}
           restore-keys: |
             composer-stubs-${{ matrix.os }}-php${{ matrix.php }}-
 
-      - name: Install Composer dependencies (PHPUnit stubs)
+      - name: Install Composer dependencies (stubs)
         run: |
-          lookup="${{ env.PHPUNIT_MIN_PHP }}"
-          for dir in $(ls -d ${{ env.PHPUNIT_PROJECT }}/v*/ | sort -V); do
-            stub=$(basename "$dir")
-            min=$(echo "$lookup" | tr ' ' '\n' | grep "^${stub}=" | cut -d= -f2)
-            min=${min:-99}
-            if php -r "exit(version_compare('${{ matrix.php }}','$min','>=') ? 0 : 1);"; then
-              echo "::group::Installing $stub (PHP >= $min)"
-              (cd "$dir" && composer install --prefer-dist --no-interaction --no-progress) || true
-              echo "::endgroup::"
-            else
-              echo "Skipping $stub (requires PHP >= $min, have ${{ matrix.php }})"
-            fi
+          case "${{ matrix.php }}" in
+            7.4) phpunit="v9"; pest="" ;;
+            8.2) phpunit="v9 v10 v11"; pest="v2 v3" ;;
+            8.4) phpunit="v9 v10 v11 v12 v13"; pest="v2 v3 v4 v5" ;;
+            8.6) phpunit="v9 v11 v13"; pest="v3 v5" ;;
+          esac
+          for stub in $phpunit; do
+            composer install --working-dir="$PHPUNIT_PROJECT/$stub" --prefer-dist --no-interaction --no-progress
           done
-
-      - name: Install Composer dependencies (Pest stubs)
-        run: |
-          lookup="${{ env.PEST_MIN_PHP }}"
-          for dir in $(ls -d ${{ env.PEST_PROJECT }}/v*/ | sort -V); do
-            stub=$(basename "$dir")
-            min=$(echo "$lookup" | tr ' ' '\n' | grep "^${stub}=" | cut -d= -f2)
-            min=${min:-99}
-            if php -r "exit(version_compare('${{ matrix.php }}','$min','>=') ? 0 : 1);"; then
-              echo "::group::Installing $stub (PHP >= $min)"
-              (cd "$dir" && composer install --prefer-dist --no-interaction --no-progress) || true
-              echo "::endgroup::"
-            else
-              echo "Skipping $stub (requires PHP >= $min, have ${{ matrix.php }})"
-            fi
+          for stub in $pest; do
+            composer install --working-dir="$PEST_PROJECT/$stub" --prefer-dist --no-interaction --no-progress
           done
 
       - name: Install Composer dependencies (Pest v1 stub)
-        if: matrix.php != '8.4'
-        run: cd packages/phpunit/tests/fixtures/pest-v1-stub && composer install --prefer-dist --no-interaction --no-progress
+        if: matrix.php == '7.4' || matrix.php == '8.2'
+        run: composer install --working-dir=packages/phpunit/tests/fixtures/pest-v1-stub --prefer-dist --no-interaction --no-progress
 
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
@@ -139,7 +117,7 @@ jobs:
 
       - name: Cache VS Code binary
         if: matrix.php == '8.4'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: packages/extension/.vscode-test
           key: vscode-test-${{ matrix.os }}-stable
@@ -147,6 +125,10 @@ jobs:
       - name: Compile extension and tests
         if: matrix.php == '8.4'
         run: pnpm compile && pnpm compile-tests
+
+      - name: Check the types of the tests
+        if: matrix.os == 'ubuntu-latest' && matrix.php == '8.4'
+        run: pnpm typecheck
 
       - name: Run e2e tests (Linux)
         if: matrix.php == '8.4' && runner.os == 'Linux'
@@ -164,7 +146,7 @@ jobs:
 
       - name: Send to codecov
         if: matrix.os == 'ubuntu-latest' && matrix.php == '8.4'
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: packages/phpunit/coverage/coverage-final.json,packages/extension/coverage/coverage-final.json

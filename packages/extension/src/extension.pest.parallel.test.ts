@@ -121,7 +121,7 @@ describe.skipIf(stubs.pest.length === 0)('Pest --parallel', () => {
                         !parallel.started.some((other) => other.startsWith(`${id} with data set `)),
                 ),
             ).toEqual([]);
-            if (name === 'v4') {
+            if (['v4', 'v5'].includes(name)) {
                 expect(unreported).toEqual({ started: [], errored: [] });
             }
             expect(printed.filter((line) => /__pest_evaluable_|\(P\\/.test(line))).toEqual([]);
