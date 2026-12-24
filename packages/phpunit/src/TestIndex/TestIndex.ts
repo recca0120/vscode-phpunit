@@ -8,6 +8,7 @@ import type { TestParser } from '../TestParser/TestParser';
 import type { TestDefinition } from '../types';
 import { AncestorLoader } from './AncestorLoader';
 import { ClassRegistry } from './ClassRegistry';
+import { ExternalProviders, type TestFile } from './ExternalProviders';
 import { type IndexChange, joinChanges, noChange } from './IndexChange';
 import type { IndexedFile } from './IndexedFile';
 import { IndexStore } from './IndexStore';
@@ -20,9 +21,10 @@ export class TestIndex {
     private lastTask: Promise<unknown> = Promise.resolve();
     private classes = new ClassRegistry();
     private inheritance = new InheritanceResolver(this.classes);
-    private ownTests = new Map<string, { testsuite: string; tests: TestDefinition[] }>();
+    private ownTests = new Map<string, TestFile & { testsuite: string }>();
     private testSuiteMatcher: TestSuiteMatcher;
     private ancestors: AncestorLoader;
+    private providers: ExternalProviders;
 
     constructor(
         protected phpUnitXML: PHPUnitXML,
@@ -31,6 +33,7 @@ export class TestIndex {
     ) {
         this.testSuiteMatcher = new TestSuiteMatcher(phpUnitXML);
         this.ancestors = new AncestorLoader(this.classes, testParser, autoload);
+        this.providers = new ExternalProviders(this.classes, testParser, autoload);
     }
 
     get size() {
@@ -54,6 +57,7 @@ export class TestIndex {
 
     async remove(uri: URI): Promise<IndexChange> {
         return this.enqueue(async () => {
+            this.providers.forget(uri.fsPath);
             const deleted = this.removeFiles(uri);
             const removedClasses = this.classes.unregisterPath(uri.fsPath);
 
@@ -70,6 +74,7 @@ export class TestIndex {
         this.testSuiteMatcher.reset();
         this.classes.clear();
         this.autoload.clear();
+        this.providers.clear();
     }
 
     has(uri: URI) {
@@ -124,6 +129,7 @@ export class TestIndex {
     }
 
     private async indexFile(uri: URI): Promise<IndexChange> {
+        this.providers.forget(uri.fsPath);
         const testsuite = this.testSuiteMatcher.testsuiteOf(uri);
         if (testsuite) {
             return this.indexTestFile(uri, testsuite);
@@ -156,21 +162,33 @@ export class TestIndex {
     private isSupportFile(uri: URI): boolean {
         return (
             this.testSuiteMatcher.isInTestsuiteDirectory(uri) ||
-            this.classes.declaredIn(uri.fsPath).length > 0
+            this.classes.declaredIn(uri.fsPath).length > 0 ||
+            this.providers.usersOf(uri.fsPath).length > 0
         );
     }
 
     private async parseTests(uri: URI, testsuite: string): Promise<TestDefinition[]> {
         const parseResult = await this.testParser.parseFile(uri.fsPath, testsuite);
         if (!parseResult) {
-            this.ownTests.delete(uri.toString());
+            this.forgetTests(uri);
             return [];
         }
 
-        this.ownTests.set(uri.toString(), { testsuite, tests: parseResult.tests });
+        const { tests, includes = [] } = parseResult;
+        const own = { testsuite, path: uri.fsPath, tests, includes };
+        this.ownTests.set(uri.toString(), own);
         await this.ancestors.register(parseResult);
 
-        return this.inheritance.resolve(parseResult.tests);
+        return this.resolveTests(own);
+    }
+
+    private async resolveTests(file: TestFile): Promise<TestDefinition[]> {
+        return this.inheritance.resolve(await this.providers.addDataSets(file));
+    }
+
+    private forgetTests(uri: URI): void {
+        this.ownTests.delete(uri.toString());
+        this.providers.releaseUser(uri.fsPath);
     }
 
     private storeTests(testsuite: string, uri: URI, tests: TestDefinition[]): IndexChange {
@@ -187,7 +205,10 @@ export class TestIndex {
 
     private async refreshChildClasses(uri: URI, oldClasses: ClassInfo[]): Promise<IndexChange> {
         const parents = [...oldClasses, ...this.classes.declaredIn(uri.fsPath)];
-        const files = new Set(this.classes.dependentsOf(parents).map((child) => child.uri));
+        const files = new Set([
+            ...this.classes.dependentsOf(parents).map((child) => child.uri),
+            ...this.providers.usersOf(uri.fsPath),
+        ]);
         files.delete(uri.fsPath);
 
         const changes: IndexChange[] = [];
@@ -201,7 +222,7 @@ export class TestIndex {
     private async refreshFile(uri: URI): Promise<IndexChange> {
         const own = this.ownTests.get(uri.toString());
         if (own) {
-            return this.storeTests(own.testsuite, uri, this.inheritance.resolve(own.tests));
+            return this.storeTests(own.testsuite, uri, await this.resolveTests(own));
         }
 
         const testsuite = this.testSuiteMatcher.testsuiteOf(uri);
@@ -217,7 +238,7 @@ export class TestIndex {
         const removed = file ? [file] : this.filesInFolder(uri);
         for (const { uri: removedUri } of removed) {
             this.store.remove(removedUri);
-            this.ownTests.delete(removedUri.toString());
+            this.forgetTests(removedUri);
         }
 
         return removed;

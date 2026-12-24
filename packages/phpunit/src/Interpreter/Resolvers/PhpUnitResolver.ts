@@ -88,31 +88,53 @@ export class PhpUnitResolver {
         parser: MetadataParser,
     ): MethodDescriptor {
         const metadata = parser.forMethod(method);
-        const methodAnnotations = toAnnotations(metadata);
+        const annotations = toAnnotations(metadata);
+        const labelsOf = (nodes: AstNode[]) => resolveLabels(nodes, owner.body, owner.name);
+        const providers = findProviders(metadata, allMethodNodes);
+        const isExternal = providers.some((provider) => 'classFQN' in provider);
 
         return {
             name: method.name,
             visibility: method.visibility ?? '',
             isAbstract: method.isAbstract,
             range: method.loc,
-            annotations: methodAnnotations,
+            annotations,
             isTestMethod: isTest(method, metadata),
             dataProviderLabels:
-                (methodAnnotations.dataset as string[]) ??
-                resolveLabels(
-                    [
-                        ...((methodAnnotations.dataProvider as string[]) ?? []).flatMap(
-                            (name) => allMethodNodes.find((m) => m.name === name) ?? [],
-                        ),
-                        ...metadata.flatMap((item) =>
-                            item.kind === 'dataProviderClosure' ? item.closure : [],
-                        ),
-                    ],
-                    owner.body,
-                    owner.name,
+                annotations.dataset ??
+                labelsOf(
+                    providers.flatMap((provider) => ('node' in provider ? provider.node : [])),
                 ),
+            ...(isExternal &&
+                !annotations.dataset && {
+                    dataProviders: providers.map((provider) =>
+                        'node' in provider ? { dataSets: labelsOf([provider.node]) } : provider,
+                    ),
+                }),
+            dataSets: () => labelsOf([method]),
         };
     }
+}
+
+type Provider = { node: AstNode } | { classFQN: string; methodName: string };
+
+function findProviders(metadata: Metadata[], methods: MethodNode[]): Provider[] {
+    const fromMethods = metadata.flatMap((item): Provider[] => {
+        if (item.kind !== 'dataProvider') {
+            return [];
+        }
+        if (item.className) {
+            const classFQN = item.className.replace(/^\\/, '');
+            return [{ classFQN, methodName: item.methodName }];
+        }
+        const node = methods.find(({ name }) => name === item.methodName);
+        return node ? [{ node }] : [];
+    });
+    const fromClosures = metadata.flatMap((item) =>
+        item.kind === 'dataProviderClosure' ? [{ node: item.closure }] : [],
+    );
+
+    return [...fromMethods, ...fromClosures];
 }
 
 function isTest(method: MethodNode, metadata: Metadata[]): boolean {

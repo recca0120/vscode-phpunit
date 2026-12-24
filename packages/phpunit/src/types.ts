@@ -37,6 +37,8 @@ export type Annotations = PestMarks & {
     testdox?: string[];
     browserTest?: boolean;
 };
+export type DataProvider = { dataSets: string[] } | { classFQN: string; methodName: string };
+
 export type TestDefinition = {
     type: TestType;
     id: string;
@@ -52,4 +54,5 @@ export type TestDefinition = {
     annotations?: Annotations;
     testsuite?: string;
     reportedName?: string;
+    dataProviders?: DataProvider[];
 };

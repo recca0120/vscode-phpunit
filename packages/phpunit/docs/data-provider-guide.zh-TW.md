@@ -21,7 +21,7 @@ Issue: https://github.com/recca0120/vscode-phpunit/issues/297
 | 5 | `#[DataProvider]` + yield no key | ✅ | ✅ | ✅ | ✅ | |
 | 6 | `#[DataProvider]` + loop/動態 | ⚠️ | ✅ | ✅ | ✅ | 支援 for/foreach/while/巢狀 |
 | 7 | `#[DataProvider]` + method call | ⚠️ | ✅ | ✅ | ✅ | array_map/array_combine 支援 range()/array/const |
-| 8 | `#[DataProviderExternal]` | N/A | N/A | N/A | ✅ | 跨檔不解析 |
+| 8 | `#[DataProviderExternal]` | ✅ | ✅ | ✅ | ✅ | 由 `TestIndex` 讀取，限制同 #1-7 |
 | 9 | `#[TestWith]` numeric | ✅ | ✅ | ✅ | ✅ | |
 | 10 | `#[TestWith]` named | ✅ | ✅ | ✅ | ✅ | |
 | 11 | `#[TestWithJson]` | ✅ | ✅ | ✅ | ✅ | |
@@ -296,7 +296,7 @@ public static function provider(): array {
 
 ---
 
-### 8. `#[DataProviderExternal(Class, 'method')]` N/A
+### 8. `#[DataProviderExternal(Class, 'method')]` ✅
 
 ```php
 #[DataProviderExternal(ExternalData::class, 'provider')]
@@ -315,7 +315,11 @@ final class ExternalData {
 testStarted name='testAdd with data set "adding zeros"'
 ```
 
-**AST 解析：N/A** — 需要跨檔解析外部 class，設計上不靜態解析。靠 Teamcity 執行後補。
+**AST 解析：✅** — `TestIndex` 透過 Composer 的 PSR-4 autoload 或測試檔裡的 `require` 找到 class，再從 class 本身、trait 或父類別讀取 method。`@dataProvider Class::method` 的處理方式相同。
+
+- 資料依 attribute 的順序排列，沒有名稱的資料在所有 provider 之間連續編號。
+- 有 provider 讀不出來時，後面沒有名稱的資料不會列出，因為無法得知編號，靠 Teamcity 執行後補。
+- `TestParser` 單獨使用時只讀一個檔案，所以只列出該檔案內 provider 的資料。
 
 ---
 

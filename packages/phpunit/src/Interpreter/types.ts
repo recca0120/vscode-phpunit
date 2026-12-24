@@ -1,4 +1,4 @@
-import type { Annotations, PestMarks, Range } from '../types';
+import type { Annotations, DataProvider, PestMarks, Range } from '../types';
 
 export type { Range };
 
@@ -50,6 +50,8 @@ export interface MethodDescriptor {
     annotations: Annotations;
     isTestMethod: boolean;
     dataProviderLabels: string[];
+    dataProviders?: DataProvider[];
+    dataSets(): string[];
 }
 
 export interface PestCallDescriptor extends PestMarks {
