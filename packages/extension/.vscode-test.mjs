@@ -1,12 +1,5 @@
 import { execSync } from 'node:child_process';
-import {
-    mkdirSync,
-    readFileSync,
-    realpathSync,
-    rmSync,
-    symlinkSync,
-    writeFileSync,
-} from 'node:fs';
+import { mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { platform, tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { defineConfig } from '@vscode/test-cli';
@@ -358,6 +351,59 @@ if (phpUnitStubs.length > 0) {
         files: 'out/tests/suite-watching/editTestFile.test.js',
         mocha: mochaOpts,
         launchArgs: [root, '--disable-extensions', ...userDataDirArgs('edit-test-file')],
+    });
+}
+
+if (phpUnitStubs.length > 0) {
+    const stub = phpUnitStubs.at(-1);
+    const phpunit = join(fixturesPath, 'phpunit-stub', stub.binary);
+    const root = watchingWorkspace('autoloaded-files', {
+        'phpunit.xml': testsuite('tests'),
+        'composer.json': JSON.stringify({ autoload: { 'psr-4': { 'App\\': 'src/' } } }),
+        'src/Rows.php': `<?php
+
+namespace App;
+
+class Rows
+{
+    public static function rows(): array
+    {
+        return ['first' => [1]];
+    }
+}
+`,
+        'src/BaseCase.php': `<?php
+
+namespace App;
+
+abstract class BaseCase extends \\PHPUnit\\Framework\\TestCase
+{
+    public function test_base(): void
+    {
+        $this->assertTrue(true);
+    }
+}
+`,
+        'tests/ChildTest.php': `<?php
+
+use PHPUnit\\Framework\\Attributes\\DataProviderExternal;
+
+class ChildTest extends \\App\\BaseCase
+{
+    #[DataProviderExternal(\\App\\Rows::class, 'rows')]
+    public function test_rows(int $number): void
+    {
+        $this->assertSame(1, $number);
+    }
+}
+`,
+        '.vscode/settings.json': JSON.stringify({ 'phpunit.phpunit': phpunit }),
+    });
+    configs.push({
+        label: 'watching:autoloaded-files',
+        files: 'out/tests/suite-watching/autoloadedFiles.test.js',
+        mocha: mochaOpts,
+        launchArgs: [root, '--disable-extensions', ...userDataDirArgs('autoloaded-files')],
     });
 }
 
