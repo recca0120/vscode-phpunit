@@ -190,6 +190,24 @@ it('does something', function () {
         );
     });
 
+    it('reads every modifier of a long chain', () => {
+        const content = `<?php
+
+it('adds', function (int $number) {
+    expect($number)->toBeInt();
+})->with([1, 2])->group('math')->skip('later')->repeat(1);
+        `;
+
+        expect(givenTest(file, content, 'it adds')?.annotations).toEqual(
+            expect.objectContaining({
+                dataset: ['data set "(1)"', 'data set "(2)"'],
+                group: ['math'],
+                skipped: true,
+                skipReason: 'later',
+            }),
+        );
+    });
+
     it('marks browser tests with annotations.browserTest', () => {
         const content = `<?php
 
