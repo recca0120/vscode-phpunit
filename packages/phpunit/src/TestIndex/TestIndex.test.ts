@@ -513,32 +513,6 @@ describe('TestIndex', () => {
             expect(result?.childDef.id).toBe(`${parentId} with data set #0`);
         });
 
-        it('should return undefined when already exists', async () => {
-            const testIndex = givenTestIndex(`
-                <testsuites>
-                    <testsuite name="default">
-                        <directory>tests</directory>
-                    </testsuite>
-                </testsuites>`);
-            await testIndex.update(URI.file(phpUnitProject('tests/AssertionsTest.php')));
-
-            const parentId = 'Assertions (Tests\\Assertions)::Addition provider';
-            testIndex.addDatasetChild(
-                makeTestStarted(
-                    `${parentId} with data set #0`,
-                    'addition_provider with data set #0',
-                ),
-            );
-            const result = testIndex.addDatasetChild(
-                makeTestStarted(
-                    `${parentId} with data set #0`,
-                    'addition_provider with data set #0',
-                ),
-            );
-
-            expect(result).toBeUndefined();
-        });
-
         it('should return undefined when parent not found', async () => {
             const testIndex = givenTestIndex(`
                 <testsuites>

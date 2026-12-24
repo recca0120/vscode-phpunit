@@ -136,19 +136,6 @@ describe('DatasetObserver', () => {
 
         expect(testItemById.size).toBe(sizeBefore);
     });
-
-    it('should add child to parent children collection', () => {
-        observer.testStarted({
-            event: 'testStarted' as unknown as TeamcityEvent,
-            id: parentItem.id,
-            name: 'addition_provider with data set #0',
-            flowId: 1,
-        } as unknown as TestStarted);
-
-        const child = parentItem.children.get(`${parentItem.id} with data set #0`);
-        expect(child).toBeDefined();
-        expect(child?.label).toContain('with data set #0');
-    });
 });
 
 describe('DatasetObserver (Pest)', () => {

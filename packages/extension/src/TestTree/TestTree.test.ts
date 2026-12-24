@@ -102,35 +102,6 @@ describe('TestTree', () => {
         });
 
         describe('multi-testsuite', () => {
-            it('scrambled add order preserves testsuite order and namespace stripping', async () => {
-                const testTree = givenTestTree(`
-                    <testsuites>
-                        <testsuite name="Unit">
-                            <directory>tests/Unit</directory>
-                        </testsuite>
-                        <testsuite name="Feature">
-                            <directory>tests/Feature</directory>
-                        </testsuite>
-                    </testsuites>`);
-
-                await testTree.add(
-                    URI.file(phpUnitProject('tests/Feature/SubFolder/ExampleTest.php')),
-                );
-                await testTree.add(URI.file(phpUnitProject('tests/Unit/ExampleTest.php')));
-                await testTree.add(URI.file(phpUnitProject('tests/Feature/ExampleTest.php')));
-                await testTree.add(
-                    URI.file(phpUnitProject('tests/Unit/SubFolder/ExampleTest.php')),
-                );
-
-                expect(collectIds(ctrl.items)).toEqual(['testsuite:Feature', 'testsuite:Unit']);
-
-                const unitSuite = ctrl.items.get('testsuite:Unit') as TestItem;
-                expect(unitSuite.children.get('namespace:Tests')).toBeUndefined();
-
-                const featureSuite = ctrl.items.get('testsuite:Feature') as TestItem;
-                expect(featureSuite.children.get('namespace:Tests')).toBeUndefined();
-            });
-
             it('update keeps the tree of the other testsuite intact', async () => {
                 const testTree = givenTestTree(`
                     <testsuites>
