@@ -49,4 +49,16 @@ describe('TestCommand.create', () => {
 
         expect(command.build().args.filter((arg) => arg.startsWith('-dxdebug'))).toEqual([]);
     });
+
+    it('keeps relative paths for a command that runs in a container', async () => {
+        const command = await TestCommand.create(
+            givenConfiguration({
+                command: 'docker exec app',
+                args: ['-c', 'phpunit-stub/phpunit.xml'],
+            }),
+            { cwd: phpUnitProject(''), folder: phpUnitProject('..') },
+        );
+
+        expect(command.build().args).toContain('--configuration=phpunit-stub/phpunit.xml');
+    });
 });
