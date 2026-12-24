@@ -21,7 +21,7 @@ Strategy: **AST first + Teamcity fallback** — Static analysis covers the most 
 | 5 | `#[DataProvider]` + yield no key | ✅ | ✅ | ✅ | ✅ | |
 | 6 | `#[DataProvider]` + loop/dynamic | ⚠️ | ✅ | ✅ | ✅ | Supports for/foreach/while/nested |
 | 7 | `#[DataProvider]` + method call | ⚠️ | ✅ | ✅ | ✅ | array_map/array_combine support range()/array/const |
-| 8 | `#[DataProviderExternal]` | N/A | N/A | N/A | ✅ | Cross-file, not analyzed |
+| 8 | `#[DataProviderExternal]` | ✅ | ✅ | ✅ | ✅ | Read by `TestIndex`, same limitations as #1-7 |
 | 9 | `#[TestWith]` numeric | ✅ | ✅ | ✅ | ✅ | |
 | 10 | `#[TestWith]` named | ✅ | ✅ | ✅ | ✅ | |
 | 11 | `#[TestWithJson]` | ✅ | ✅ | ✅ | ✅ | |
@@ -296,7 +296,7 @@ public static function provider(): array {
 
 ---
 
-### 8. `#[DataProviderExternal(Class, 'method')]` N/A
+### 8. `#[DataProviderExternal(Class, 'method')]` ✅
 
 ```php
 #[DataProviderExternal(ExternalData::class, 'provider')]
@@ -315,7 +315,11 @@ final class ExternalData {
 testStarted name='testAdd with data set "adding zeros"'
 ```
 
-**AST analysis: N/A** — requires cross-file resolution of external class. Not statically analyzed by design. Teamcity fallback.
+**AST analysis: ✅** — `TestIndex` finds the class through Composer's PSR-4 autoload or a `require` in the test file, then reads the method from the class, its traits or its parents. `@dataProvider Class::method` works the same way.
+
+- Rows follow the order of the attributes, and unnamed rows are numbered across all providers.
+- When a provider cannot be read, the unnamed rows after it are left out, because their numbers are unknown. Teamcity fallback.
+- `TestParser` alone reads one file, so it only lists the rows of the providers in that file.
 
 ---
 

@@ -12,6 +12,10 @@ class DatasetNaming {
         return `data set #${index}`;
     }
 
+    isNumbered(label: string): boolean {
+        return /^data set #\d+$/.test(label);
+    }
+
     keyOf(label: string): string | undefined {
         const match = label.match(/^data set (?:"(?<named>.*)"|#(?<index>\d+))$/);
         return match?.groups?.named ?? match?.groups?.index;
