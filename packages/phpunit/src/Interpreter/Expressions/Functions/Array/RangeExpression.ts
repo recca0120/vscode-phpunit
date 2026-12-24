@@ -1,5 +1,5 @@
 import type { AstNode, CallNode } from '../../../AstParser/AstNode';
-import { MAX_ITERATIONS } from '../../ControlFlow/LoopBodyExecutor';
+import { MAX_ITERATIONS } from '../../ControlFlow/BodyExecutor';
 import type { Context, Expression } from '../../Expression';
 
 class RangeExpression implements Expression<Map<string, unknown>> {

@@ -1,13 +1,13 @@
 import type { AstNode, ForStatementNode } from '../../AstParser/AstNode';
-import type { Bindings, Context, Expression } from '../Expression';
+import type { Context, Expression } from '../Expression';
 import { compare } from '../Operators/BinaryExpression';
 import {
     buildConditionNode,
-    createLoopContext,
+    createBodyContext,
     executeBodyStatements,
-    loopResult,
     MAX_ITERATIONS,
-} from './LoopBodyExecutor';
+    yieldedRows,
+} from './BodyExecutor';
 
 class ForExpression implements Expression<Map<string, unknown>> {
     supports(node: AstNode): boolean {
@@ -21,14 +21,12 @@ class ForExpression implements Expression<Map<string, unknown>> {
         }
 
         const varName = loop.init.variable;
-        const loopBindings: Bindings = { ...context.bindings };
-        const loopContext = context.fork(loopBindings);
 
-        const startValue = loopContext.resolve(loop.init.value);
+        const startValue = context.resolve(loop.init.value);
         if (typeof startValue !== 'number') {
             return undefined;
         }
-        loopBindings[varName] = startValue;
+        context.bindings[varName] = startValue;
 
         const conditionNode = buildConditionNode(
             varName,
@@ -42,21 +40,21 @@ class ForExpression implements Expression<Map<string, unknown>> {
             operator: loop.update.operator,
         } as AstNode;
 
-        const ctx = createLoopContext(loopContext);
+        const ctx = createBodyContext(context, { isLoop: true });
         let iterCount = 0;
 
-        while (compare(conditionNode, loopContext)) {
+        while (compare(conditionNode, context)) {
             const signal = executeBodyStatements(loop.body, ctx);
             if (signal === 'break') {
                 break;
             }
-            const newVal = loopContext.resolve(updateNode);
+            const newVal = context.resolve(updateNode);
             if (newVal === undefined) break;
-            loopBindings[varName] = newVal;
+            context.bindings[varName] = newVal;
             if (++iterCount > MAX_ITERATIONS) break;
         }
 
-        return loopResult(ctx);
+        return yieldedRows(ctx);
     }
 }
 

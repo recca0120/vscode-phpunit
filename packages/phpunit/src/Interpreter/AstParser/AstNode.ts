@@ -62,6 +62,12 @@ export interface YieldExpressionNode {
     loc?: AstNodeLoc;
 }
 
+export interface YieldFromExpressionNode {
+    kind: 'yield_from_expression';
+    source: AstNode;
+    loc?: AstNodeLoc;
+}
+
 export interface TraitUseNode {
     kind: 'use_declaration';
     traits: string[];
@@ -347,6 +353,7 @@ export type AstNode =
     | ArrayEntryNode
     | ReturnStatementNode
     | YieldExpressionNode
+    | YieldFromExpressionNode
     | ForStatementNode
     | ForeachStatementNode
     | WhileStatementNode
