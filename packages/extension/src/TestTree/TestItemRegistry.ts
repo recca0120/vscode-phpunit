@@ -66,6 +66,10 @@ export class TestItemRegistry {
         }
     }
 
+    filesOf(id: string): string[] {
+        return [...(this.idToUris.get(id) ?? [])];
+    }
+
     entriesIn(uri: string): [TestItem, TestDefinition][] {
         return [...(this.byUri.get(uri) ?? [])].flatMap((id) => {
             const entry = this.entries.get(id);
