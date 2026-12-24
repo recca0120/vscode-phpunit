@@ -213,45 +213,6 @@ function buildPestTestDef(
     }
 
     const type = isDescribe ? TestType.describe : TestType.method;
-    const annotations: Annotations = {};
-
-    if (call.datasets.length > 0) {
-        annotations.dataset = call.datasets;
-    }
-
-    if (call.skipped) {
-        annotations.skipped = true;
-        if (call.skipReason) {
-            annotations.skipReason = call.skipReason;
-        }
-    }
-
-    if (call.todo) {
-        annotations.todo = true;
-        if (call.todoAssignee) {
-            annotations.todoAssignee = call.todoAssignee;
-        }
-        if (call.todoIssue) {
-            annotations.todoIssue = call.todoIssue;
-        }
-    }
-
-    if (call.only) {
-        annotations.only = true;
-    }
-
-    if (call.group && call.group.length > 0) {
-        annotations.group = call.group;
-    }
-
-    if (call.browserTest) {
-        annotations.browserTest = true;
-    }
-
-    if (call.conditionalSkip) {
-        annotations.conditionalSkip = call.conditionalSkip;
-    }
-
     const children = isDescribe
         ? call.children.map((child) => buildPestTestDef(child, ctx, [...describeChain, segment]))
         : [];
@@ -264,11 +225,22 @@ function buildPestTestDef(
         methodName,
         label,
         children,
-        annotations,
+        annotations: readPestAnnotations(call),
         file: ctx.file,
         start: call.range.start,
         end: call.range.end,
     });
+}
+
+function readPestAnnotations(call: PestCallDescriptor): Annotations {
+    const { fnName, description, range, children, chainCalls, datasets, ...marks } = call;
+    const annotations: Annotations = { dataset: datasets, ...marks };
+
+    return Object.fromEntries(
+        Object.entries(annotations).filter(([, value]) =>
+            Array.isArray(value) ? value.length > 0 : value,
+        ),
+    );
 }
 
 function buildDef(
