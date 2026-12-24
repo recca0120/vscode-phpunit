@@ -23,6 +23,14 @@ import { TestHierarchyBuilder } from './TestHierarchyBuilder';
 import { TestItemRegistry } from './TestItemRegistry';
 import { icon } from './TestItemText';
 
+const pathOf = (item: TestItem): string[] => [...(item.parent ? pathOf(item.parent) : []), item.id];
+
+const isInside = (item: TestItem, ancestor: TestItem): boolean => {
+    const path = pathOf(item);
+
+    return pathOf(ancestor).every((id, depth) => path[depth] === id);
+};
+
 const registryKey = (item: TestItem): string => item.uri?.toString() ?? item.id;
 
 @injectable()
@@ -103,6 +111,14 @@ export class TestTree {
             .entriesIn(uri.toString())
             .filter(([, { type }]) => type === TestType.class)
             .map(([testItem]) => testItem);
+    }
+
+    itemsInFileCoveredBy(testItem: TestItem, uri: URI): TestItem[] {
+        const items = this.itemsInFile(uri);
+
+        return testItem.uri?.toString() === uri.toString()
+            ? items
+            : items.filter((item) => isInside(item, testItem));
     }
 
     itemsAt(uri: URI, position: Position): TestItem[] {

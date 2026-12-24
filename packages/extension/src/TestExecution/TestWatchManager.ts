@@ -71,15 +71,17 @@ export class TestWatchManager {
             return new TestRunRequest(undefined, undefined, this.watchAllProfile, true);
         }
 
-        const include: TestItem[] = [];
+        const include = new Set<TestItem>();
         let profile: TestRunProfile | undefined;
         for (const [testItem, thisProfile] of this.watchingTests) {
-            if (testItem.uri?.toString() === uri.toString()) {
-                include.push(...this.testTree.itemsInFile(testItem.uri));
+            for (const covered of this.testTree.itemsInFileCoveredBy(testItem, uri)) {
+                include.add(covered);
                 profile = thisProfile;
             }
         }
 
-        return include.length ? new TestRunRequest(include, undefined, profile, true) : undefined;
+        return include.size > 0
+            ? new TestRunRequest([...include], undefined, profile, true)
+            : undefined;
     }
 }
