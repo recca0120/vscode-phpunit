@@ -1,5 +1,7 @@
 # @vscode-phpunit/phpunit
 
+[English](README.md)
+
 解析與執行 [PHPUnit](https://phpunit.de/) 和 [Pest](https://pestphp.com/) 測試的核心函式庫。
 
 供 [PHPUnit & Pest Test Explorer](https://marketplace.visualstudio.com/items?itemName=recca0120.vscode-phpunit) VS Code 擴充套件使用。
@@ -18,13 +20,19 @@
 - **Coverage** — 解析 Clover XML 覆蓋率報告，包含每個方法的覆蓋率
 - **執行檔偵測** — 從 `composer.json` 自動偵測 `vendor/bin/phpunit` 或 `vendor/bin/pest`
 
-## 安裝
+## 引用方式
 
-```bash
-npm install @vscode-phpunit/phpunit
-# 或
-pnpm add @vscode-phpunit/phpunit
+這個套件沒有發佈到 npm，請在這個 monorepo 裡以 workspace 依賴引用：
+
+```json
+{
+  "devDependencies": {
+    "@vscode-phpunit/phpunit": "workspace:*"
+  }
+}
 ```
+
+只從 `@vscode-phpunit/phpunit` 引用。沒有從 `src/index.ts` 匯出的都是內部實作，例如 `TestCommand` 用來組出命令的 launcher。
 
 ## 架構
 
@@ -41,8 +49,8 @@ pnpm add @vscode-phpunit/phpunit
                                │ AstNode
                         ┌──────▼───────┐
                         │  Interpreter │
-                        │  (Visitors + │
-                        │   Resolvers) │
+                        │  (PHPUnit +  │
+                        │   Pest)      │
                         └──────┬───────┘
                                │ FileInfo
                ┌───────────────┼───────────────┐
@@ -159,7 +167,7 @@ import {
 const options = { cwd: projectRoot };
 const command = new TestCommand(configuration, options, new RemotePathMapper(options, {}));
 const [testCommand] = await command.forTests([testDefinition]);
-// → php vendor/bin/phpunit --filter="^ExampleTest::test_add" --teamcity --colors=never
+// → php vendor/bin/phpunit --filter=/^.*::(test_add)(( with (data set )?.*)?)?$/ tests/ExampleTest.php --colors=always --teamcity
 // 或由套件依工作目錄、workspace folder 與設定組裝
 // （`paths` 映射與該模式的 Xdebug 選項會自動套用）：
 // const command = await TestCommand.create(configuration, { cwd: projectRoot, folder: workspaceFolder, mode: Mode.debug, launch: { port: 9003 } });
@@ -233,10 +241,10 @@ await process.readCoverage(); // coverage 模式下的 FileCoverageData[]，含 
 |---|---|
 | `workspace` | *（執行全部）* |
 | `testsuite` | `--testsuite=Unit` |
-| `namespace` | `--filter="^(App\\Tests\\Unit.*)"` |
+| `namespace` | `--filter=/^(App\\Tests\\Unit.*)(( with (data set )?.*)?)?$/` |
 | `class` | `tests/ExampleTest.php` |
-| `method` | `--filter="^ExampleTest::test_add"` |
-| `dataset` | `--filter="^...with data set \"one\""` |
+| `method` | `--filter=/^.*::(test_add)(( with (data set )?.*)?)?$/ tests/ExampleTest.php` |
+| `dataset` | `--filter=/^.*::(test_add with data set "one")$/ tests/ExampleTest.php` |
 
 ### 3. 建構測試階層
 
@@ -306,38 +314,43 @@ testItemById.get(truncatedId); // → MyItem  ✓  （別名自動登錄）
 
 ### 5. 格式化測試輸出（Printer）
 
-`Printer` 將結構化測試事件轉換為可讀的輸出，支援可設定的模板與 ANSI 色彩。輸出透過 `OutputWriter` 介面寫入，讓 Printer 與具體輸出目標解耦。
+`Printer` 將結構化測試事件轉換為可讀的輸出，支援可設定的模板與 ANSI 色彩。它只回傳文字，由呼叫端透過 `OutputWriter` 寫到輸出目標，兩者互不依賴。
 
 ```typescript
 import {
   Printer,
-  PHPUnitXML,
-  PRESET_PROGRESS,
   PRESET_COLLISION,
-  PRESET_PRETTY,
-  resolveFormat,
   type OutputWriter,
+  type TestRunnerObserver,
 } from '@vscode-phpunit/phpunit';
 
 // 1. 選擇 preset
-const phpUnitXML = new PHPUnitXML();
-const printer = new Printer(phpUnitXML, PRESET_COLLISION);
+const printer = new Printer(PRESET_COLLISION);
 
 // 2. 為輸出目標實作 OutputWriter
 class ConsoleWriter implements OutputWriter {
   append(text: string) { process.stdout.write(text); }
-  appendLine(text: string) { process.stdout.write(text + '\n'); }
+  appendLine(text: string) { process.stdout.write(`${text}\n`); }
 }
 const writer = new ConsoleWriter();
+const write = (text?: string) => {
+  if (text !== undefined) {
+    writer.append(text);
+  }
+};
 
-// 3. 接入 TestRunner observer 事件
-printer.start(command);               // → "php vendor/bin/phpunit ..."
-printer.testVersion(result);          // → "🚀 PHPUnit 11.5.0"
-printer.testSuiteStarted(result);     // → "STARTED  App\Tests\ExampleTest"
-printer.testFinished(result);         // → "  ✓ test_add  3 ms"（失敗時為 "  ⨯ test_sub  5 ms"）
-printer.testResultSummary(result);    // → "Tests:  1 failed, 3 passed (12 assertions)"
-printer.timeAndMemory(result);        // → "Duration: 0.05s"
-printer.close();                      // 清空延遲的錯誤詳情
+// 3. 把 Printer 為每個事件回傳的文字寫出去
+const observer: TestRunnerObserver = {
+  testVersion: (result) => write(printer.testVersion(result)),             // 🚀 PHPUnit 11.5.0
+  testSuiteStarted: (result) => write(printer.testSuiteStarted(result)),   // STARTED  App\Tests\ExampleTest
+  testFinished: (result) => write(printer.testFinished(result)),           //   ✓ test_add 3 ms
+  testFailed: (result) => write(printer.testFinished(result)),             //   ⨯ test_sub 5 ms
+  testIgnored: (result) => write(printer.testIgnored(result)),             //   - test_skip ➜ message 0 ms
+  testResultSummary: (result) => write(printer.testResultSummary(result)), // Tests: 1 failed, 3 passed (12 assertions)
+  testDuration: (result) => write(printer.testDuration(result)),           // Duration: 00:00.050
+  close: () => write(printer.close()),                                     // 延後輸出的錯誤詳情
+};
+runner.observe(observer);
 ```
 
 **內建 preset：**
@@ -345,18 +358,20 @@ printer.close();                      // 清空延遲的錯誤詳情
 | Preset | 風格 | 輸出範例 |
 |---|---|---|
 | `PRESET_PROGRESS` | PHPUnit 預設 dot 模式 | `...F..S.` |
-| `PRESET_COLLISION` | [Collision](https://github.com/nunomaduro/collision) 風格 | `✓ test_name  3 ms` |
-| `PRESET_PRETTY` | Collision 不含 icon | `test_name  3 ms` |
+| `PRESET_COLLISION` | [Collision](https://github.com/nunomaduro/collision) 風格 | `✓ test_name 3 ms` |
+| `PRESET_PRETTY` | Collision 不含 icon | `test_name 3 ms` |
 
 **透過 `resolveFormat` 自訂：**
 
 ```typescript
+import { PRESET_COLLISION, Printer, resolveFormat } from '@vscode-phpunit/phpunit';
+
 const format = resolveFormat('collision', {
   colors: false,                    // 停用 ANSI 色彩
-  icons: { passed: ['✔', 'OK'] },  // 覆寫特定 icon
+  icons: { ...PRESET_COLLISION.icons, passed: ['✔', 'OK'] }, // 覆寫特定 icon
   duration: false,                  // 隱藏時間行
 });
-const printer = new Printer(phpUnitXML, format);
+const printer = new Printer(format);
 ```
 
 **格式模板變數：**
@@ -366,7 +381,7 @@ const printer = new Printer(phpUnitXML, format);
 ## 建置
 
 ```bash
-pnpm build     # tsup → dist/（ESM + CJS + .d.ts）
+pnpm build     # tsup → dist/（ESM + .d.ts）
 ```
 
 建置時會複製 `tree-sitter.wasm` 和 `tree-sitter-php.wasm` 到 `dist/`，讓 tree-sitter 在執行時能找到它們。
@@ -380,6 +395,8 @@ pnpm test      # vitest
 ## 文件
 
 - [Data Provider 完整指南](docs/data-provider-guide.zh-TW.md)
+- [Printer 格式變數](docs/format-variables.md)（英文）
+- [各版本 Pest 的 ID 格式](docs/pest-id-formats.md)
 
 ## 授權
 

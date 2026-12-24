@@ -210,6 +210,14 @@ export class StatementReader {
 
     private readYield(node: SyntaxNode): AstNode {
         const children = namedChildrenOf(node);
+        if (findChild(node, 'yield from')) {
+            return {
+                kind: 'yield_from_expression',
+                source: this.nodes.expression(children[0]),
+                loc: locationOf(node),
+            };
+        }
+
         const isPair = children.length === 1 && children[0].type === 'array_element_initializer';
         const entry = isPair ? namedChildrenOf(children[0]) : children;
         const [key, value] = entry.length === 2 ? entry : [undefined, entry[0]];

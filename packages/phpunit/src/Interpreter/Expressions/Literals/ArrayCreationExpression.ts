@@ -11,6 +11,16 @@ class ArrayCreationExpression implements Expression<Map<string, unknown>> {
         let numericIndex = 0;
         const result = new Map<string, unknown>();
         for (const entry of entries) {
+            if (entry.unpack) {
+                const unpacked = context.resolve(entry.value);
+                if (!(unpacked instanceof Map)) {
+                    return undefined;
+                }
+                for (const [key, value] of unpacked) {
+                    result.set(/^\d+$/.test(key) ? String(numericIndex++) : key, value);
+                }
+                continue;
+            }
             const key = entry.key ? context.resolve(entry.key) : undefined;
             if (entry.key && key === undefined) {
                 return undefined;

@@ -62,6 +62,41 @@ describe.each(stubs.phpUnit)('PHPUnit $name ($phpUnitVersion)', ({ root, binary,
             ]);
         });
 
+        it('reruns a test class once when several of its tests are watched', async () => {
+            const { extension, changeFile } = await activateAndResolve();
+            const { items } = extension.controller;
+            await extension.run(
+                [
+                    findItem(items, 'Calculator (Tests\\Calculator)::Sum'),
+                    findItem(items, 'Calculator (Tests\\Calculator)::Sum item'),
+                ],
+                { continuous: true },
+            );
+            vi.mocked(spawn).mockClear();
+
+            changeFile('tests/CalculatorTest.php');
+            await waitForTestRuns(extension, 1);
+
+            expect(spawnedFiles()).toEqual([
+                Uri.file(phpUnitProject('tests/CalculatorTest.php')).fsPath,
+            ]);
+        });
+
+        it('reruns only the changed test class when its namespace is watched', async () => {
+            const { extension, changeFile } = await activateAndResolve();
+            await extension.run([findItem(extension.controller.items, 'namespace:Tests')], {
+                continuous: true,
+            });
+            vi.mocked(spawn).mockClear();
+
+            changeFile('tests/CalculatorTest.php');
+            await waitForTestRuns(extension, 1);
+
+            expect(spawnedFiles()).toEqual([
+                Uri.file(phpUnitProject('tests/CalculatorTest.php')).fsPath,
+            ]);
+        });
+
         it('does not rerun when a file that is not watched changes', async () => {
             const { extension, changeFile } = await activateAndResolve();
             const calculator = findItem(

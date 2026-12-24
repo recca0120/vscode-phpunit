@@ -1,5 +1,7 @@
 # vscode-phpunit
 
+[繁體中文](README.zh-TW.md)
+
 Monorepo for the **PHPUnit & Pest Test Explorer** VS Code extension.
 
 [![Version](https://vsmarketplacebadges.dev/version/recca0120.vscode-phpunit.svg)](https://marketplace.visualstudio.com/items?itemName=recca0120.vscode-phpunit)
@@ -10,14 +12,14 @@ Monorepo for the **PHPUnit & Pest Test Explorer** VS Code extension.
 
 | Package | Description |
 |---|---|
-| [`packages/phpunit`](packages/phpunit) | `@vscode-phpunit/phpunit` — PHPUnit/Pest parser, runner, and tree-sitter utilities. Built with **tsup** (ESM + CJS). |
+| [`packages/phpunit`](packages/phpunit) | `@vscode-phpunit/phpunit` — PHPUnit/Pest parser, runner, and tree-sitter utilities. Built with **tsup** (ESM). |
 | [`packages/extension`](packages/extension) | VS Code extension — Test Explorer integration for PHPUnit & Pest. Bundled with **esbuild**. Depends on `@vscode-phpunit/phpunit`. |
 
 ### packages/phpunit
 
-Core library that parses PHPUnit/Pest test files (via tree-sitter WASM, with php-parser as the fallback), builds command lines, and processes test output. It knows nothing about VS Code: the extension composes it into the Test Explorer. Published as `@vscode-phpunit/phpunit`.
+Core library that parses PHPUnit/Pest test files (via tree-sitter WASM, with php-parser as the fallback), builds command lines, and processes test output. It knows nothing about VS Code: the extension composes it into the Test Explorer. It is not published to npm: the extension uses it from this workspace as `@vscode-phpunit/phpunit`.
 
-- **Build**: `tsup` outputs ESM/CJS to `dist/`, and copies `tree-sitter.wasm` / `tree-sitter-php.wasm` into `dist/`.
+- **Build**: `tsup` outputs ESM to `dist/`, and copies `tree-sitter.wasm` / `tree-sitter-php.wasm` into `dist/`.
 - **Test**: Vitest
 
 ### packages/extension
@@ -32,7 +34,7 @@ VS Code extension that integrates with the native Test Explorer UI. Consumes `@v
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) >= 20
+- [Node.js](https://nodejs.org/) >= 22
 - [pnpm](https://pnpm.io/)
 
 ### Setup
@@ -47,7 +49,7 @@ pnpm install
 # Compile all packages (phpunit tsup + extension esbuild)
 pnpm compile
 
-# Run all unit tests
+# Run all unit and acceptance tests
 pnpm test
 
 # Run e2e tests (extension only)
@@ -72,7 +74,8 @@ The repository includes launch configurations in `.vscode/launch.json`:
 
 | Configuration | Description |
 |---|---|
-| **Run Extension** | Opens with a local `phpunit-stub` project |
+| **Run Extension (PHPUnit)** | Opens with a local `phpunit-stub` project |
+| **Run Extension (Pest)** | Opens with a local `pest-stub` project |
 | **Run Extension (Multi-Workspace)** | Opens a multi-folder workspace (local) |
 | **Run Extension (Docker Multi-Workspace)** | Opens a multi-folder workspace running inside Docker |
 

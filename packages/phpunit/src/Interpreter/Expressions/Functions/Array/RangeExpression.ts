@@ -1,5 +1,5 @@
 import type { AstNode, CallNode } from '../../../AstParser/AstNode';
-import { MAX_ITERATIONS } from '../../ControlFlow/LoopBodyExecutor';
+import { MAX_ITERATIONS } from '../../ControlFlow/BodyExecutor';
 import type { Context, Expression } from '../../Expression';
 
 class RangeExpression implements Expression<Map<string, unknown>> {
@@ -18,7 +18,8 @@ class RangeExpression implements Expression<Map<string, unknown>> {
             return undefined;
         }
         const stepRaw = args.length >= 3 ? context.resolve(args[2]) : undefined;
-        const stepVal = typeof stepRaw === 'number' ? stepRaw : start <= end ? 1 : -1;
+        const distance = typeof stepRaw === 'number' ? Math.abs(stepRaw) : 1;
+        const stepVal = start <= end ? distance : -distance;
         if (stepVal === 0) {
             return undefined;
         }

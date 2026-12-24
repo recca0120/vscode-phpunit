@@ -5,7 +5,14 @@ import {
     XmlParseError,
 } from '@vscode-phpunit/phpunit';
 import { inject, injectable } from 'inversify';
-import { type GlobPattern, RelativePattern, type WorkspaceFolder, window, workspace } from 'vscode';
+import {
+    type GlobPattern,
+    RelativePattern,
+    type Uri,
+    type WorkspaceFolder,
+    window,
+    workspace,
+} from 'vscode';
 import { URI } from 'vscode-uri';
 import { Configuration } from '../Configuration';
 import { TestTree } from '../TestTree';
@@ -15,6 +22,8 @@ export type WorkspaceTestPattern = {
     workspaceFolder: WorkspaceFolder;
     pattern: RelativePattern;
     exclude: RelativePattern;
+    watched: RelativePattern;
+    isTestFile(uri: Uri): boolean;
 };
 
 @injectable()
@@ -36,11 +45,16 @@ export class TestFileDiscovery {
     async getWorkspaceTestPattern(): Promise<WorkspaceTestPattern> {
         await this.ensureConfigLoaded();
 
-        const { includes, excludes } = this.phpUnitXML.testFilePatterns(
-            this.workspaceFolder.uri.fsPath,
-        );
-        for (const dir of await this.autoload.devDirectories()) {
-            includes.add({ tag: 'directory', name: 'autoload-dev', value: dir }, '.php');
+        const root = this.workspaceFolder.uri.fsPath;
+        const { includes, excludes } = this.phpUnitXML.testFilePatterns(root);
+        const { includes: watched } = this.phpUnitXML.testFilePatterns(root);
+        for (const value of await this.autoload.devDirectories()) {
+            const directory = { tag: 'directory', name: 'autoload-dev', value };
+            includes.add(directory, '.php');
+            watched.add(directory, '.php');
+        }
+        for (const value of await this.autoload.directories()) {
+            watched.add({ tag: 'directory', name: 'autoload', value }, '.php');
         }
 
         const toRelativePattern = (pattern: TestGlobPattern) => {
@@ -52,6 +66,8 @@ export class TestFileDiscovery {
             workspaceFolder: this.workspaceFolder,
             pattern: toRelativePattern(includes),
             exclude: toRelativePattern(excludes),
+            watched: toRelativePattern(watched),
+            isTestFile: ({ fsPath }) => includes.matches(fsPath),
         };
     }
 

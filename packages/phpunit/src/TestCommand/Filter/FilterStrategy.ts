@@ -18,10 +18,7 @@ export abstract class FilterStrategy {
         return filters.filter((v) => !!v).join(' ');
     }
 
-    protected quoteIfSpaces(value: string | undefined) {
-        if (value?.includes(' ') && !/^["']/.test(value)) {
-            return `"${value}"`;
-        }
-        return value;
+    protected encode(text: string) {
+        return encodeURIComponent(text).replace(/'/g, '%27');
     }
 }

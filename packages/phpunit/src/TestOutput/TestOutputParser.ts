@@ -13,7 +13,9 @@ import { ParallelLineFixer } from './Fixers/ParallelLineFixer';
 import { PestMissingStartFixer } from './Fixers/PestMissingStartFixer';
 import { PestParallelFixer } from './Fixers/PestParallelFixer';
 import { PestV1Fixer } from './Fixers/PestV1Fixer';
+import { PHPUnitClassResultFixer } from './Fixers/PHPUnitClassResultFixer';
 import { PHPUnitMissingStartFixer } from './Fixers/PHPUnitMissingStartFixer';
+import { PHPUnitRepetitionFixer } from './Fixers/PHPUnitRepetitionFixer';
 import { OutputLineParser } from './OutputLineParser';
 import { classifyEvent, SuiteAggregator } from './SuiteAggregator';
 import { TestResultCache } from './TestResultCache';
@@ -22,6 +24,8 @@ export class TestOutputParser {
     private cache = new TestResultCache();
     private suites = new SuiteAggregator();
     private parallelLineFixer = new ParallelLineFixer();
+    private phpUnitClassResultFixer = new PHPUnitClassResultFixer();
+    private phpUnitRepetitionFixer = new PHPUnitRepetitionFixer();
 
     constructor(
         private lineParser: OutputLineParser = new OutputLineParser(),
@@ -44,11 +48,18 @@ export class TestOutputParser {
         if (!this.isDispatchable(result)) {
             return result;
         }
+        if (this.phpUnitClassResultFixer.isRepeated(this.cache, result)) {
+            return undefined;
+        }
 
-        return this.pestParallelFixer.restoreName(this.dispatch(result));
+        return this.phpUnitRepetitionFixer.mergeRepetitions(
+            this.pestParallelFixer.restoreName(this.dispatch(result)),
+        );
     }
 
-    private isDispatchable(result?: TestResult): result is TestResult {
+    private isDispatchable(
+        result?: TestResult,
+    ): result is TestResult & { name: string; flowId: number } {
         return !!result && 'event' in result && 'name' in result && 'flowId' in result;
     }
 
@@ -88,7 +99,7 @@ export class TestOutputParser {
             return fixed;
         }
 
-        if (prevTestResult.event === TeamcityEvent.testStarted) {
+        if (this.isStarted(prevTestResult)) {
             this.cache.set(testResult, { ...prevTestResult, ...testResult });
             return undefined;
         }
@@ -123,12 +134,21 @@ export class TestOutputParser {
         this.cache.delete(testResult);
 
         if (testResult.event === TeamcityEvent.testSuiteFinished) {
-            return { ...result, ...this.suites.close(testResult.flowId) };
+            const counts = this.suites.close(testResult.flowId);
+            if (this.isFault(prevTestResult)) {
+                this.suites.record(testResult.flowId, event);
+            }
+
+            return { ...result, ...counts };
         }
 
         this.suites.record(testResult.flowId, event);
 
         return result;
+    }
+
+    private isStarted({ event }: TestResult) {
+        return event === TeamcityEvent.testStarted || event === TeamcityEvent.testSuiteStarted;
     }
 
     private isFault(testResult: TestResult) {

@@ -23,6 +23,14 @@ import { TestHierarchyBuilder } from './TestHierarchyBuilder';
 import { TestItemRegistry } from './TestItemRegistry';
 import { icon } from './TestItemText';
 
+const pathOf = (item: TestItem): string[] => [...(item.parent ? pathOf(item.parent) : []), item.id];
+
+const isInside = (item: TestItem, ancestor: TestItem): boolean => {
+    const path = pathOf(item);
+
+    return pathOf(ancestor).every((id, depth) => path[depth] === id);
+};
+
 const registryKey = (item: TestItem): string => item.uri?.toString() ?? item.id;
 
 @injectable()
@@ -64,6 +72,12 @@ export class TestTree {
         return folderItem;
     }
 
+    removeFolderRoot(): void {
+        if (this.folderItem) {
+            this.ctrl.items.delete(this.folderItem.id);
+        }
+    }
+
     markError(message: string | undefined): boolean {
         if (!this.folderItem) {
             return false;
@@ -103,6 +117,14 @@ export class TestTree {
             .entriesIn(uri.toString())
             .filter(([, { type }]) => type === TestType.class)
             .map(([testItem]) => testItem);
+    }
+
+    itemsInFileCoveredBy(testItem: TestItem, uri: URI): TestItem[] {
+        const items = this.itemsInFile(uri);
+
+        return testItem.uri?.toString() === uri.toString()
+            ? items
+            : items.filter((item) => isInside(item, testItem));
     }
 
     itemsAt(uri: URI, position: Position): TestItem[] {
@@ -202,25 +224,35 @@ export class TestTree {
     }
 
     private handleTestsParsed(uri: URI, tests: TestDefinition[]) {
-        for (const testItem of this.itemsInFile(uri)) {
-            this.siblingsOf(testItem).delete(testItem.id);
-        }
-        this.registry.unregisterFile(uri.toString());
-
-        const builder = new TestHierarchyBuilder(this.ctrl, this.rootItems, this.phpUnitXML);
-        const testData = builder.build(tests);
-        for (const [testItem, testDef] of testData) {
-            this.registry.register(uri.toString(), testItem, testDef);
-        }
-        this.shownTests.set(uri.toString(), [...tests]);
+        this.hideTests(uri, (testItem) => this.siblingsOf(testItem).delete(testItem.id));
+        this.showTests(uri.toString(), tests);
     }
 
     private handleFileDeleted(file: IndexedFile<TestDefinition>) {
-        for (const testItem of this.itemsInFile(file.uri)) {
-            this.removeWithEmptyParents(testItem);
+        this.hideTests(file.uri, (testItem) => this.removeWithEmptyParents(testItem));
+    }
+
+    private showTests(file: string, tests: TestDefinition[]) {
+        const builder = new TestHierarchyBuilder(this.ctrl, this.rootItems, this.phpUnitXML);
+        for (const [testItem, testDef] of builder.build(tests)) {
+            this.registry.register(file, testItem, testDef);
         }
-        this.registry.unregisterFile(file.uri.toString());
-        this.shownTests.delete(file.uri.toString());
+        this.shownTests.set(file, [...tests]);
+    }
+
+    private hideTests(uri: URI, removeItem: (testItem: TestItem) => void) {
+        const file = uri.toString();
+        const hidden = this.itemsInFile(uri).filter((item) => item.uri?.toString() === file);
+        for (const testItem of hidden) {
+            removeItem(testItem);
+        }
+        this.registry.unregisterFile(file);
+        this.shownTests.delete(file);
+
+        const filesWithSameTests = new Set(hidden.flatMap(({ id }) => this.registry.filesOf(id)));
+        for (const other of filesWithSameTests) {
+            this.showTests(other, this.shownTests.get(other) ?? []);
+        }
     }
 
     private handleReset() {

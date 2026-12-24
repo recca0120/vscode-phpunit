@@ -1,12 +1,5 @@
 import { execSync } from 'node:child_process';
-import {
-    mkdirSync,
-    readFileSync,
-    realpathSync,
-    rmSync,
-    symlinkSync,
-    writeFileSync,
-} from 'node:fs';
+import { mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { platform, tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { defineConfig } from '@vscode/test-cli';
@@ -49,8 +42,17 @@ function temporaryWorkspace(source) {
     return target;
 }
 
+function isPhp85() {
+    try {
+        execSync('php -r "exit(PHP_VERSION_ID >= 80500 ? 0 : 1);"');
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 function detectPhpUnitStubs() {
-    const versions = [9, 10, 11, 12];
+    const versions = [9, 10, 11, 12, 13];
     const root = join(fixturesPath, 'phpunit-stub');
 
     return versions.flatMap((v) => {
@@ -73,7 +75,7 @@ function detectPhpUnitStubs() {
 }
 
 function detectPestStubs() {
-    const versions = [2, 3, 4];
+    const versions = [2, 3, 4, 5];
     const root = join(fixturesPath, 'pest-stub');
 
     return versions.flatMap((v) => {
@@ -214,17 +216,34 @@ if (phpUnitStubs.length > 0 && pestStubs.length > 0) {
 if (phpUnitStubs.length > 0) {
     const stub = phpUnitStubs.at(-1);
     const root = join(fixturesPath, 'phpunit-regressions');
+    for (const runner of ['phpunit', 'paratest']) {
+        configs.push({
+            label: `regressions:${runner}`,
+            files: 'out/tests/suite-regressions/**/*.test.js',
+            mocha: mochaOpts,
+            launchArgs: [root, '--disable-extensions', ...userDataDirArgs(`regressions-${runner}`)],
+            env: {
+                STUB_TYPE: runner,
+                STUB_VERSION: stub.name,
+                STUB_BINARY: `../phpunit-stub/${stub.name}/vendor/bin/${runner}`,
+                STUB_ARGS: JSON.stringify(['-c', join(root, 'regressions/phpunit.xml')]),
+                EXPECTED_TEST_COUNT: '14',
+            },
+        });
+    }
+}
+
+if (phpUnitStubs.length > 0) {
+    const stub = phpUnitStubs.at(-1);
+    const root = join(fixturesPath, 'phpunit-regressions');
     configs.push({
-        label: 'regressions:phpunit',
-        files: 'out/tests/suite-regressions/**/*.test.js',
+        label: 'results',
+        files: 'out/tests/suite-results/**/*.test.js',
         mocha: mochaOpts,
-        launchArgs: [root, '--disable-extensions', ...userDataDirArgs('regressions-phpunit')],
+        launchArgs: [root, '--disable-extensions', ...userDataDirArgs('results')],
         env: {
-            STUB_TYPE: 'phpunit',
-            STUB_VERSION: stub.name,
             STUB_BINARY: `../phpunit-stub/${stub.binary}`,
-            STUB_ARGS: JSON.stringify(['-c', join(root, 'regressions/phpunit.xml')]),
-            EXPECTED_TEST_COUNT: '14',
+            RUNS_CLOSURES_IN_ATTRIBUTES: String(stub.name === 'v13' && isPhp85()),
         },
     });
 }
@@ -329,6 +348,23 @@ if (phpUnitStubs.length > 0) {
 if (phpUnitStubs.length > 0) {
     const stub = phpUnitStubs.at(-1);
     const phpunit = join(fixturesPath, 'phpunit-stub', stub.binary);
+    const root = watchingWorkspace('move-test-file', {
+        'phpunit.xml': testsuite('tests'),
+        'tests/ATest.php': testCase('ATest'),
+        'tests/Unit/BTest.php': testCase('BTest'),
+        '.vscode/settings.json': JSON.stringify({ 'phpunit.phpunit': phpunit }),
+    });
+    configs.push({
+        label: 'watching:move-test-file',
+        files: 'out/tests/suite-watching/moveTestFile.test.js',
+        mocha: mochaOpts,
+        launchArgs: [root, '--disable-extensions', ...userDataDirArgs('move-test-file')],
+    });
+}
+
+if (phpUnitStubs.length > 0) {
+    const stub = phpUnitStubs.at(-1);
+    const phpunit = join(fixturesPath, 'phpunit-stub', stub.binary);
     const root = watchingWorkspace('edit-test-file', {
         'phpunit.xml': testsuite('tests'),
         'tests/ATest.php': testCase('ATest'),
@@ -339,6 +375,59 @@ if (phpUnitStubs.length > 0) {
         files: 'out/tests/suite-watching/editTestFile.test.js',
         mocha: mochaOpts,
         launchArgs: [root, '--disable-extensions', ...userDataDirArgs('edit-test-file')],
+    });
+}
+
+if (phpUnitStubs.length > 0) {
+    const stub = phpUnitStubs.at(-1);
+    const phpunit = join(fixturesPath, 'phpunit-stub', stub.binary);
+    const root = watchingWorkspace('autoloaded-files', {
+        'phpunit.xml': testsuite('tests'),
+        'composer.json': JSON.stringify({ autoload: { 'psr-4': { 'App\\': 'src/' } } }),
+        'src/Rows.php': `<?php
+
+namespace App;
+
+class Rows
+{
+    public static function rows(): array
+    {
+        return ['first' => [1]];
+    }
+}
+`,
+        'src/BaseCase.php': `<?php
+
+namespace App;
+
+abstract class BaseCase extends \\PHPUnit\\Framework\\TestCase
+{
+    public function test_base(): void
+    {
+        $this->assertTrue(true);
+    }
+}
+`,
+        'tests/ChildTest.php': `<?php
+
+use PHPUnit\\Framework\\Attributes\\DataProviderExternal;
+
+class ChildTest extends \\App\\BaseCase
+{
+    #[DataProviderExternal(\\App\\Rows::class, 'rows')]
+    public function test_rows(int $number): void
+    {
+        $this->assertSame(1, $number);
+    }
+}
+`,
+        '.vscode/settings.json': JSON.stringify({ 'phpunit.phpunit': phpunit }),
+    });
+    configs.push({
+        label: 'watching:autoloaded-files',
+        files: 'out/tests/suite-watching/autoloadedFiles.test.js',
+        mocha: mochaOpts,
+        launchArgs: [root, '--disable-extensions', ...userDataDirArgs('autoloaded-files')],
     });
 }
 

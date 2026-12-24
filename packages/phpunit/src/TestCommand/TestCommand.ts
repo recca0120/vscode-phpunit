@@ -125,9 +125,7 @@ export class TestCommand {
             ? ShellCommandLauncher
             : TemplateCommandLauncher;
 
-        return new Launcher(template, this.pathResolver, (text) =>
-            this.pathResolver.resolveVariables(text),
-        );
+        return new Launcher(template, this.pathResolver);
     }
 
     private invocation(): Invocation {

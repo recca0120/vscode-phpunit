@@ -5,7 +5,7 @@ import type { IndexedFile } from './IndexedFile';
 export class IndexStore {
     private suites = new Map<string, Map<string, TestDefinition[]>>();
     private fileIndex = new Map<string, string>();
-    private definitionIndex = new Map<string, TestDefinition>();
+    private definitionIndex = new Map<string, Set<TestDefinition>>();
 
     get size() {
         return this.suites.size;
@@ -64,7 +64,7 @@ export class IndexStore {
     }
 
     getDefinition(id: string): TestDefinition | undefined {
-        return this.definitionIndex.get(id);
+        return [...(this.definitionIndex.get(id) ?? [])].pop();
     }
 
     hasDefinition(id: string): boolean {
@@ -83,7 +83,7 @@ export class IndexStore {
         }
 
         file.tests.push(def);
-        this.definitionIndex.set(id, def);
+        this.index(id, def);
     }
 
     *files() {
@@ -100,9 +100,14 @@ export class IndexStore {
         this.definitionIndex.clear();
     }
 
+    private index(id: string, def: TestDefinition): void {
+        const definitions = this.definitionIndex.get(id) ?? new Set<TestDefinition>();
+        this.definitionIndex.set(id, definitions.add(def));
+    }
+
     private addToIndex(tests: TestDefinition[]): void {
         for (const test of tests) {
-            this.definitionIndex.set(test.id, test);
+            this.index(test.id, test);
             if (test.children) {
                 this.addToIndex(test.children);
             }
@@ -111,7 +116,11 @@ export class IndexStore {
 
     private removeFromIndex(tests: TestDefinition[]): void {
         for (const test of tests) {
-            this.definitionIndex.delete(test.id);
+            const definitions = this.definitionIndex.get(test.id);
+            definitions?.delete(test);
+            if (definitions?.size === 0) {
+                this.definitionIndex.delete(test.id);
+            }
             if (test.children) {
                 this.removeFromIndex(test.children);
             }

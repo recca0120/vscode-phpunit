@@ -76,7 +76,10 @@ export class PhpUnitTestExtractor {
         cls: ClassDescriptor,
         method: MethodDescriptor,
     ): TestDefinition {
-        const test = this.defineMethod(cls, method);
+        const test = {
+            ...this.defineMethod(cls, method),
+            ...(method.dataProviders && { dataProviders: method.dataProviders }),
+        };
         if (method.dataProviderLabels.length === 0) {
             return test;
         }

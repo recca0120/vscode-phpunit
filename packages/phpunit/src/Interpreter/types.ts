@@ -1,21 +1,6 @@
-import type { Annotations, PestMarks, Range } from '../types';
-import type { AstNode } from './AstParser/AstNode';
-import type { Interpreter } from './Interpreter';
+import type { Annotations, DataProvider, PestMarks, Range } from '../types';
 
 export type { Range };
-
-export interface Visitor {
-    readonly nodeKinds: string[];
-    initialize?(interpreter: Interpreter): void;
-    reset?(): void;
-    visit(node: AstNode, interpreter: Interpreter): void;
-}
-
-export interface Resolver {
-    resolve(interpreter: Interpreter): void;
-    reset?(): void;
-    contribute?(result: Partial<FileInfo>, interpreter: Interpreter): void;
-}
 
 export interface FileInfo {
     namespace?: string;
@@ -65,6 +50,8 @@ export interface MethodDescriptor {
     annotations: Annotations;
     isTestMethod: boolean;
     dataProviderLabels: string[];
+    dataProviders?: DataProvider[];
+    dataSets(): string[];
 }
 
 export interface PestCallDescriptor extends PestMarks {

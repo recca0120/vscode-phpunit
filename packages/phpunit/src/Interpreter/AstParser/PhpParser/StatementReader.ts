@@ -22,6 +22,7 @@ export class StatementReader {
         pre: (raw) => this.readUpdate(raw),
         post: (raw) => this.readUpdate(raw),
         yield: (raw) => this.nodes.expression(raw),
+        yieldfrom: (raw) => this.nodes.expression(raw),
     };
 
     constructor(private readonly nodes: NodeReader) {}

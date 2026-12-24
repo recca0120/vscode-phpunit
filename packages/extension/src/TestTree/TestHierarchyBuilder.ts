@@ -56,17 +56,11 @@ export class TestHierarchyBuilder {
             return;
         }
 
-        const testItem = this.createTestItem(
-            node,
+        const sortText =
             definition.type === TestType.class
                 ? definition.id
-                : insertionSortText(parentChildren.size),
-        );
-        parentChildren.add(testItem);
-        this.testData.set(testItem, definition);
-        testItem.children.replace(
-            node.children.map((child, index) => this.createSubtree(child, index)),
-        );
+                : insertionSortText(parentChildren.size);
+        parentChildren.add(this.createSubtree(node, sortText));
     }
 
     private addBranch(node: TestNode, parentChildren: TestItemCollection): TestItem {
@@ -86,15 +80,14 @@ export class TestHierarchyBuilder {
         return testItem;
     }
 
-    private createSubtree(node: TestNode, index: number): TestItem {
-        const testItem = this.createTestItem(node, insertionSortText(index));
+    private createSubtree(node: TestNode, sortText: string): TestItem {
+        const testItem = this.createTestItem(node, sortText);
         this.testData.set(testItem, node.definition);
-
-        if (node.children.length > 0) {
-            testItem.children.replace(
-                node.children.map((child, childIndex) => this.createSubtree(child, childIndex)),
-            );
-        }
+        testItem.children.replace(
+            node.children.map((child, index) =>
+                this.createSubtree(child, insertionSortText(index)),
+            ),
+        );
 
         return testItem;
     }

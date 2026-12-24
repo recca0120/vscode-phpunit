@@ -1,11 +1,5 @@
 import { inject, injectable } from 'inversify';
-import {
-    type CancellationToken,
-    type TestItem,
-    type TestRunRequest,
-    type Uri,
-    workspace,
-} from 'vscode';
+import type { CancellationToken, TestItem, TestRunRequest, Uri } from 'vscode';
 import type { WorkspaceFolderContext } from './WorkspaceFolderContext';
 import { WorkspaceFolderManager } from './WorkspaceFolderManager';
 
@@ -32,55 +26,31 @@ export class TestRunDispatcher {
             return;
         }
 
-        const groups = this.groupTestItemsByFolder(request.include);
-
         await Promise.all(
-            [...groups.values()].map(({ folderContext, items }) =>
+            [...this.groupByFolder(request.include)].map(([folderContext, items]) =>
                 folderContext.runHandler.startTestRun(request, items, cancellation),
             ),
         );
     }
 
-    private groupTestItemsByFolder(
-        testItems: readonly TestItem[],
-    ): Map<string, { folderContext: WorkspaceFolderContext; items: TestItem[] }> {
-        const groups = new Map<
-            string,
-            { folderContext: WorkspaceFolderContext; items: TestItem[] }
-        >();
-
+    private groupByFolder(testItems: readonly TestItem[]): Map<WorkspaceFolderContext, TestItem[]> {
+        const groups = new Map<WorkspaceFolderContext, TestItem[]>();
         for (const testItem of testItems) {
-            const uri = this.findTestItemUri(testItem);
-            const folder = uri ? workspace.getWorkspaceFolder(uri) : undefined;
-            const key = folder?.uri.toString();
-
-            if (!key) {
-                this.addToAllContainers(testItem, groups);
-                continue;
+            for (const folderContext of this.foldersOf(testItem)) {
+                const items = groups.get(folderContext) ?? [];
+                items.push(testItem);
+                groups.set(folderContext, items);
             }
-
-            if (!groups.has(key)) {
-                const folderContext = this.folderManager.contextOf(key);
-                if (folderContext) {
-                    groups.set(key, { folderContext, items: [] });
-                }
-            }
-            groups.get(key)?.items.push(testItem);
         }
 
         return groups;
     }
 
-    private addToAllContainers(
-        testItem: TestItem,
-        groups: Map<string, { folderContext: WorkspaceFolderContext; items: TestItem[] }>,
-    ): void {
-        for (const folderContext of this.folderManager.contexts()) {
-            if (!groups.has(folderContext.key)) {
-                groups.set(folderContext.key, { folderContext, items: [] });
-            }
-            groups.get(folderContext.key)?.items.push(testItem);
-        }
+    private foldersOf(testItem: TestItem): WorkspaceFolderContext[] {
+        const uri = this.findTestItemUri(testItem);
+        const folderContext = uri && this.folderManager.contextAt(uri);
+
+        return folderContext ? [folderContext] : this.folderManager.contexts();
     }
 
     private findTestItemUri(item: TestItem): Uri | undefined {

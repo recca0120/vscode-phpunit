@@ -53,6 +53,35 @@ describe('TestCommand forTests', () => {
         ]);
     });
 
+    it.each([
+        '/work/100%/DbCommandTest.php',
+        '/work/a%20b/DbCommandTest.php',
+        "/work/O'Brien/DbCommandTest.php",
+        "/work/O'Brien 100%/DbCommandTest.php",
+    ])('passes the file %s unchanged for a class and for a method', async (file) => {
+        const command = givenCommand({ phpunit: 'vendor/bin/phpunit' });
+        const classInFile = { ...dbCommandTest, file, annotations: {} };
+        const methodInFile = {
+            ...classInFile,
+            type: TestType.method,
+            id: 'App\\Tests\\Command\\DbCommandTest::test_query',
+            methodName: 'test_query',
+        };
+
+        const commands = await command.forTests([classInFile, methodInFile]);
+
+        expect(commands.map((each) => each.build().args)).toEqual([
+            ['vendor/bin/phpunit', file, '--colors=always', '--teamcity'],
+            [
+                'vendor/bin/phpunit',
+                '--filter=/^.*::(test_query)(( with (data set )?.*)?)?$/',
+                file,
+                '--colors=always',
+                '--teamcity',
+            ],
+        ]);
+    });
+
     it('collects no coverage outside coverage mode', async () => {
         const command = givenCommand({ phpunit: 'vendor/bin/phpunit' });
 

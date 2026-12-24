@@ -14,10 +14,6 @@ export class WorkspaceFolderContext {
         return this.container.get<WorkspaceFolder>(TYPES.WorkspaceFolder);
     }
 
-    get key(): string {
-        return this.folder.uri.toString();
-    }
-
     get fileChanged(): EventEmitter<Uri> {
         return this.container.get<EventEmitter<Uri>>(TYPES.FileChangedEmitter);
     }
@@ -58,8 +54,8 @@ export class WorkspaceFolderContext {
         }
     }
 
-    detach(ctrl: TestController): void {
-        ctrl.items.delete(`folder:${this.key}`);
+    detach(): void {
+        this.tree.removeFolderRoot();
     }
 
     dispose(): void {

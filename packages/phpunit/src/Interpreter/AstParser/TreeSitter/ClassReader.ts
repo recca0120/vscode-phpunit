@@ -1,5 +1,6 @@
 import type { Node as SyntaxNode } from '@vscode/tree-sitter-wasm';
 import type { AstNode, AstNodeLoc, TraitAdaptationNode } from '../AstNode';
+import { givesRows } from '../givesRows';
 import type { CommentAndAttributeReader } from './CommentAndAttributeReader';
 import type { NodeReader, Readers } from './NodeReader';
 import { childrenOf, findChild, locationOf, namedChildrenOf, textOf } from './syntaxNode';
@@ -49,11 +50,15 @@ export class ClassReader {
             name: textOf(node.childForFieldName('name')),
             visibility: textOf(findChild(node, 'visibility_modifier')),
             isAbstract: this.isAbstract(node),
-            body: body ? this.nodes.statementsIn(body) : undefined,
+            body: body ? this.readMethodBody(body) : undefined,
             leadingComments: this.notes.readComments(node),
             attrGroups: this.notes.readAttributes(node),
             loc: this.locationWithoutNotes(node),
         };
+    }
+
+    private readMethodBody(body: SyntaxNode): AstNode[] {
+        return givesRows(body.text) ? this.nodes.statementsIn(body) : [];
     }
 
     private isAbstract(node: SyntaxNode): boolean {

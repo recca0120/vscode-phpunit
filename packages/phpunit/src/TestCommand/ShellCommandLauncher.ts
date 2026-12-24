@@ -1,6 +1,6 @@
 import { parseArgv } from '../Configuration/arguments';
 import { VAR_PHP, VAR_PHPARGS, VAR_PHPUNIT, VAR_PHPUNITARGS } from '../constants';
-import type { PathMapper } from '../Path/PathMapper';
+import type { PathResolver } from '../Path/PathResolver';
 import { type CommandLauncher, withCommandTemplate } from './CommandLauncher';
 import type { Arg, Invocation } from './Invocation';
 import type { SpawnSpec } from './SpawnSpec';
@@ -38,8 +38,7 @@ export function usesShellOperators(template: string): boolean {
 export class ShellCommandLauncher implements CommandLauncher {
     constructor(
         private readonly template: string,
-        readonly paths: PathMapper,
-        private readonly resolveVariables: (text: string) => string = (text) => text,
+        private readonly paths: PathResolver,
     ) {}
 
     toSpawnSpec(invocation: Invocation): SpawnSpec {
@@ -146,7 +145,7 @@ export class ShellCommandLauncher implements CommandLauncher {
     }
 
     private renderOther(variable: string, { quote, remoteQuote, inSsh, textBefore }: Place) {
-        const value = this.resolveVariables(variable);
+        const value = this.paths.resolveVariables(variable);
         if (value === variable) {
             return variable;
         }

@@ -6,10 +6,10 @@ Each format field in `PrinterFormat` supports template variables enclosed in `{b
 
 | Key | Description | `progress` | `pretty` | `collision` |
 |---|---|---|---|---|
-| `version` | Version info icon | `🚀` / `STARTED` | _(empty)_ / `STARTED` | `🚀` / `STARTED` |
-| `passed` | Test passed | _(empty)_ / `PASSED` | _(empty)_ / `PASSED` | `✅` / `PASSED` |
-| `failed` | Test failed | _(empty)_ / `FAILED` | _(empty)_ / `FAILED` | `❌` / `FAILED` |
-| `ignored` | Test skipped | _(empty)_ / `IGNORED` | _(empty)_ / `IGNORED` | `➖` / `IGNORED` |
+| `version` | Version line and suite header | `🚀` / `STARTED` | _(empty)_ / `STARTED` | `🚀` / `STARTED` |
+| `passed` | Test passed | _(empty)_ / `PASSED` | _(empty)_ / `PASSED` | `✓` / `PASS` |
+| `failed` | Test failed | _(empty)_ / `FAILED` | _(empty)_ / `FAILED` | `⨯` / `FAILED` |
+| `ignored` | Test skipped | _(empty)_ / `IGNORED` | _(empty)_ / `IGNORED` | `-` / `WARN` |
 
 ## Format Fields and Available Variables
 
@@ -26,7 +26,7 @@ Each format field in `PrinterFormat` supports template variables enclosed in `{b
 
 | Field | Type | Available Variables | Description |
 |---|---|---|---|
-| `suiteStarted` | `string \| false` | `{id}`, `{name}` | Suite header (FQCN) |
+| `suiteStarted` | `string \| false` | `{label}`, `{id}`, `{name}` | Suite header (FQCN) |
 | `suiteFinished` | `string \| false` | _(none)_ | Suite footer |
 | `started` | `string \| false` | `{name}`, `{id}` | Individual test started |
 | `finished` | `string` | `{status_dot}`, `{icon}`, `{label}`, `{name}`, `{id}`, `{duration}` | Test passed result |
@@ -38,22 +38,28 @@ Each format field in `PrinterFormat` supports template variables enclosed in `{b
 | Field | Type | Available Variables | Description |
 |---|---|---|---|
 | `duration` | `string \| false` | `{text}`, `{time}`, `{memory}` | Time and memory (e.g. `Time: 00:00.123, Memory: 10.00 MB`) |
-| `resultSummary` | `string \| false` | `{text}`, `{tests}`, `{assertions}`, `{errors}`, `{failures}`, `{warnings}`, `{skipped}`, `{incomplete}`, `{risky}` | Final summary (e.g. `OK (5 tests, 10 assertions)`) |
+| `resultSummary` | `string \| false` | `{text}`, `{summary}`, `{passed}`, `{failed}`, `{tests}`, `{assertions}`, `{errors}`, `{failures}`, `{warnings}`, `{skipped}`, `{incomplete}`, `{risky}` | Final summary (e.g. `OK (5 tests, 10 assertions)`) |
 
 ### Error Block (`error`)
 
 | Field | Type | Available Variables | Description |
 |---|---|---|---|
-| `error.template` | `string` | `{index}`, `{icon}`, `{label}`, `{name}`, `{class}`, `{fqcn}`, `{id}`, `{duration}`, `{message}`, `{diff}`, `{snippet}`, `{details}` | Error block template, lines separated by `\n`. Lines with unresolved variables are omitted. |
+| `error.display` | `'deferred' \| 'inline'` | _(none)_ | Write the errors after all tests, or right after each failed test |
+| `error.template` | `string` | `{separator}`, `{index}`, `{icon}`, `{label}`, `{name}`, `{class}`, `{fqcn}`, `{id}`, `{duration}`, `{message}`, `{diff}`, `{snippet}`, `{details}` | Error block template, lines separated by `\n`. Lines with unresolved variables are omitted. |
 | `error.diff.header` | `string \| false` | _(plain text)_ | Diff header lines separated by `\n` (e.g. `--- Expected\n+++ Actual\n@@ @@`). Set `false` to hide. |
 | `error.detail.line` | `string` | `{index}`, `{file}` | Stack trace line format. `{file}` includes `file:line`. |
+| `error.groups` | `object`, optional | `{count}` | Groups the errors by category (`error`, `failure`, `risky`) with a title for one and for several. `progress` uses it. |
+
+### Colors (`colors`)
+
+`false` turns colors off. An object overrides single tones: `passed`, `failed`, `ignored`, `info`, `diffExpected`, `diffActual`, `failedDot`, `errorDot`, `skippedDot`.
 
 ## Variable Descriptions
 
 | Variable | Description | Example |
 |---|---|---|
-| `{icon}` | Emoji icon from `icons` config | `✅`, `❌`, `🚀` |
-| `{label}` | Text label from `icons` config | `PASSED`, `FAILED` |
+| `{icon}` | Emoji icon from `icons` config | `✓`, `⨯`, `🚀` |
+| `{label}` | Text label from `icons` config | `PASS`, `FAILED` |
 | `{text}` | Raw text from PHPUnit output | `PHPUnit 11.0`, `Runtime: PHP 8.3` |
 | `{phpunit}` | PHPUnit version number | `11.0` |
 | `{paratest}` | ParaTest version number (optional) | `7.0` |
@@ -64,9 +70,13 @@ Each format field in `PrinterFormat` supports template variables enclosed in `{b
 | `{name}` | Test method name (without `test_` prefix) | `is_not_same` |
 | `{class}` | Short class name | `AssertionsTest` |
 | `{fqcn}` | Fully qualified class name | `Namespace\Class` |
-| `{status_dot}` | Single character status | `.`, `F`, `S` |
+| `{status_dot}` | Single character status | `.`, `F`, `E`, `S` |
 | `{duration}` | Test duration in milliseconds | `5` |
 | `{message}` | Failure or skip message | `Failed asserting that...` |
+| `{summary}` | Counts of failed, skipped and passed tests | `Tests:  1 failed, 3 passed (12 assertions)` |
+| `{passed}` | Passed count | `3` |
+| `{failed}` | Failed count | `1` |
+| `{separator}` | Horizontal rule above an error | `────` |
 | `{time}` | Execution time | `00:00.123` |
 | `{memory}` | Memory usage | `10.00 MB` |
 | `{tests}` | Total test count | `5` |

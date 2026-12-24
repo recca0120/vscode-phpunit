@@ -1,5 +1,7 @@
 # @vscode-phpunit/phpunit
 
+[繁體中文](README.zh-TW.md)
+
 Core library for parsing and running [PHPUnit](https://phpunit.de/) and [Pest](https://pestphp.com/) tests.
 
 Used by the [PHPUnit & Pest Test Explorer](https://marketplace.visualstudio.com/items?itemName=recca0120.vscode-phpunit) VS Code extension.
@@ -18,13 +20,19 @@ Used by the [PHPUnit & Pest Test Explorer](https://marketplace.visualstudio.com/
 - **Coverage** — parse Clover XML coverage reports, including the coverage of each method
 - **Binary detection** — auto-detect `vendor/bin/phpunit` or `vendor/bin/pest` from `composer.json`
 
-## Install
+## Use it
 
-```bash
-npm install @vscode-phpunit/phpunit
-# or
-pnpm add @vscode-phpunit/phpunit
+This package is not published to npm. Depend on it from inside this monorepo:
+
+```json
+{
+  "devDependencies": {
+    "@vscode-phpunit/phpunit": "workspace:*"
+  }
+}
 ```
+
+Import only from `@vscode-phpunit/phpunit`. Whatever `src/index.ts` does not export is internal, such as the launchers `TestCommand` builds a command with.
 
 ## Architecture
 
@@ -41,8 +49,8 @@ pnpm add @vscode-phpunit/phpunit
                                │ AstNode
                         ┌──────▼───────┐
                         │  Interpreter │
-                        │  (Visitors + │
-                        │   Resolvers) │
+                        │  (PHPUnit +  │
+                        │   Pest)      │
                         └──────┬───────┘
                                │ FileInfo
                ┌───────────────┼───────────────┐
@@ -160,7 +168,7 @@ import {
 const options = { cwd: projectRoot };
 const command = new TestCommand(configuration, options, new RemotePathMapper(options, {}));
 const [testCommand] = await command.forTests([testDefinition]);
-// → php vendor/bin/phpunit --filter="^ExampleTest::test_add" --teamcity --colors=never
+// → php vendor/bin/phpunit --filter=/^.*::(test_add)(( with (data set )?.*)?)?$/ tests/ExampleTest.php --colors=always --teamcity
 // or assemble it from the working directory, the workspace folder and the settings
 // (the `paths` mapping and the Xdebug options of the mode are applied for you):
 // const command = await TestCommand.create(configuration, { cwd: projectRoot, folder: workspaceFolder, mode: Mode.debug, launch: { port: 9003 } });
@@ -234,10 +242,10 @@ spawn process
 |---|---|
 | `workspace` | *(run all)* |
 | `testsuite` | `--testsuite=Unit` |
-| `namespace` | `--filter="^(App\\Tests\\Unit.*)"` |
+| `namespace` | `--filter=/^(App\\Tests\\Unit.*)(( with (data set )?.*)?)?$/` |
 | `class` | `tests/ExampleTest.php` |
-| `method` | `--filter="^ExampleTest::test_add"` |
-| `dataset` | `--filter="^...with data set \"one\""` |
+| `method` | `--filter=/^.*::(test_add)(( with (data set )?.*)?)?$/ tests/ExampleTest.php` |
+| `dataset` | `--filter=/^.*::(test_add with data set "one")$/ tests/ExampleTest.php` |
 
 ### 3. Build the test hierarchy
 
@@ -307,38 +315,43 @@ testItemById.get(truncatedId); // → MyItem  ✓  (alias registered automatical
 
 ### 5. Format test output (Printer)
 
-`Printer` transforms structured test events into human-readable output with configurable templates and ANSI colors. Output is written through the `OutputWriter` interface, keeping the printer decoupled from any specific output target.
+`Printer` transforms structured test events into human-readable output with configurable templates and ANSI colors. It only returns the text; the caller writes it to an `OutputWriter`, so the printer does not depend on any output target.
 
 ```typescript
 import {
   Printer,
-  PHPUnitXML,
-  PRESET_PROGRESS,
   PRESET_COLLISION,
-  PRESET_PRETTY,
-  resolveFormat,
   type OutputWriter,
+  type TestRunnerObserver,
 } from '@vscode-phpunit/phpunit';
 
 // 1. Choose a preset
-const phpUnitXML = new PHPUnitXML();
-const printer = new Printer(phpUnitXML, PRESET_COLLISION);
+const printer = new Printer(PRESET_COLLISION);
 
 // 2. Implement OutputWriter for your output target
 class ConsoleWriter implements OutputWriter {
   append(text: string) { process.stdout.write(text); }
-  appendLine(text: string) { process.stdout.write(text + '\n'); }
+  appendLine(text: string) { process.stdout.write(`${text}\n`); }
 }
 const writer = new ConsoleWriter();
+const write = (text?: string) => {
+  if (text !== undefined) {
+    writer.append(text);
+  }
+};
 
-// 3. Wire into TestRunner observer events
-printer.start(command);               // → "php vendor/bin/phpunit ..."
-printer.testVersion(result);          // → "🚀 PHPUnit 11.5.0"
-printer.testSuiteStarted(result);     // → "STARTED  App\Tests\ExampleTest"
-printer.testFinished(result);         // → "  ✓ test_add  3 ms" (or "  ⨯ test_sub  5 ms" for failures)
-printer.testResultSummary(result);    // → "Tests:  1 failed, 3 passed (12 assertions)"
-printer.timeAndMemory(result);        // → "Duration: 0.05s"
-printer.close();                      // flush deferred error details
+// 3. Write what the printer returns for each event
+const observer: TestRunnerObserver = {
+  testVersion: (result) => write(printer.testVersion(result)),             // 🚀 PHPUnit 11.5.0
+  testSuiteStarted: (result) => write(printer.testSuiteStarted(result)),   // STARTED  App\Tests\ExampleTest
+  testFinished: (result) => write(printer.testFinished(result)),           //   ✓ test_add 3 ms
+  testFailed: (result) => write(printer.testFinished(result)),             //   ⨯ test_sub 5 ms
+  testIgnored: (result) => write(printer.testIgnored(result)),             //   - test_skip ➜ message 0 ms
+  testResultSummary: (result) => write(printer.testResultSummary(result)), // Tests: 1 failed, 3 passed (12 assertions)
+  testDuration: (result) => write(printer.testDuration(result)),           // Duration: 00:00.050
+  close: () => write(printer.close()),                                     // the deferred error details
+};
+runner.observe(observer);
 ```
 
 **Built-in presets:**
@@ -346,18 +359,20 @@ printer.close();                      // flush deferred error details
 | Preset | Style | Example output |
 |---|---|---|
 | `PRESET_PROGRESS` | PHPUnit default dot mode | `...F..S.` |
-| `PRESET_COLLISION` | [Collision](https://github.com/nunomaduro/collision) style | `✓ test_name  3 ms` |
-| `PRESET_PRETTY` | Collision without icons | `test_name  3 ms` |
+| `PRESET_COLLISION` | [Collision](https://github.com/nunomaduro/collision) style | `✓ test_name 3 ms` |
+| `PRESET_PRETTY` | Collision without icons | `test_name 3 ms` |
 
 **Customize with `resolveFormat`:**
 
 ```typescript
+import { PRESET_COLLISION, Printer, resolveFormat } from '@vscode-phpunit/phpunit';
+
 const format = resolveFormat('collision', {
   colors: false,                    // disable ANSI colors
-  icons: { passed: ['✔', 'OK'] },  // override specific icons
+  icons: { ...PRESET_COLLISION.icons, passed: ['✔', 'OK'] }, // override specific icons
   duration: false,                  // hide duration line
 });
-const printer = new Printer(phpUnitXML, format);
+const printer = new Printer(format);
 ```
 
 **Format template variables:**
@@ -367,7 +382,7 @@ Templates use `{variable}` placeholders. For example, `finished: '  {icon} {name
 ## Build
 
 ```bash
-pnpm build     # tsup → dist/ (ESM + CJS + .d.ts)
+pnpm build     # tsup → dist/ (ESM + .d.ts)
 ```
 
 Build copies `tree-sitter.wasm` and `tree-sitter-php.wasm` into `dist/` so that tree-sitter can locate them at runtime.
@@ -381,6 +396,8 @@ pnpm test      # vitest
 ## Docs
 
 - [Data Provider Complete Guide](docs/data-provider-guide.md)
+- [Printer format variables](docs/format-variables.md)
+- [Pest ID formats by version](docs/pest-id-formats.md) (Traditional Chinese)
 
 ## License
 

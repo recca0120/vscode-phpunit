@@ -1,26 +1,52 @@
 import type { AstNode, CallNode } from '../../../AstParser/AstNode';
 import type { Context, Expression } from '../../Expression';
 
-function simpleSprintf(format: string, args: (string | undefined)[]): string {
-    let i = 0;
-    return format.replace(/%(?:(\d+)\$)?([0 ]?)(\d*)([dsf])/g, (_match, pos, pad, width, type) => {
-        const argIndex = pos ? Number(pos) - 1 : i++;
-        const val = args[argIndex] ?? '';
-        let result: string;
-        if (type === 'd') {
-            result = String(Math.trunc(Number(val)));
-        } else if (type === 'f') {
-            result = String(Number(val));
-        } else {
-            result = val;
-        }
-        if (width) {
-            const w = Number(width);
-            const padChar = pad === '0' ? '0' : ' ';
-            result = result.padStart(w, padChar);
-        }
-        return result;
-    });
+const SPECIFIER = /%(?:%|(?:(\d+)\$)?([-+0 ]*)(\d*)(?:\.(\d+))?([a-zA-Z]))/g;
+const DEFAULT_DECIMALS = 6;
+
+type Precision = number | undefined;
+
+const formatters: Record<string, (value: string, precision: Precision) => string> = {
+    d: (value) => String(Math.trunc(Number(value))),
+    f: (value, precision = DEFAULT_DECIMALS) => Number(value).toFixed(precision),
+    s: (value, precision) => value.slice(0, precision),
+};
+
+function pad(text: string, flags: string, width: number): string {
+    if (flags.includes('-')) {
+        return text.padEnd(width);
+    }
+    if (!flags.includes('0')) {
+        return text.padStart(width);
+    }
+    const sign = /^[-+]/.exec(text)?.[0] ?? '';
+
+    return sign + text.slice(sign.length).padStart(width - sign.length, '0');
+}
+
+function format(template: string, values: (string | undefined)[]): string | undefined {
+    let next = 0;
+    let isKnown = true;
+    const text = template.replace(
+        SPECIFIER,
+        (specifier, position, flags, width, precision, type) => {
+            if (specifier === '%%') {
+                return '%';
+            }
+            const value = values[position ? Number(position) - 1 : next++];
+            const formatter = formatters[type];
+            if (value === undefined || !formatter) {
+                isKnown = false;
+                return specifier;
+            }
+            const formatted = formatter(value, precision && Number(precision));
+            const needsPlus = type !== 's' && flags.includes('+') && !formatted.startsWith('-');
+
+            return pad(needsPlus ? `+${formatted}` : formatted, flags, Number(width));
+        },
+    );
+
+    return isKnown ? text : undefined;
 }
 
 class SprintfExpression implements Expression<string> {
@@ -38,7 +64,7 @@ class SprintfExpression implements Expression<string> {
             const v = context.resolve(arg);
             return v !== undefined ? String(v) : undefined;
         });
-        return simpleSprintf(fmt, rest);
+        return format(fmt, rest);
     }
 }
 

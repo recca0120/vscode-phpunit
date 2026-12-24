@@ -1,14 +1,9 @@
 import type { AstNode, BlockNode } from '../../AstParser/AstNode';
 import type { Context, Expression } from '../Expression';
-
-const loopKinds = new Set(['for_statement', 'foreach_statement', 'while_statement']);
+import { createBodyContext, executeBodyStatements, yieldedRows } from './BodyExecutor';
 
 export function resolveCompoundBody(body: AstNode[], context: Context): unknown {
-    return (
-        evaluateReturnStmt(body, context) ??
-        evaluateYields(body, context) ??
-        evaluateLoopStmt(body, context)
-    );
+    return evaluateReturnStmt(body, context) ?? evaluateYields(body, context);
 }
 
 class CompoundStatementExpression implements Expression<unknown> {
@@ -37,39 +32,11 @@ function evaluateReturnStmt(body: AstNode[], context: Context): unknown {
 }
 
 function evaluateYields(body: AstNode[], context: Context): Map<string, unknown> | undefined {
-    if (!body.some((s) => s.kind === 'yield_expression')) {
-        return undefined;
-    }
+    const ctx = createBodyContext(context.fork({}), { isLoop: false });
+    executeBodyStatements(body, ctx);
+    const rows = yieldedRows(ctx);
 
-    const ctx = context.fork({});
-    const map = new Map<string, unknown>();
-    let numericIndex = 0;
-    for (const stmt of body) {
-        const result = ctx.resolve(stmt);
-        if (stmt.kind === 'yield_expression') {
-            if (result !== undefined) {
-                map.set(String(result), undefined);
-            } else {
-                map.set(String(numericIndex++), undefined);
-            }
-        }
-    }
-    return map;
-}
-
-function evaluateLoopStmt(body: AstNode[], context: Context): Map<string, unknown> | undefined {
-    const ctx = context.fork({}, context.classBody);
-    for (const stmt of body) {
-        if (!loopKinds.has(stmt.kind)) {
-            ctx.resolve(stmt);
-            continue;
-        }
-        const result = ctx.resolve(stmt);
-        if (result instanceof Map && result.size > 0) {
-            return result;
-        }
-    }
-    return undefined;
+    return rows?.size ? rows : undefined;
 }
 
 export const compoundStatementExpression = new CompoundStatementExpression();

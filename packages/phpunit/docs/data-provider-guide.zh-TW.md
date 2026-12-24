@@ -21,7 +21,7 @@ Issue: https://github.com/recca0120/vscode-phpunit/issues/297
 | 5 | `#[DataProvider]` + yield no key | ✅ | ✅ | ✅ | ✅ | |
 | 6 | `#[DataProvider]` + loop/動態 | ⚠️ | ✅ | ✅ | ✅ | 支援 for/foreach/while/巢狀 |
 | 7 | `#[DataProvider]` + method call | ⚠️ | ✅ | ✅ | ✅ | array_map/array_combine 支援 range()/array/const |
-| 8 | `#[DataProviderExternal]` | N/A | N/A | N/A | ✅ | 跨檔不解析 |
+| 8 | `#[DataProviderExternal]` | ✅ | ✅ | ✅ | ✅ | 由 `TestIndex` 讀取，限制同 #1-7 |
 | 9 | `#[TestWith]` numeric | ✅ | ✅ | ✅ | ✅ | |
 | 10 | `#[TestWith]` named | ✅ | ✅ | ✅ | ✅ | |
 | 11 | `#[TestWithJson]` | ✅ | ✅ | ✅ | ✅ | |
@@ -33,44 +33,27 @@ Issue: https://github.com/recca0120/vscode-phpunit/issues/297
 | 17 | Pest `->with('name')` shared | ❌ | ❌ | ❌ | ✅ | 需跨檔找 dataset() |
 | 18 | Pest `->with(function(){})` | ⚠️ | ✅ | ✅ | ✅ | 同 #4-7 限制 |
 | 19 | Pest `->with(fn() =>)` arrow | ⚠️ | ✅ | ✅ | ✅ | 支援 range()/array literal body |
-| 20 | Pest bound dataset `[fn()=>...]` | ✅ | ✅ | ✅ | ✅ | |
+| 20 | Pest bound dataset `[fn()=>...]` | N/A | N/A | N/A | ✅ | 以 closure 物件的輸出命名 |
 | 21 | Pest `->with()->with()` combined | ✅ | ✅ | ✅ | ✅ | 笛卡爾積 |
+| 22 | `#[DataProviderClosure]` | ✅ | ✅ | ✅ | ✅ | PHPUnit 13.1+ 與 PHP 8.5+，接在 `#[DataProvider]` 的資料之後 |
 
 ---
 
 ## 實作架構
 
-靜態解析的核心元件：
+兩個 PHP parser（tree-sitter 與 php-parser）產出相同的 AST，以下全部都在這份 AST 上運作。路徑以 `src/` 為起點。
 
-| 檔案 | 職責 |
+| 位置 | 職責 |
 |------|------|
-| `DataProviderParser.ts` | 入口，依 AST node kind 分派：`array_creation_expression` → `extractLabels()`、`method_declaration` → `evaluateMethodBody()`、`anonymous_function` → 取 compound body 後走 `evaluateMethodBody()` |
-| `evaluate.ts` | 核心求值引擎，包含迴圈展開、表達式解析、字串插值等邏輯 |
+| `Interpreter/Metadata/` | 讀取 `#[DataProvider]`、`#[TestWith]`、`#[TestWithJson]` 與對應的 docblock 寫法 |
+| `Interpreter/Resolvers/PhpUnitResolver.ts` | 在同一個類別裡找出測試的 provider 方法 |
+| `Interpreter/Resolvers/Pest/DatasetLabelReader.ts` | 讀取 `->with()`，照 Pest 的方式為每一列命名，包含組合 dataset |
+| `Interpreter/Expressions/evaluate.ts` | 把 AST node 交給支援它的 expression 求值 |
+| `Interpreter/Expressions/ControlFlow/BodyExecutor.ts` | 執行方法、closure 或迴圈裡的語句，收集 `yield` 出來的列 |
+| `Interpreter/Expressions/{Access,Callables,ControlFlow,Functions,Literals,Operators}/` | 每種 PHP 表達式一個類別 |
+| `Dataset/DatasetNaming.ts` | data set 的名稱：`data set "name"`、`data set #0` |
 
-`evaluate.ts` 主要函式：
-
-| 函式 | 說明 |
-|------|------|
-| `evaluateMethodBody(body, classBody?)` | 入口：辨識 return array / function call / yield / loop |
-| `evaluateForLoop(loop, classBody?, outerBindings?)` | 展開 C-style for 迴圈 |
-| `evaluateForeachLoop(loop, classBody?, outerBindings?)` | 展開 foreach 迴圈 |
-| `evaluateWhileLoop(loop, initialBindings)` | 展開 while 迴圈 |
-| `evaluateInnerLoop(loop, outerBindings, classBody?)` | 巢狀迴圈委派 |
-| `evaluateLoopYields(iterations, body, classBody?)` | 對每次迭代解析 yield key |
-| `evaluateArrowBody(body, classBody?)` | 解析 arrow function body 表達式（array literal / `range()` / class constant） |
-| `evaluateFunctionCallReturn(node)` | 處理 `array_map` / `array_combine`（參數透過 `resolveIterable` 解析） |
-| `resolveExpression(node, bindings)` | 解析 yield key 表達式（string / variable / interpolated / concat / ternary / PHP 字串函式 / 算術） |
-| `resolveIterable(source, classBody?)` | 解析迭代源（array literal / class constant / `range()` / `array_map` / `array_combine`） |
-| `extractLabels(entries)` | 從 array entry 或頂層 yield 提取 label（僅 string literal key） |
-
-Teamcity 補漏元件：
-
-| 元件 | 說明 |
-|------|------|
-| `DatasetNaming.fromTestOutput` | 解析 Teamcity 輸出中的 `#N` 和 `"name"` 格式 |
-| `DatasetNaming.fromAnnotations` | 從靜態分析 labels 建立 dataset children |
-| `isDatasetResult` | TestResultObserver 用來分流 dataset vs 非 dataset 結果 |
-| `DatasetObserver` | 執行後從 Teamcity 輸出動態建立 dataset 子 TestItem |
+要支援新的 PHP 函式或表達式，在 `Interpreter/Expressions/` 加一個類別並列入 `evaluate.ts`。無法求值的表達式回傳 `undefined`。
 
 ---
 
@@ -170,7 +153,7 @@ testStarted name='testAdd with data set "first"'
 testStarted name='testAdd with data set "second"'
 ```
 
-**AST 解析：✅** — 頂層 yield 透過 `resolveExpression()` 搭配 body 層級 bindings 解析。
+**AST 解析：✅** — 用方法裡先前指定的變數求出 key。
 
 | yield key 類型 | 頂層 yield | 迴圈內 yield | 範例 |
 |---------------|:----------:|:----------:|------|
@@ -187,7 +170,7 @@ testStarted name='testAdd with data set "second"'
 | `str_replace` | ✅ | ✅ | `yield str_replace('_', '-', 'foo_bar') => [...]` |
 | method call | ❌ | ❌ | `yield $obj->getName() => [...]` |
 
-> **技術說明**：頂層和迴圈內的 yield 都透過 `resolveExpression()` 處理。頂層 yield 從 method body 的賦值語句收集 bindings。PHP 字串函式（`strtoupper`、`strtolower`、`ucfirst`、`lcfirst`、`sprintf`、`implode`、`join`、`str_repeat`、`substr`、`trim`、`ltrim`、`rtrim`、`str_replace`）透過分派表作為純函式解析。
+> 迴圈內外的 key 都由 `evaluate()` 求值。求不出來時，迴圈外改用編號；迴圈內則整個 provider 的 data set 交給 Teamcity 補。
 
 ---
 
@@ -275,11 +258,13 @@ $step = 3; $i = 0; while ($i < 9) { yield "item $i" => [$i]; $i += $step; }
 
 | 迴圈 | 限制 |
 |------|------|
-| `for` | init 必須是 `$var = number`；condition 必須是 `$var op number`（op: `<`, `<=`, `>`, `>=`）；update 必須是 `$var++` 或 `$var--` |
-| `foreach` | source 必須是 array literal、class constant（`self::CONST`）、或 `range(start, end[, step])`；其餘動態來源不支援 |
-| `while` | condition 必須是 `$var op number`；body 內 update 支援 `$var++`、`$var--`、`$var += N`、`$var -= N`（N 可為 literal 或 bindings 中的變數）；支援 `if` + `break`/`continue` |
-| 巢狀 | 支援 foreach/for 的任意組合巢狀；外層 bindings 自動傳入內層 |
-| 安全上限 | MAX_ITERATIONS = 1000，超過即停止展開 |
+| `for` | 單一變數，起始值是數字；condition 為 `$var op value`（`<`、`<=`、`>`、`>=`、`!=`），value 可以是變數；update 為 `$var++` 或 `$var--` |
+| `foreach` | array literal、存放 array 的變數、class constant（`self::CONST`、`static::CONST`）或 `range(start, end[, step])`；支援 `$key => $value`；不支援 method call |
+| `while` | condition 為 `$var op value`；body 可用 `$var++`、`$var--`、`$var += N`、`$var -= N` 或指定值改變變數；不支援 `do … while` |
+| 巢狀 | `for`、`foreach`、`while` 任意組合；迴圈共用方法的變數 |
+| `if` / `else`、`break`、`continue` | condition 能求值時支援 |
+| `yield from` | 支援 array literal；不支援 method call |
+| 安全上限 | 展開約 1,000 次後停止（`MAX_ITERATIONS`） |
 
 ---
 
@@ -311,7 +296,7 @@ public static function provider(): array {
 
 ---
 
-### 8. `#[DataProviderExternal(Class, 'method')]` N/A
+### 8. `#[DataProviderExternal(Class, 'method')]` ✅
 
 ```php
 #[DataProviderExternal(ExternalData::class, 'provider')]
@@ -330,7 +315,11 @@ final class ExternalData {
 testStarted name='testAdd with data set "adding zeros"'
 ```
 
-**AST 解析：N/A** — 需要跨檔解析外部 class，設計上不靜態解析。靠 Teamcity 執行後補。
+**AST 解析：✅** — `TestIndex` 透過 Composer 的 PSR-4 autoload 或測試檔裡的 `require` 找到 class，再從 class 本身、trait 或父類別讀取 method。`@dataProvider Class::method` 的處理方式相同。
+
+- 資料依 attribute 的順序排列，沒有名稱的資料在所有 provider 之間連續編號。
+- 有 provider 讀不出來時，後面沒有名稱的資料不會列出，因為無法得知編號，靠 Teamcity 執行後補。
+- `TestParser` 單獨使用時只讀一個檔案，所以只列出該檔案內 provider 的資料。
 
 ---
 
@@ -454,7 +443,7 @@ testStarted name='it has emails with data set "(|'other@example.com|')"'
 
 注意：Pest v2+ 用 `|'` 轉義單引號，值本身成為 dataset name。
 
-**AST 解析：✅** — literal array，算 index。
+**AST 解析：✅** — 每一列以值命名，和 Pest v2+ 相同。
 
 ---
 
@@ -469,10 +458,16 @@ it('has emails', function (string $email) {
 ]);
 ```
 
-**Teamcity:**
+**Teamcity (Pest v1):**
 ```
 testStarted name='it has emails with data set "james"'
 testStarted name='it has emails with data set "taylor"'
+```
+
+**Teamcity (Pest v2+):**
+```
+testStarted name='it has emails with data set "dataset "james""'
+testStarted name='it has emails with data set "dataset "taylor""'
 ```
 
 **AST 解析：✅** — string literal keys。
@@ -502,7 +497,7 @@ testStarted name='it has users with data set "(|'Nuno|', |'enunomaduro@gmail.com
 testStarted name='it has users with data set "(|'Other|', |'other@example.com|')"'
 ```
 
-**AST 解析：✅** — literal arrays，算 index。
+**AST 解析：✅** — 每一列以各個值命名，和 Pest v2+ 相同。
 
 ---
 
@@ -527,7 +522,7 @@ it('has emails', function (string $email) {
 ### 18. `->with(function(){})` — anonymous function ⚠️
 
 ```php
-// ✅ 支援：compound body 走 evaluateMethodBody 邏輯
+// ✅ 支援：規則與 provider 方法相同
 it('works', function (int $a, int $b, int $expected) {
     expect($a + $b)->toBe($expected);
 })->with(function () {
@@ -548,11 +543,11 @@ it('works', function (int $a, int $b, int $expected) {
 
 **Teamcity:**
 ```
-testStarted name='it works with data set "one"'
-testStarted name='it works with data set "two"'
+testStarted name='it works with data set "dataset "one""'
+testStarted name='it works with data set "dataset "two""'
 ```
 
-**AST 解析：⚠️** — `DataProviderParser` 檢測到 `anonymous_function` 且 body 為 `compound_statement` 時，取出 body children 走 `evaluateMethodBody()` 相同邏輯，因此受 #4-7 完全相同的限制。
+**AST 解析：⚠️** — body 的求值方式和 provider 方法相同，限制同 #4-7。最外層沒有 key 的 `yield` 由 Teamcity 補。
 
 ---
 
@@ -577,15 +572,15 @@ it('works', function ($user) {
 
 **Teamcity:**
 ```
-testStarted name='it works with data set #0'
+testStarted name='it works with data set "(1)"'
 ... (共 99 個)
 ```
 
-**AST 解析：⚠️** — arrow function 的 body 是 expression（非 `compound_statement`）。`DataProviderParser` 透過 `evaluateArrowBody()` 嘗試解析，支援 array literal、`range()` 呼叫、class constant。動態表達式則靠 Teamcity 補。
+**AST 解析：⚠️** — body 可以是 array literal、`range()`，或 `evaluate()` 能求出 array 的其他寫法；其餘由 Teamcity 補。
 
 ---
 
-### 20. `->with([fn() => ...])` — bound dataset ✅
+### 20. `->with([fn() => ...])` — bound dataset N/A
 
 ```php
 it('generates name', function (User $user) {
@@ -596,13 +591,19 @@ it('generates name', function (User $user) {
 ]);
 ```
 
-**Teamcity:**
+**Teamcity (Pest v1):**
 ```
 testStarted name='it generates name with data set #0'
 testStarted name='it generates name with data set #1'
 ```
 
-**AST 解析：✅** — 不需要知道 Closure 回傳值，`extractLabels()` 數 array entry 數量產出 `#0`, `#1`。
+**Teamcity (Pest v2+):**
+```
+testStarted name='it generates name with data set "(Closure Object ()) #1"'
+testStarted name='it generates name with data set "(Closure Object ()) #2"'
+```
+
+**AST 解析：N/A** — Pest v2+ 以 closure 物件本身的輸出命名，不是它的值；名稱由實際執行取得。
 
 ---
 
@@ -617,12 +618,12 @@ it('business closed', function (string $business, string $day) {
 
 **Teamcity (Pest v2+):**
 ```
-testStarted name='it business closed with data set "(|'Office|', |'Saturday|')"'
-testStarted name='it business closed with data set "(|'Office|', |'Sunday|')"'
-testStarted name='it business closed with data set "(|'Bank|', |'Saturday|')"'
-testStarted name='it business closed with data set "(|'Bank|', |'Sunday|')"'
-testStarted name='it business closed with data set "(|'School|', |'Saturday|')"'
-testStarted name='it business closed with data set "(|'School|', |'Sunday|')"'
+testStarted name='it business closed with data set "(|'Office|') / (|'Saturday|')"'
+testStarted name='it business closed with data set "(|'Office|') / (|'Sunday|')"'
+testStarted name='it business closed with data set "(|'Bank|') / (|'Saturday|')"'
+testStarted name='it business closed with data set "(|'Bank|') / (|'Sunday|')"'
+testStarted name='it business closed with data set "(|'School|') / (|'Saturday|')"'
+testStarted name='it business closed with data set "(|'School|') / (|'Sunday|')"'
 ```
 
 **AST 解析：✅** — 兩邊都是 literal array，計算笛卡爾積。若任一邊不可解析，則整個 combined dataset 靠 Teamcity 補。
@@ -633,18 +634,17 @@ testStarted name='it business closed with data set "(|'School|', |'Sunday|')"'
 
 所有 AST 無法靜態解析的 pattern，都能在第一次執行後透過 Teamcity 輸出動態補上 dataset 子節點。
 
-| 元件 | 狀態 | 說明 |
-|------|:----:|------|
-| `DatasetNaming.fromTestOutput` | ✅ | 解析 Teamcity 輸出中的 `with data set #N` 和 `with data set "name"` 格式 |
-| `DatasetNaming.fromAnnotations` | ✅ | 從靜態分析 labels 建立 dataset children，確保格式一致 |
-| `isDatasetResult` | ✅ | TestResultObserver 用來分流 dataset vs 非 dataset 結果 |
-| `DatasetObserver` | ✅ | 執行後從 Teamcity 輸出動態建立 dataset 子 TestItem 節點 |
+| 元件 | 說明 |
+|------|------|
+| `DatasetNaming`（phpunit） | 把回報的名稱拆成測試與 data set |
+| `DatasetObserver`（extension） | 把每個開始執行的測試交給測試樹 |
+| `TestTree.addDatasetChild`（extension） | 靜態分析沒列出的 data set，補到它的測試底下 |
 
 ### 補漏流程
 
 1. 使用者開啟檔案 → AST 靜態解析產出已知的 dataset 子節點
 2. 使用者執行測試 → Teamcity 輸出中出現 `with data set` 的 test name
-3. `isDatasetResult` 判斷為 dataset 結果 → `DatasetObserver` 動態建立缺少的子節點
+3. `DatasetObserver` 把樹上缺少的 data set 補上去
 4. 下次開啟檔案時仍走 AST 靜態解析（Teamcity 補漏不持久化，每次執行後重建）
 
 ---

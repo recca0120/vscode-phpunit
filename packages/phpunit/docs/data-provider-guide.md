@@ -21,7 +21,7 @@ Strategy: **AST first + Teamcity fallback** — Static analysis covers the most 
 | 5 | `#[DataProvider]` + yield no key | ✅ | ✅ | ✅ | ✅ | |
 | 6 | `#[DataProvider]` + loop/dynamic | ⚠️ | ✅ | ✅ | ✅ | Supports for/foreach/while/nested |
 | 7 | `#[DataProvider]` + method call | ⚠️ | ✅ | ✅ | ✅ | array_map/array_combine support range()/array/const |
-| 8 | `#[DataProviderExternal]` | N/A | N/A | N/A | ✅ | Cross-file, not analyzed |
+| 8 | `#[DataProviderExternal]` | ✅ | ✅ | ✅ | ✅ | Read by `TestIndex`, same limitations as #1-7 |
 | 9 | `#[TestWith]` numeric | ✅ | ✅ | ✅ | ✅ | |
 | 10 | `#[TestWith]` named | ✅ | ✅ | ✅ | ✅ | |
 | 11 | `#[TestWithJson]` | ✅ | ✅ | ✅ | ✅ | |
@@ -33,44 +33,27 @@ Strategy: **AST first + Teamcity fallback** — Static analysis covers the most 
 | 17 | Pest `->with('name')` shared | ❌ | ❌ | ❌ | ✅ | Requires cross-file dataset() lookup |
 | 18 | Pest `->with(function(){})` | ⚠️ | ✅ | ✅ | ✅ | Same limitations as #4-7 |
 | 19 | Pest `->with(fn() =>)` arrow | ⚠️ | ✅ | ✅ | ✅ | Supports range()/array literal body |
-| 20 | Pest bound dataset `[fn()=>...]` | ✅ | ✅ | ✅ | ✅ | |
+| 20 | Pest bound dataset `[fn()=>...]` | N/A | N/A | N/A | ✅ | Named after the dumped closure |
 | 21 | Pest `->with()->with()` combined | ✅ | ✅ | ✅ | ✅ | Cartesian product |
+| 22 | `#[DataProviderClosure]` | ✅ | ✅ | ✅ | ✅ | PHPUnit 13.1+ and PHP 8.5+, after the rows of `#[DataProvider]` |
 
 ---
 
 ## Implementation Architecture
 
-Core static analysis components:
+Both PHP parsers (tree-sitter and php-parser) produce the same AST, and everything below works on that AST. Paths are relative to `src/`.
 
-| File | Responsibility |
+| Where | Responsibility |
 |------|---------------|
-| `DataProviderParser.ts` | Entry point, dispatches by AST node kind: `array_creation_expression` → `extractLabels()`, `method_declaration` → `evaluateMethodBody()`, `anonymous_function` → extracts compound body then calls `evaluateMethodBody()` |
-| `evaluate.ts` | Core evaluation engine: loop unrolling, expression resolution, string interpolation |
+| `Interpreter/Metadata/` | Reads `#[DataProvider]`, `#[TestWith]`, `#[TestWithJson]` and their docblock forms |
+| `Interpreter/Resolvers/PhpUnitResolver.ts` | Finds the provider methods of a test in the same class |
+| `Interpreter/Resolvers/Pest/DatasetLabelReader.ts` | Reads `->with()` and names the rows like Pest does, including combined datasets |
+| `Interpreter/Expressions/evaluate.ts` | Evaluates an AST node by passing it to the expression that supports it |
+| `Interpreter/Expressions/ControlFlow/BodyExecutor.ts` | Runs the statements of a method, closure or loop and collects the rows they yield |
+| `Interpreter/Expressions/{Access,Callables,ControlFlow,Functions,Literals,Operators}/` | One class per kind of PHP expression |
+| `Dataset/DatasetNaming.ts` | The names of data sets: `data set "name"`, `data set #0` |
 
-Key functions in `evaluate.ts`:
-
-| Function | Description |
-|----------|------------|
-| `evaluateMethodBody(body, classBody?)` | Entry: identifies return array / function call / yield / loop |
-| `evaluateForLoop(loop, classBody?, outerBindings?)` | Unrolls C-style for loops |
-| `evaluateForeachLoop(loop, classBody?, outerBindings?)` | Unrolls foreach loops |
-| `evaluateWhileLoop(loop, initialBindings)` | Unrolls while loops |
-| `evaluateInnerLoop(loop, outerBindings, classBody?)` | Delegates nested loops |
-| `evaluateLoopYields(iterations, body, classBody?)` | Resolves yield keys for each iteration |
-| `evaluateArrowBody(body, classBody?)` | Resolves arrow function body expression (array literal / `range()` / class constant) |
-| `evaluateFunctionCallReturn(node)` | Handles `array_map` / `array_combine` (arguments resolved via `resolveIterable`) |
-| `resolveExpression(node, bindings)` | Resolves yield key expressions (string / variable / interpolated / concat / ternary / PHP string functions / arithmetic) |
-| `resolveIterable(source, classBody?)` | Resolves iterable sources (array literal / class constant / `range()` / `array_map` / `array_combine`) |
-| `extractLabels(entries)` | Extracts labels from array entries or top-level yields (string literal keys only) |
-
-Teamcity fallback components:
-
-| Component | Description |
-|-----------|------------|
-| `DatasetNaming.fromTestOutput` | Parses `#N` and `"name"` formats from Teamcity output |
-| `DatasetNaming.fromAnnotations` | Creates dataset children from static analysis labels |
-| `isDatasetResult` | Used by TestResultObserver to distinguish dataset vs non-dataset results |
-| `DatasetObserver` | Dynamically creates dataset child TestItem nodes from Teamcity output after execution |
+To support another PHP function or expression, add a class in `Interpreter/Expressions/` and list it in `evaluate.ts`. An expression that cannot be evaluated returns `undefined`.
 
 ---
 
@@ -155,7 +138,7 @@ testStarted name='addition_provider with data set #0'
 
 ---
 
-### 4. `#[DataProvider]` + Generator yield + named keys ⚠️
+### 4. `#[DataProvider]` + Generator yield + named keys ✅
 
 ```php
 public static function additionProvider(): Generator {
@@ -170,7 +153,7 @@ testStarted name='testAdd with data set "first"'
 testStarted name='testAdd with data set "second"'
 ```
 
-**AST analysis: ✅** — top-level yields use `resolveExpression()` with body-level bindings.
+**AST analysis: ✅** — keys are evaluated with the variables assigned earlier in the method.
 
 | yield key type | Top-level yield | In-loop yield | Example |
 |---------------|:--------------:|:------------:|---------|
@@ -187,7 +170,7 @@ testStarted name='testAdd with data set "second"'
 | `str_replace` | ✅ | ✅ | `yield str_replace('_', '-', 'foo_bar') => [...]` |
 | method call | ❌ | ❌ | `yield $obj->getName() => [...]` |
 
-> **Technical note**: Both top-level and in-loop yields are processed by `resolveExpression()`. Top-level yields collect bindings from assignments in the method body. PHP string functions (`strtoupper`, `strtolower`, `ucfirst`, `lcfirst`, `sprintf`, `implode`, `join`, `str_repeat`, `substr`, `trim`, `ltrim`, `rtrim`, `str_replace`) are resolved as pure functions via a dispatch table.
+> Every key goes through `evaluate()`, inside and outside loops. A key that cannot be evaluated is numbered outside a loop; inside a loop the data sets of that provider are left to Teamcity.
 
 ---
 
@@ -275,11 +258,13 @@ $step = 3; $i = 0; while ($i < 9) { yield "item $i" => [$i]; $i += $step; }
 
 | Loop | Constraints |
 |------|------------|
-| `for` | init must be `$var = number`; condition must be `$var op number` (op: `<`, `<=`, `>`, `>=`); update must be `$var++` or `$var--` |
-| `foreach` | source must be array literal, class constant (`self::CONST`), or `range(start, end[, step])`; other dynamic sources not supported |
-| `while` | condition must be `$var op number`; body update supports `$var++`, `$var--`, `$var += N`, `$var -= N` (N can be literal or variable from bindings); supports `if` with `break`/`continue` |
-| nested | supports any combination of foreach/for nesting; outer bindings automatically passed to inner loops |
-| safety limit | MAX_ITERATIONS = 1000, stops unrolling when exceeded |
+| `for` | one variable that starts at a number; condition `$var op value` (`<`, `<=`, `>`, `>=`, `!=`), where the value can be a variable; update `$var++` or `$var--` |
+| `foreach` | an array literal, a variable that holds one, a class constant (`self::CONST`, `static::CONST`) or `range(start, end[, step])`; `$key => $value` is supported; a method call is not |
+| `while` | condition `$var op value`; the body may change the variable with `$var++`, `$var--`, `$var += N`, `$var -= N` or an assignment; `do … while` is not supported |
+| nested | any combination of `for`, `foreach` and `while`; loops share the variables of the method |
+| `if` / `else`, `break`, `continue` | supported when the condition can be evaluated |
+| `yield from` | an array literal; a method call is not supported |
+| safety limit | unrolling stops after about 1,000 iterations (`MAX_ITERATIONS`) |
 
 ---
 
@@ -311,7 +296,7 @@ public static function provider(): array {
 
 ---
 
-### 8. `#[DataProviderExternal(Class, 'method')]` N/A
+### 8. `#[DataProviderExternal(Class, 'method')]` ✅
 
 ```php
 #[DataProviderExternal(ExternalData::class, 'provider')]
@@ -330,7 +315,11 @@ final class ExternalData {
 testStarted name='testAdd with data set "adding zeros"'
 ```
 
-**AST analysis: N/A** — requires cross-file resolution of external class. Not statically analyzed by design. Teamcity fallback.
+**AST analysis: ✅** — `TestIndex` finds the class through Composer's PSR-4 autoload or a `require` in the test file, then reads the method from the class, its traits or its parents. `@dataProvider Class::method` works the same way.
+
+- Rows follow the order of the attributes, and unnamed rows are numbered across all providers.
+- When a provider cannot be read, the unnamed rows after it are left out, because their numbers are unknown. Teamcity fallback.
+- `TestParser` alone reads one file, so it only lists the rows of the providers in that file.
 
 ---
 
@@ -454,7 +443,7 @@ testStarted name='it has emails with data set "(|'other@example.com|')"'
 
 Note: Pest v2+ uses `|'` to escape single quotes; the value itself becomes the dataset name.
 
-**AST analysis: ✅** — literal array, counts indices.
+**AST analysis: ✅** — each row is named after its value, like Pest v2+ does.
 
 ---
 
@@ -469,10 +458,16 @@ it('has emails', function (string $email) {
 ]);
 ```
 
-**Teamcity:**
+**Teamcity (Pest v1):**
 ```
 testStarted name='it has emails with data set "james"'
 testStarted name='it has emails with data set "taylor"'
+```
+
+**Teamcity (Pest v2+):**
+```
+testStarted name='it has emails with data set "dataset "james""'
+testStarted name='it has emails with data set "dataset "taylor""'
 ```
 
 **AST analysis: ✅** — string literal keys.
@@ -502,7 +497,7 @@ testStarted name='it has users with data set "(|'Nuno|', |'enunomaduro@gmail.com
 testStarted name='it has users with data set "(|'Other|', |'other@example.com|')"'
 ```
 
-**AST analysis: ✅** — literal arrays, counts indices.
+**AST analysis: ✅** — each row is named after its values, like Pest v2+ does.
 
 ---
 
@@ -527,7 +522,7 @@ it('has emails', function (string $email) {
 ### 18. `->with(function(){})` — anonymous function ⚠️
 
 ```php
-// ✅ Supported: compound body uses evaluateMethodBody logic
+// ✅ Supported: same rules as a provider method
 it('works', function (int $a, int $b, int $expected) {
     expect($a + $b)->toBe($expected);
 })->with(function () {
@@ -548,11 +543,11 @@ it('works', function (int $a, int $b, int $expected) {
 
 **Teamcity:**
 ```
-testStarted name='it works with data set "one"'
-testStarted name='it works with data set "two"'
+testStarted name='it works with data set "dataset "one""'
+testStarted name='it works with data set "dataset "two""'
 ```
 
-**AST analysis: ⚠️** — when `DataProviderParser` detects an `anonymous_function` with a `compound_statement` body, it extracts the body children and runs `evaluateMethodBody()`, subject to exactly the same limitations as #4-7.
+**AST analysis: ⚠️** — the body is evaluated like a provider method, with the limits of #4-7. Rows that a top-level `yield` gives without a key are left to Teamcity.
 
 ---
 
@@ -577,15 +572,15 @@ it('works', function ($user) {
 
 **Teamcity:**
 ```
-testStarted name='it works with data set #0'
+testStarted name='it works with data set "(1)"'
 ... (99 total)
 ```
 
-**AST analysis: ⚠️** — arrow function body is an expression (not a `compound_statement`). `DataProviderParser` attempts to resolve it via `evaluateArrowBody()`, which supports array literals, `range()` calls, and class constants. Dynamic expressions fall back to Teamcity.
+**AST analysis: ⚠️** — the body can be an array literal, `range()` or anything else `evaluate()` turns into an array. Other expressions fall back to Teamcity.
 
 ---
 
-### 20. `->with([fn() => ...])` — bound dataset ✅
+### 20. `->with([fn() => ...])` — bound dataset N/A
 
 ```php
 it('generates name', function (User $user) {
@@ -596,13 +591,19 @@ it('generates name', function (User $user) {
 ]);
 ```
 
-**Teamcity:**
+**Teamcity (Pest v1):**
 ```
 testStarted name='it generates name with data set #0'
 testStarted name='it generates name with data set #1'
 ```
 
-**AST analysis: ✅** — no need to know the Closure return value; `extractLabels()` counts array entries to produce `#0`, `#1`.
+**Teamcity (Pest v2+):**
+```
+testStarted name='it generates name with data set "(Closure Object ()) #1"'
+testStarted name='it generates name with data set "(Closure Object ()) #2"'
+```
+
+**AST analysis: N/A** — Pest v2+ names the rows after the dumped closure, not after its value. The names come from the test run.
 
 ---
 
@@ -617,12 +618,12 @@ it('business closed', function (string $business, string $day) {
 
 **Teamcity (Pest v2+):**
 ```
-testStarted name='it business closed with data set "(|'Office|', |'Saturday|')"'
-testStarted name='it business closed with data set "(|'Office|', |'Sunday|')"'
-testStarted name='it business closed with data set "(|'Bank|', |'Saturday|')"'
-testStarted name='it business closed with data set "(|'Bank|', |'Sunday|')"'
-testStarted name='it business closed with data set "(|'School|', |'Saturday|')"'
-testStarted name='it business closed with data set "(|'School|', |'Sunday|')"'
+testStarted name='it business closed with data set "(|'Office|') / (|'Saturday|')"'
+testStarted name='it business closed with data set "(|'Office|') / (|'Sunday|')"'
+testStarted name='it business closed with data set "(|'Bank|') / (|'Saturday|')"'
+testStarted name='it business closed with data set "(|'Bank|') / (|'Sunday|')"'
+testStarted name='it business closed with data set "(|'School|') / (|'Saturday|')"'
+testStarted name='it business closed with data set "(|'School|') / (|'Sunday|')"'
 ```
 
 **AST analysis: ✅** — both sides are literal arrays, computes Cartesian product. If either side is unresolvable, the entire combined dataset falls back to Teamcity.
@@ -633,18 +634,17 @@ testStarted name='it business closed with data set "(|'School|', |'Sunday|')"'
 
 All patterns that AST cannot statically resolve are dynamically populated with dataset child nodes from Teamcity output after the first test run.
 
-| Component | Status | Description |
-|-----------|:------:|------------|
-| `DatasetNaming.fromTestOutput` | ✅ | Parses `with data set #N` and `with data set "name"` formats from Teamcity output |
-| `DatasetNaming.fromAnnotations` | ✅ | Creates dataset children from static analysis labels, ensures consistent format |
-| `isDatasetResult` | ✅ | Used by TestResultObserver to distinguish dataset vs non-dataset results |
-| `DatasetObserver` | ✅ | Dynamically creates dataset child TestItem nodes from Teamcity output after execution |
+| Component | Description |
+|-----------|------------|
+| `DatasetNaming` (phpunit) | Splits a reported name into the test and its data set |
+| `DatasetObserver` (extension) | Passes each started test to the test tree |
+| `TestTree.addDatasetChild` (extension) | Adds the data set below its test when static analysis did not list it |
 
 ### Fallback Flow
 
 1. User opens file → AST static analysis produces known dataset child nodes
 2. User runs tests → Teamcity output contains test names with `with data set`
-3. `isDatasetResult` identifies dataset results → `DatasetObserver` dynamically creates missing child nodes
+3. `DatasetObserver` adds the data sets that are missing from the tree
 4. Next time the file is opened, AST static analysis runs again (Teamcity fallback is not persisted, rebuilt after each execution)
 
 ---

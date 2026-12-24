@@ -15,22 +15,16 @@ export class DatasetLabelReader {
     private readonly values = new PestValueExporter();
 
     read(datasets: AstNode[]): string[] {
-        const sources = datasets
-            .filter(({ kind }) => READABLE_SOURCES.has(kind))
-            .map((item) => this.readRowNames(item));
-        if (sources.length > 1) {
-            return this.combineSources(sources);
-        }
+        const sources = datasets.map((item) => this.readRowNames(item));
 
-        return sources.flatMap((item) => this.labelsOfOneSource(item));
+        return sources.length === 1
+            ? this.labelsOfOneSource(sources[0])
+            : this.combineSources(sources);
     }
 
     private combineSources(sources: (string | undefined)[][]): string[] {
-        if (sources.some((rowNames) => rowNames.includes(undefined))) {
+        if (sources.length === 0 || sources.some((rowNames) => rowNames.includes(undefined))) {
             return [];
-        }
-        if (sources.some((rowNames) => rowNames.length === 0)) {
-            return sources.flatMap((item) => this.labelsOfOneSource(item));
         }
 
         return sources
@@ -50,6 +44,10 @@ export class DatasetLabelReader {
     }
 
     private readRowNames(source: AstNode): (string | undefined)[] {
+        if (!READABLE_SOURCES.has(source.kind)) {
+            return [];
+        }
+
         return [...(this.readRows(source) ?? [])].map(([key, value]) =>
             /^\d+$/.test(key) ? this.values.export(value) : `dataset "${key}"`,
         );

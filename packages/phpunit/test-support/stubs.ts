@@ -46,17 +46,17 @@ const detectInstalled = <T>(
     });
 
 export const detectPhpUnitStubs = (): PhpUnitStub[] =>
-    detectInstalled(phpUnitProject(''), [9, 10, 11, 12], 'phpunit', (output) => ({
+    detectInstalled(phpUnitProject(''), [9, 10, 11, 12, 13], 'phpunit', (output) => ({
         phpUnitVersion: output.match(/PHPUnit\s([\d.]+)/)?.[1] ?? '',
     }));
 
 export const detectParatestStubs = (): ParatestStub[] =>
-    detectInstalled(phpUnitProject(''), [9, 10, 11, 12], 'paratest', () => ({}));
+    detectInstalled(phpUnitProject(''), [9, 10, 11, 12, 13], 'paratest', () => ({}));
 
 export const detectPestStubs = (): PestStub[] =>
     detectInstalled(
         pestProject(''),
-        [2, 3, 4],
+        [2, 3, 4, 5],
         'pest',
         (output) => ({ pestVersion: output.match(/(\d+\.\d+\.\d+)/)?.[1] ?? '' }),
         ['--test-directory=../tests'],

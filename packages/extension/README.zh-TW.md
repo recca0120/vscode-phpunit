@@ -23,7 +23,7 @@
 ## 功能
 
 - **Test Explorer 整合** — 從側邊欄探索、執行和除錯測試
-- **PHPUnit 7 – 12 & Pest 1 – 4** — 廣泛的版本支援
+- **PHPUnit 7 – 13 & Pest 1 – 5** — 廣泛的版本支援
 - **自動偵測執行檔** — 讀取 `composer.json`，Pest 專案自動使用 `vendor/bin/pest`；Pest 拒絕 PHPUnit 執行檔時，會詢問是否把 `phpunit.phpunit` 改成它
 - **自動重新載入** — `phpunit.xml`（或 `-c` 指定的檔案）、`composer.json`、`composer.lock` 變更時自動重新載入所有測試
 - **繼承的測試** — 類別從 abstract 父類別與 trait 繼承的測試會列在它底下，父類別或 trait 變更時跟著更新
@@ -39,8 +39,10 @@
 - **程式碼覆蓋率** — **Run with Coverage** 顯示每一行與每個方法的覆蓋率（需要 Xdebug）
 - **結果過期** — 修改測試檔後，它上次的結果會標示為過期
 - **設定檔錯誤** — 格式錯誤的 `phpunit.xml` 會顯示檔案與行號，修正前不列出它的測試
+- **說明無法啟動的原因** — 測試無法啟動時（找不到 PHP 或 PHPUnit、Docker 或容器沒有執行、對應的路徑不存在），對話框會說明原因，並可開啟要檢查的設定
 - **Pest `->only()`** — 因 `->only()` 而沒有執行的測試顯示為略過
 - **從 Test Explorer 開設定** — run profile 的齒輪會開啟本擴充套件的設定；多工作區時，每個資料夾重新載入測試期間會顯示忙碌狀態
+- **英文與繁體中文** — 命令、設定與對話框會跟隨 VS Code 的顯示語言
 
 ![Pest](https://raw.githubusercontent.com/recca0120/vscode-phpunit/main/packages/extension/img/pest.png)
 
@@ -259,7 +261,7 @@ services:
 
 ### WSL + Docker
 
-從 WSL 工作區使用 Docker 時，使用完整的 WSL 路徑作為本機金鑰：
+從 WSL 工作區使用 Docker 時，使用完整的 WSL 路徑作為本機路徑的鍵：
 
 ```jsonc
 {
@@ -370,7 +372,9 @@ services:
 
 ## 疑難排解
 
-先看擴充套件執行了什麼命令：執行所有測試，開啟 **View → Output**，選擇 **PHPUnit Debug**。第一行就是完整的命令，在 `phpunit.xml` 所在的資料夾用終端機執行它。如果在終端機也失敗，問題就在設定或環境。
+測試無法啟動時，對話框會指出原因：**開啟設定**會前往要檢查的設定，**顯示輸出**會顯示完整輸出。
+
+其他情況，先看擴充套件執行了什麼命令：執行所有測試，開啟 **View → Output**，選擇 **PHPUnit Debug**。第一行就是完整的命令，在 `phpunit.xml` 所在的資料夾用終端機執行它。如果在終端機也失敗，問題就在設定或環境。
 
 <details>
 <summary><code>${workspaceFolder}</code> 解析為 <code>/</code></summary>

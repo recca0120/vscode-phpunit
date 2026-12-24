@@ -6,62 +6,46 @@ import type {
     TraitUseNode,
 } from '../AstParser/AstNode';
 import { resolveLabels } from '../Expressions/resolveLabels';
-import type { Interpreter } from '../Interpreter';
 import { AnnotationParser } from '../Metadata/AnnotationParser';
 import { AttributeParser } from '../Metadata/AttributeParser';
 import type { Metadata } from '../Metadata/Metadata';
 import type { MetadataParser } from '../Metadata/MetadataParser';
 import { MetadataParserChain } from '../Metadata/MetadataParserChain';
 import { toAnnotations } from '../Metadata/toAnnotations';
+import type { NamespaceScope } from '../NamespaceScope';
 import type {
     ClassDescriptor,
     ConstantDescriptor,
-    FileInfo,
     MethodDescriptor,
-    Resolver,
     TraitAdaptation,
     TraitUseDescriptor,
 } from '../types';
-import { ClassVisitor } from '../Visitors/ClassVisitor';
-import type { NamespaceScope } from '../Visitors/NamespaceVisitor';
-import { FQNResolver } from './FQNResolver';
 
-export class PhpUnitResolver implements Resolver {
-    private _classes: ClassDescriptor[] = [];
-    private ns!: FQNResolver;
-    private metadata!: MetadataParser;
+const isClass = (node: AstNode): node is ClassNode =>
+    node.kind === 'class_declaration' || node.kind === 'trait_declaration';
 
-    get classes(): ClassDescriptor[] {
-        return this._classes;
-    }
-
-    reset(): void {
-        this._classes = [];
-    }
-
-    resolve(interpreter: Interpreter): void {
-        this.ns = interpreter.getResolver(FQNResolver);
-        const visitor = interpreter.getVisitor(ClassVisitor);
-        this._classes = visitor.nodes.map((node) =>
-            this.buildClassDescriptor(node, visitor.scopeOf(node)),
-        );
-    }
-
-    contribute(result: Partial<FileInfo>): void {
-        result.classes = this._classes;
-    }
-
-    private buildClassDescriptor(node: ClassNode, scope?: NamespaceScope): ClassDescriptor {
-        const resolveFQN = (raw: string) => this.ns.resolveFQN(raw, scope);
-        this.metadata = new MetadataParserChain([
-            new AttributeParser(resolveFQN),
+export class PhpUnitResolver {
+    resolve(scope: NamespaceScope): ClassDescriptor[] {
+        const metadata = new MetadataParserChain([
+            new AttributeParser((raw) => scope.resolveFQN(raw)),
             new AnnotationParser(),
         ]);
+
+        return scope.nodes
+            .filter(isClass)
+            .map((node) => this.buildClassDescriptor(node, scope, metadata));
+    }
+
+    private buildClassDescriptor(
+        node: ClassNode,
+        scope: NamespaceScope,
+        metadata: MetadataParser,
+    ): ClassDescriptor {
+        const resolveFQN = (raw: string) => scope.resolveFQN(raw);
         const name = node.name;
-        const namespace = scope?.name;
-        const fqn = namespace ? `${namespace}\\${name}` : name;
+        const fqn = scope.name ? `${scope.name}\\${name}` : name;
         const parentFQN = node.extendsName ? resolveFQN(node.extendsName) : undefined;
-        const classAnnotations = toAnnotations(this.metadata.forClass(node));
+        const classAnnotations = toAnnotations(metadata.forClass(node));
 
         const traitUseNodes: TraitUseNode[] = [];
         const constants: ConstantDescriptor[] = [];
@@ -79,13 +63,13 @@ export class PhpUnitResolver implements Resolver {
 
         const traitUses = collectTraitAdaptations(traitUseNodes, resolveFQN);
         const methods = methodNodes.map((method) =>
-            this.buildMethodDescriptor(method, methodNodes, node.body, name),
+            this.buildMethodDescriptor(method, methodNodes, node, metadata),
         );
 
         return {
             name,
             fqn,
-            namespaceRange: scope?.range,
+            namespaceRange: scope.range,
             parentFQN,
             isAbstract: node.isAbstract,
             isTrait: node.kind === 'trait_declaration',
@@ -100,30 +84,57 @@ export class PhpUnitResolver implements Resolver {
     private buildMethodDescriptor(
         method: MethodNode,
         allMethodNodes: MethodNode[],
-        classBody: AstNode[],
-        className: string,
+        owner: ClassNode,
+        parser: MetadataParser,
     ): MethodDescriptor {
-        const metadata = this.metadata.forMethod(method);
-        const methodAnnotations = toAnnotations(metadata);
+        const metadata = parser.forMethod(method);
+        const annotations = toAnnotations(metadata);
+        const labelsOf = (nodes: AstNode[]) => resolveLabels(nodes, owner.body, owner.name);
+        const providers = findProviders(metadata, allMethodNodes);
+        const isExternal = providers.some((provider) => 'classFQN' in provider);
 
         return {
             name: method.name,
             visibility: method.visibility ?? '',
             isAbstract: method.isAbstract,
             range: method.loc,
-            annotations: methodAnnotations,
+            annotations,
             isTestMethod: isTest(method, metadata),
             dataProviderLabels:
-                (methodAnnotations.dataset as string[]) ??
-                resolveLabels(
-                    ((methodAnnotations.dataProvider as string[]) ?? []).flatMap(
-                        (name) => allMethodNodes.find((m) => m.name === name) ?? [],
-                    ),
-                    classBody,
-                    className,
+                annotations.dataset ??
+                labelsOf(
+                    providers.flatMap((provider) => ('node' in provider ? provider.node : [])),
                 ),
+            ...(isExternal &&
+                !annotations.dataset && {
+                    dataProviders: providers.map((provider) =>
+                        'node' in provider ? { dataSets: labelsOf([provider.node]) } : provider,
+                    ),
+                }),
+            dataSets: () => labelsOf([method]),
         };
     }
+}
+
+type Provider = { node: AstNode } | { classFQN: string; methodName: string };
+
+function findProviders(metadata: Metadata[], methods: MethodNode[]): Provider[] {
+    const fromMethods = metadata.flatMap((item): Provider[] => {
+        if (item.kind !== 'dataProvider') {
+            return [];
+        }
+        if (item.className) {
+            const classFQN = item.className.replace(/^\\/, '');
+            return [{ classFQN, methodName: item.methodName }];
+        }
+        const node = methods.find(({ name }) => name === item.methodName);
+        return node ? [{ node }] : [];
+    });
+    const fromClosures = metadata.flatMap((item) =>
+        item.kind === 'dataProviderClosure' ? [{ node: item.closure }] : [],
+    );
+
+    return [...fromMethods, ...fromClosures];
 }
 
 function isTest(method: MethodNode, metadata: Metadata[]): boolean {

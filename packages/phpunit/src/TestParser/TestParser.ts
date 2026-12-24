@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import type { AstParser } from '../Interpreter/AstParser/AstParser';
 import { interpret } from '../Interpreter/Interpreter';
+import type { ClassDescriptor } from '../Interpreter/types';
 import type { PHPUnitXML } from '../PHPUnitXML';
 import { resolveIncludes } from './IncludeResolver';
 import type { ParseResult } from './ParseResult';
@@ -35,6 +36,12 @@ export class TestParser {
 
     async parseFile(file: string, testsuite?: string): Promise<ParseResult | undefined> {
         return this.parse(await this.texts.read(file), file, testsuite);
+    }
+
+    async readClasses(file: string): Promise<ClassDescriptor[]> {
+        const ast = this.astParser.parse(await this.texts.read(file), file);
+
+        return ast ? interpret(ast).classes : [];
     }
 
     parse(text: Buffer | string, file: string, testsuite?: string): ParseResult | undefined {

@@ -35,6 +35,7 @@ export class ExpressionReader {
             kind: 'array_element_initializer',
             key: raw.key ? this.nodes.expression(raw.key) : undefined,
             value: this.nodes.expression(raw.value),
+            unpack: raw.unpack || undefined,
             loc: toLocation(raw.loc),
         }),
         bin: (raw) => ({
@@ -60,6 +61,11 @@ export class ExpressionReader {
         parenthesis: (raw) => this.nodes.read(raw.inner),
         assign: (raw) => this.readAssignment(raw),
         yield: (raw) => this.readYield(raw),
+        yieldfrom: (raw) => ({
+            kind: 'yield_from_expression',
+            source: this.nodes.expression(raw.value),
+            loc: toLocation(this.nodes.source.withoutLastSemicolon(raw.loc)),
+        }),
         include: (raw) => ({
             kind: 'include_expression',
             path: this.nodes.expression(raw.target),
