@@ -15,6 +15,7 @@ import { PestParallelFixer } from './Fixers/PestParallelFixer';
 import { PestV1Fixer } from './Fixers/PestV1Fixer';
 import { PHPUnitClassResultFixer } from './Fixers/PHPUnitClassResultFixer';
 import { PHPUnitMissingStartFixer } from './Fixers/PHPUnitMissingStartFixer';
+import { PHPUnitRepetitionFixer } from './Fixers/PHPUnitRepetitionFixer';
 import { OutputLineParser } from './OutputLineParser';
 import { classifyEvent, SuiteAggregator } from './SuiteAggregator';
 import { TestResultCache } from './TestResultCache';
@@ -24,6 +25,7 @@ export class TestOutputParser {
     private suites = new SuiteAggregator();
     private parallelLineFixer = new ParallelLineFixer();
     private phpUnitClassResultFixer = new PHPUnitClassResultFixer();
+    private phpUnitRepetitionFixer = new PHPUnitRepetitionFixer();
 
     constructor(
         private lineParser: OutputLineParser = new OutputLineParser(),
@@ -50,7 +52,9 @@ export class TestOutputParser {
             return undefined;
         }
 
-        return this.pestParallelFixer.restoreName(this.dispatch(result));
+        return this.phpUnitRepetitionFixer.mergeRepetitions(
+            this.pestParallelFixer.restoreName(this.dispatch(result)),
+        );
     }
 
     private isDispatchable(
