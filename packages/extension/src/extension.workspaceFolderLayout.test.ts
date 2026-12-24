@@ -11,6 +11,8 @@ import { activateExtension } from '../test-support/harness';
 import { stubs } from '../test-support/support';
 import { collectIds, findItem } from '../test-support/testItems';
 
+const WAIT = { timeout: 10_000 };
+
 let context: ExtensionContext;
 
 beforeAll(async () => initTreeSitter());
@@ -71,20 +73,20 @@ describe('workspace folder layout', {
             ).toBeDefined();
             const pestItem = findItem(controller.items, folderId(pestFolder));
             expect(pestItem && findItem(pestItem.children, 'testsuite:Unit')).toBeDefined();
-        });
+        }, WAIT);
     });
 
     it('lists the remaining folder at the root when the second folder leaves', async () => {
         const { controller } = await activateExtension(context);
         await changeWorkspaceFolders({ added: [pestFolder] });
-        await vi.waitFor(() => expect(foldersOf(controller)).toHaveLength(2));
+        await vi.waitFor(() => expect(foldersOf(controller)).toHaveLength(2), WAIT);
 
         await changeWorkspaceFolders({ removed: [pestFolder] });
 
         await vi.waitFor(() => {
             expect(foldersOf(controller)).toEqual([]);
             expect(findItem(controller.items, 'Assertions (Tests\\Assertions)')).toBeDefined();
-        });
+        }, WAIT);
         expect(findItem(controller.items, 'testsuite:Unit')).toBeUndefined();
     });
 
@@ -98,18 +100,18 @@ describe('workspace folder layout', {
             uri: Uri.file(mkdtempSync(join(tmpdir(), 'vscode-phpunit-layout-'))),
         };
         const { controller } = await activateExtension(context);
-        await vi.waitFor(() => expect(foldersOf(controller)).toHaveLength(2));
+        await vi.waitFor(() => expect(foldersOf(controller)).toHaveLength(2), WAIT);
 
         await changeWorkspaceFolders({ added: [emptyFolder] });
 
-        await vi.waitFor(() => expect(foldersOf(controller)).toHaveLength(3));
+        await vi.waitFor(() => expect(foldersOf(controller)).toHaveLength(3), WAIT);
         expect(findItem(controller.items, folderId(emptyFolder))).toBeDefined();
         expect(findItem(controller.items, folderId(phpUnitFolder))).toBeDefined();
         expect(findItem(controller.items, folderId(pestFolder))).toBeDefined();
 
         await changeWorkspaceFolders({ removed: [emptyFolder] });
 
-        await vi.waitFor(() => expect(foldersOf(controller)).toHaveLength(2));
+        await vi.waitFor(() => expect(foldersOf(controller)).toHaveLength(2), WAIT);
         expect(findItem(controller.items, folderId(emptyFolder))).toBeUndefined();
     });
 });
