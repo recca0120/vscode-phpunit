@@ -35,6 +35,7 @@ Strategy: **AST first + Teamcity fallback** — Static analysis covers the most 
 | 19 | Pest `->with(fn() =>)` arrow | ⚠️ | ✅ | ✅ | ✅ | Supports range()/array literal body |
 | 20 | Pest bound dataset `[fn()=>...]` | N/A | N/A | N/A | ✅ | Named after the dumped closure |
 | 21 | Pest `->with()->with()` combined | ✅ | ✅ | ✅ | ✅ | Cartesian product |
+| 22 | `#[DataProviderClosure]` | ✅ | ✅ | ✅ | ✅ | PHPUnit 13.1+, after the rows of `#[DataProvider]` |
 
 ---
 

@@ -100,9 +100,14 @@ export class PhpUnitResolver {
             dataProviderLabels:
                 (methodAnnotations.dataset as string[]) ??
                 resolveLabels(
-                    ((methodAnnotations.dataProvider as string[]) ?? []).flatMap(
-                        (name) => allMethodNodes.find((m) => m.name === name) ?? [],
-                    ),
+                    [
+                        ...((methodAnnotations.dataProvider as string[]) ?? []).flatMap(
+                            (name) => allMethodNodes.find((m) => m.name === name) ?? [],
+                        ),
+                        ...metadata.flatMap((item) =>
+                            item.kind === 'dataProviderClosure' ? item.closure : [],
+                        ),
+                    ],
                     owner.body,
                     owner.name,
                 ),
