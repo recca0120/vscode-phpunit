@@ -525,4 +525,28 @@ describe('Given a project', function () {
             }),
         );
     });
+
+    it('names a test whose description is written with escape codes', () => {
+        const content = `<?php
+
+it("says \\u{4f60}\\x41\\102", function () {});
+`;
+
+        expect(givenTest(file, content, 'it says 你AB')?.label).toBe('it says 你AB');
+    });
+
+    it('lists the tests of a describe after a statement that is not a call', () => {
+        const content = `<?php
+
+describe('cart', function () {
+    if (PHP_OS_FAMILY === 'Windows') {
+        return;
+    }
+
+    it('adds', function () {});
+});
+`;
+
+        expect(givenTest(file, content, '`cart` → it adds')?.label).toBe('it adds');
+    });
 });

@@ -538,4 +538,25 @@ test('signed', function (int|float $n) {
             'data set "(2)"',
         ]);
     });
+
+    it('chained ->with() lists the readable dataset alone when the other one cannot be read', () => {
+        const content = `<?php
+
+it('mixes', function ($a, $b) {})->with([1, 2])->with(fn () => rowsFromDatabase());
+`;
+
+        expect(givenTest(file, content, 'it mixes')?.annotations?.dataset).toEqual([
+            'data set "(1)"',
+            'data set "(2)"',
+        ]);
+    });
+
+    it('nested array containing an object has no static labels', () => {
+        const content = `<?php
+
+it('nests', function ($a) {})->with([[[new stdClass()]]]);
+`;
+
+        expect(givenTest(file, content, 'it nests')?.annotations?.dataset).toBeUndefined();
+    });
 });
