@@ -19,15 +19,15 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        php: ['7.4', '8.2', '8.4']
+        php: ['7.4', '8.2', '8.4', '8.6']
         node: ['22']
         exclude: >-
           ${{ fromJSON(
             github.event_name == 'pull_request' && github.base_ref != 'main'
-              && '[{"os":"macos-latest"}]'
+              && '[{"os":"macos-latest"},{"os":"windows-latest","php":"8.6"}]'
             || github.event_name == 'push' && github.ref_name == 'dev'
-              && '[{"os":"macos-latest"},{"os":"windows-latest"},{"php":"7.4"},{"php":"8.2"}]'
-            || '[]'
+              && '[{"os":"macos-latest"},{"os":"windows-latest"},{"php":"7.4"},{"php":"8.2"},{"php":"8.6"}]'
+            || '[{"os":"macos-latest","php":"8.6"},{"os":"windows-latest","php":"8.6"}]'
           ) }}
 
     name: ${{ matrix.os }} node-${{ matrix.node }} php-${{ matrix.php }}
@@ -91,7 +91,8 @@ jobs:
           case "${{ matrix.php }}" in
             7.4) phpunit="v9"; pest="" ;;
             8.2) phpunit="v9 v10 v11"; pest="v2 v3" ;;
-            8.4) phpunit="v9 v10 v11 v12"; pest="v2 v3 v4" ;;
+            8.4) phpunit="v9 v10 v11 v12 v13"; pest="v2 v3 v4 v5" ;;
+            8.6) phpunit="v9 v11 v13"; pest="v3 v5" ;;
           esac
           for stub in $phpunit; do
             composer install --working-dir="$PHPUNIT_PROJECT/$stub" --prefer-dist --no-interaction --no-progress
@@ -101,7 +102,7 @@ jobs:
           done
 
       - name: Install Composer dependencies (Pest v1 stub)
-        if: matrix.php != '8.4'
+        if: matrix.php == '7.4' || matrix.php == '8.2'
         run: composer install --working-dir=packages/phpunit/tests/fixtures/pest-v1-stub --prefer-dist --no-interaction --no-progress
 
       - name: Install Dependencies

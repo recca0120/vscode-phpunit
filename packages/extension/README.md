@@ -23,7 +23,7 @@ Run [PHPUnit](https://phpunit.de/) and [Pest](https://pestphp.com/) tests direct
 ## Features
 
 - **Test Explorer integration** — discover, run, and debug tests from the sidebar
-- **PHPUnit 7 – 12 & Pest 1 – 4** — broad version support
+- **PHPUnit 7 – 13 & Pest 1 – 5** — broad version support
 - **Auto-detect binary** — reads `composer.json` to use `vendor/bin/pest` for Pest projects automatically, and offers to switch `phpunit.phpunit` to it when Pest refuses the PHPUnit binary
 - **Auto-reload** — reloads all tests when `phpunit.xml` (or the file given with `-c`), `composer.json` or `composer.lock` changes
 - **Inherited tests** — tests a class gets from abstract parents and traits are listed under it, and update when the parent or trait changes
