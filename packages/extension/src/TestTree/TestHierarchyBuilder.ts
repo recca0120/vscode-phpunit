@@ -14,38 +14,9 @@ import {
     TestTag,
     Uri,
 } from 'vscode';
+import { TestItemText } from './TestItemText';
 
-const TEST_ICONS: Record<TestType, string> = {
-    [TestType.workspace]: '$(folder)',
-    [TestType.testsuite]: '$(symbol-namespace)',
-    [TestType.namespace]: '$(symbol-namespace)',
-    [TestType.class]: '$(symbol-class)',
-    [TestType.method]: '$(symbol-method)',
-    [TestType.describe]: '$(symbol-class)',
-    [TestType.dataset]: '$(symbol-enum-member)',
-};
-
-export function icon(type: TestType): string {
-    return TEST_ICONS[type] ?? '';
-}
-
-function resolveConditionalSkipDescription(conditionalSkip: 'onCi' | 'locally'): string {
-    return conditionalSkip === 'onCi' ? 'skips on CI' : 'skips locally';
-}
-
-function resolveTodoDescription(
-    annotations: NonNullable<TestDefinition['annotations']>,
-): string | undefined {
-    const parts: string[] = [];
-    if (annotations.todoAssignee) {
-        parts.push(`assigned: ${annotations.todoAssignee}`);
-    }
-    if (annotations.todoIssue) {
-        parts.push(`issue #${annotations.todoIssue}`);
-    }
-
-    return parts.join(', ') || undefined;
-}
+export { icon } from './TestItemText';
 
 export const GROUP_TAG_PREFIX = 'group:';
 
@@ -58,15 +29,6 @@ const tagsOf = (node: TestNode): TestTag[] => {
         ...(suite ? [`suite:${suite}`] : []),
     ].map((tag) => new TestTag(tag));
 };
-
-const ANNOTATION_ICONS: Array<[keyof NonNullable<TestDefinition['annotations']>, string]> = [
-    ['only', '$(target)'],
-    ['skipped', '$(circle-slash)'],
-    ['todo', '$(issue-draft)'],
-    ['conditionalSkip', '$(question)'],
-    ['dataProvider', '$(symbol-enum)'],
-    ['browserTest', '$(globe)'],
-];
 
 export class TestHierarchyBuilder {
     private testData = new Map<TestItem, TestDefinition>();
@@ -111,7 +73,10 @@ export class TestHierarchyBuilder {
         const definition = node.definition;
         let testItem = parentChildren.get(definition.id);
         if (!testItem) {
-            testItem = this.ctrl.createTestItem(definition.id, this.formatLabel(definition));
+            testItem = this.ctrl.createTestItem(
+                definition.id,
+                new TestItemText(definition).label(),
+            );
             testItem.canResolveChildren = true;
             testItem.sortText = definition.id;
             parentChildren.add(testItem);
@@ -138,7 +103,7 @@ export class TestHierarchyBuilder {
         const definition = node.definition;
         const testItem = this.ctrl.createTestItem(
             definition.id,
-            this.formatLabel(definition),
+            new TestItemText(definition).label(),
             definition.file ? Uri.file(definition.file) : undefined,
         );
         testItem.canResolveChildren = definition.type === TestType.class;
@@ -150,7 +115,7 @@ export class TestHierarchyBuilder {
             testItem.tags = tags;
         }
 
-        testItem.description = this.resolveDescription(definition);
+        testItem.description = new TestItemText(definition).description();
 
         return testItem;
     }
@@ -160,40 +125,5 @@ export class TestHierarchyBuilder {
             new Position((definition.start?.line ?? 1) - 1, definition.start?.character ?? 0),
             new Position((definition.end?.line ?? 1) - 1, definition.end?.character ?? 0),
         );
-    }
-
-    private formatLabel(testDefinition: TestDefinition): string {
-        const prefix = this.resolveIconPrefix(testDefinition);
-
-        return prefix ? `${prefix} ${testDefinition.label}` : testDefinition.label;
-    }
-
-    private resolveWinningAnnotation(
-        testDefinition: TestDefinition,
-    ): (typeof ANNOTATION_ICONS)[number] | undefined {
-        if (testDefinition.type !== TestType.method) {
-            return undefined;
-        }
-
-        const annotations = testDefinition.annotations;
-        return ANNOTATION_ICONS.find(([key]) => annotations?.[key]);
-    }
-
-    private resolveIconPrefix(testDefinition: TestDefinition): string {
-        return this.resolveWinningAnnotation(testDefinition)?.[1] ?? icon(testDefinition.type);
-    }
-
-    private resolveDescription(testDefinition: TestDefinition): string | undefined {
-        const winningKey = this.resolveWinningAnnotation(testDefinition)?.[0];
-        const annotations = testDefinition.annotations;
-
-        if (winningKey === 'conditionalSkip' && annotations?.conditionalSkip) {
-            return resolveConditionalSkipDescription(annotations.conditionalSkip);
-        }
-        if (annotations?.todo) {
-            return resolveTodoDescription(annotations);
-        }
-
-        return undefined;
     }
 }
