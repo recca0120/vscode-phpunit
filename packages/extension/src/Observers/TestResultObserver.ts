@@ -1,5 +1,6 @@
 import {
     notRunByOnly,
+    TeamcityEvent,
     type TestDefinition,
     type TestFailed,
     type TestFinished,
@@ -123,24 +124,34 @@ export class TestResultObserver implements TestRunnerObserver {
         updateTestRun: (testItem: TestItem) => void,
         { markAsReported = false }: { markAsReported?: boolean } = {},
     ) {
-        const testItem = this.find(result);
-        if (!testItem) {
-            return;
-        }
+        for (const testItem of this.find(result)) {
+            if (markAsReported) {
+                this.reportedIds.add(testItem.id);
+            }
 
-        if (markAsReported) {
-            this.reportedIds.add(testItem.id);
+            updateTestRun(testItem);
         }
-
-        updateTestRun(testItem);
     }
 
-    private find(result: TestResult) {
+    private find(result: TestResult): TestItem[] {
         if (!('id' in result) || typeof result.id !== 'string') {
-            return undefined;
+            return [];
         }
 
-        return this.testItemById.get(result.id);
+        const testItem = this.testItemById.get(result.id);
+        if (testItem) {
+            return [testItem];
+        }
+
+        return this.isFault(result) ? this.queuedTestsOf(result.id) : [];
+    }
+
+    private isFault({ event }: TestResult): boolean {
+        return event === TeamcityEvent.testFailed || event === TeamcityEvent.testIgnored;
+    }
+
+    private queuedTestsOf(classId: string): TestItem[] {
+        return [...this.queue.values()].filter(({ id }) => id.startsWith(`${classId}::`));
     }
 
     private skipTestsNotRunByOnly(): void {
