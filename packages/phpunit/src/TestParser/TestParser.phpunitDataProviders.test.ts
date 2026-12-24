@@ -636,6 +636,135 @@ class KeysTest extends TestCase
             expect([...dataset].sort()).toEqual(['data set "row 1"', 'data set "row 2"']);
         });
 
+        it.each([
+            [
+                'two loops',
+                'foreach ([1, 2] as $i) { yield "a$i" => [$i]; } foreach ([1, 2] as $i) { yield "b$i" => [$i]; }',
+                ['data set "a1"', 'data set "a2"', 'data set "b1"', 'data set "b2"'],
+            ],
+            [
+                'a yield before a loop',
+                'yield "first" => [0]; foreach ([1, 2] as $i) { yield "row $i" => [$i]; }',
+                ['data set "first"', 'data set "row 1"', 'data set "row 2"'],
+            ],
+            [
+                'unnamed yields around a loop',
+                'yield [0]; foreach ([1, 2] as $i) { yield [$i]; } yield [3];',
+                ['data set #0', 'data set #1', 'data set #2', 'data set #3'],
+            ],
+            [
+                'a variable changed by both loops',
+                '$n = 0; foreach ([1, 2] as $i) { $n++; yield "row $n" => [$i]; } for ($i = 0; $i < 2; $i++) { $n++; yield "row $n" => [$i]; }',
+                ['data set "row 1"', 'data set "row 2"', 'data set "row 3"', 'data set "row 4"'],
+            ],
+            [
+                'a while loop inside a loop',
+                'foreach (["a", "b"] as $v) { $i = 0; while ($i < 2) { yield "$v$i" => [$i]; $i++; } }',
+                ['data set "a0"', 'data set "a1"', 'data set "b0"', 'data set "b1"'],
+            ],
+            [
+                'yield from an array',
+                'yield from ["p" => [1], "q" => [2]];',
+                ['data set "p"', 'data set "q"'],
+            ],
+            [
+                'yield from in a loop',
+                'foreach ([1, 2] as $i) { yield from ["row $i" => [$i]]; }',
+                ['data set "row 1"', 'data set "row 2"'],
+            ],
+            [
+                'yield from beside a yield',
+                'yield [0]; yield from [[1], "named" => [2]]; yield [3];',
+                ['data set #0', 'data set #1', 'data set "named"', 'data set #2'],
+            ],
+            [
+                'a yield inside an if',
+                'if (true) { yield "in if" => [1]; } else { yield "in else" => [1]; }',
+                ['data set "in if"'],
+            ],
+        ])('lists the rows of %s like PHPUnit', (_title, body, dataset) => {
+            expect(givenProviderTest(body)?.annotations).toEqual({
+                dataProvider: ['provider'],
+                dataset,
+            });
+        });
+
+        it.each([
+            [
+                'rtrim with characters',
+                'foreach (["a/", "b/"] as $s) { yield rtrim($s, "/") => [$s]; }',
+                ['data set "a"', 'data set "b"'],
+            ],
+            ['ltrim with characters', 'yield ltrim("0070", "0") . "x" => [1];', ['data set "70x"']],
+            [
+                'trim with a range of characters',
+                'yield trim("abc1cba", "a..c") . "x" => [1];',
+                ['data set "1x"'],
+            ],
+            [
+                'trim with characters special in a pattern',
+                'yield trim("]a-^", "]^-") => [1];',
+                ['data set "a"'],
+            ],
+            [
+                'trim of a vertical tab only by default',
+                'yield trim("\\u{a0}a\\x0b") => [1];',
+                ['data set "\u00a0a"'],
+            ],
+            [
+                'concatenation assignment',
+                'foreach ([1, 2] as $i) { $key = "k"; $key .= $i; yield $key => [$i]; }',
+                ['data set "k1"', 'data set "k2"'],
+            ],
+            [
+                'an array element inside a string',
+                'foreach ([["id" => 1], ["id" => 2]] as $r) { yield "row {$r["id"]}" => [$r]; }',
+                ['data set "row 1"', 'data set "row 2"'],
+            ],
+            [
+                'a descending range with a step',
+                'foreach (range(5, 1, 2) as $i) { yield "r$i" => [$i]; }',
+                ['data set "r5"', 'data set "r3"', 'data set "r1"'],
+            ],
+            [
+                'sprintf with a percent sign',
+                'yield sprintf("%d%% of %s", 50, "x") => [1];',
+                ['data set "50% of x"'],
+            ],
+            [
+                'sprintf with a precision',
+                'yield sprintf("%.1f|%f|%05.2f|%05d", 1.5, 2, 3.14159, -3) => [1];',
+                ['data set "1.5|2.000000|03.14|-0003"'],
+            ],
+            [
+                'sprintf with alignment and sign',
+                'yield sprintf("%-4s|%+d|%4d|%.2s", "ab", 5, 7, "xyz") => [1];',
+                ['data set "ab  |+5|   7|xy"'],
+            ],
+        ])('names the rows with %s like PHPUnit', (_title, body, dataset) => {
+            expect(givenProviderTest(body)?.annotations).toEqual({
+                dataProvider: ['provider'],
+                dataset,
+            });
+        });
+
+        it.each([
+            ['trimmed by a constant', 'rtrim($s, DIRECTORY_SEPARATOR)'],
+            ['formatted from an unknown value', 'sprintf("%s", strrev($s))'],
+            ['formatted with an unknown specifier', 'sprintf("%b", 3)'],
+            ['with a property inside a string', '"row {$s->name}"'],
+        ])('rows of a loop %s have no static labels', (_title, key) => {
+            expect(givenProviderTest(`foreach (['a'] as $s) { yield ${key} => [$s]; }`)).toEqual(
+                expect.objectContaining({ annotations: { dataProvider: ['provider'] } }),
+            );
+        });
+
+        it('a method named like a PHP function has no static labels', () => {
+            expect(givenProviderTest('return (new Rows())->range(1, 3);')).toEqual(
+                expect.objectContaining({ annotations: { dataProvider: ['provider'] } }),
+            );
+        });
+
         it('loop yield with an unresolvable key has no static labels', () => {
             expect(
                 givenProviderTest('for ($i = 0; $i < 2; $i++) { yield PHP_VERSION => [$i]; }'),

@@ -84,7 +84,13 @@ const allExpressions: Expression<unknown>[] = [
     methodDeclarationExpression,
 ];
 
+const isMethodCall = (node: AstNode): boolean =>
+    node.kind === 'function_call_expression' && node.chain !== undefined;
+
 function resolve(node: AstNode, context: Context): unknown {
+    if (isMethodCall(node)) {
+        return undefined;
+    }
     for (const expr of allExpressions) {
         if (!expr.supports(node)) {
             continue;

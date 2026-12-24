@@ -1,6 +1,6 @@
 import type { Node as SyntaxNode } from '@vscode/tree-sitter-wasm';
 import type { AstNode } from '../AstNode';
-import type { Readers } from './NodeReader';
+import type { NodeReader, Readers } from './NodeReader';
 import { locationOf, namedChildrenOf, variableNameOf } from './syntaxNode';
 
 const ESCAPE_SEQUENCE = /\\(u\{[0-9A-Fa-f]+\}|x[0-9A-Fa-f]{1,2}|[0-7]{1,3}|[ntrvef\\$"])/g;
@@ -24,6 +24,8 @@ export class StringReader {
         string: (node) => this.readString(node),
         encapsed_string: (node) => this.readStringWithVariables(node),
     };
+
+    constructor(private readonly nodes: NodeReader) {}
 
     private readString(node: SyntaxNode): AstNode {
         return { kind: 'string', value: this.withoutQuotes(node.text), loc: locationOf(node) };
@@ -52,7 +54,7 @@ export class StringReader {
             case 'variable_name':
                 return [{ kind: 'variable', name: variableNameOf(part), loc }];
             default:
-                return [];
+                return [this.nodes.expression(part)];
         }
     }
 

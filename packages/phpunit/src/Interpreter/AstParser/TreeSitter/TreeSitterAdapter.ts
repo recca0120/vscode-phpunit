@@ -11,7 +11,7 @@ import { StringReader } from './StringReader';
 import { namedChildrenOf, unsupported } from './syntaxNode';
 
 export class TreeSitterAdapter implements NodeReader {
-    private readonly strings = new StringReader();
+    private readonly strings = new StringReader(this);
     private readonly calls = new CallReader(this);
     private readonly expressions = new ExpressionReader(this);
     private readonly statements = new StatementReader(this, this.expressions);

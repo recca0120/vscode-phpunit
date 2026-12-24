@@ -18,7 +18,7 @@ export class StringReader {
 
         return {
             kind: 'encapsed_string',
-            parts: this.nodes.readAll(parts),
+            parts: parts.map((part: RawNode) => this.nodes.expression(part)),
             loc: toLocation(raw.loc),
         };
     }

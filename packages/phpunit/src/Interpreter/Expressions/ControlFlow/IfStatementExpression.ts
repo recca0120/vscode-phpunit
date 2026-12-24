@@ -1,15 +1,13 @@
 import type { AstNode, IfStatementNode } from '../../AstParser/AstNode';
 import type { Context, Expression } from '../Expression';
-import { compare } from '../Operators/BinaryExpression';
 
-class IfStatementExpression implements Expression<boolean> {
+class IfStatementExpression implements Expression<unknown> {
     supports(node: AstNode): boolean {
         return node.kind === 'if_statement';
     }
 
-    resolve(node: AstNode, context: Context): boolean | undefined {
-        const ifStmt = node as IfStatementNode;
-        return compare(ifStmt.condition, context);
+    resolve(node: AstNode, context: Context): unknown {
+        return context.resolve((node as IfStatementNode).condition);
     }
 }
 

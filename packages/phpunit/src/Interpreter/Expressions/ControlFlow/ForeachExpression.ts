@@ -1,6 +1,6 @@
 import type { AstNode, ForeachStatementNode } from '../../AstParser/AstNode';
-import type { Bindings, Context, Expression } from '../Expression';
-import { createLoopContext, executeBodyStatements, loopResult } from './LoopBodyExecutor';
+import type { Context, Expression } from '../Expression';
+import { createBodyContext, executeBodyStatements, yieldedRows } from './BodyExecutor';
 
 class ForeachExpression implements Expression<Map<string, unknown>> {
     supports(node: AstNode): boolean {
@@ -9,19 +9,17 @@ class ForeachExpression implements Expression<Map<string, unknown>> {
 
     resolve(node: AstNode, context: Context): Map<string, unknown> | undefined {
         const loop = node as ForeachStatementNode;
-        const loopBindings: Bindings = { ...context.bindings };
-        const loopContext = context.fork(loopBindings);
         const resolved = context.resolve(loop.source);
         if (!(resolved instanceof Map)) {
             return undefined;
         }
 
-        const ctx = createLoopContext(loopContext);
+        const ctx = createBodyContext(context, { isLoop: true });
 
         for (const [key, item] of resolved.entries()) {
-            loopBindings[loop.valueVariable] = item;
+            context.bindings[loop.valueVariable] = item;
             if (loop.keyVariable) {
-                loopBindings[loop.keyVariable] = /^\d+$/.test(key) ? Number(key) : key;
+                context.bindings[loop.keyVariable] = /^\d+$/.test(key) ? Number(key) : key;
             }
             const signal = executeBodyStatements(loop.body, ctx);
             if (signal === 'break') {
@@ -29,7 +27,7 @@ class ForeachExpression implements Expression<Map<string, unknown>> {
             }
         }
 
-        return loopResult(ctx);
+        return yieldedRows(ctx);
     }
 }
 

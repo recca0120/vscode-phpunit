@@ -1,15 +1,5 @@
-import type { AstNode, CallNode } from '../../../AstParser/AstNode';
-import type { Context, Expression } from '../../Expression';
+import { StringFunctionExpression } from './StringFunctionExpression';
 
-class StrtoupperExpression implements Expression<string> {
-    supports(node: AstNode): boolean {
-        return node.kind === 'function_call_expression' && (node as CallNode).name === 'strtoupper';
-    }
-
-    resolve(node: AstNode, context: Context): string | undefined {
-        const s = context.resolve((node as CallNode).arguments[0]);
-        return typeof s === 'string' ? s.toUpperCase() : undefined;
-    }
-}
-
-export const strtoupperExpression = new StrtoupperExpression();
+export const strtoupperExpression = new StringFunctionExpression('strtoupper', (text) =>
+    text.toUpperCase(),
+);
