@@ -16,241 +16,136 @@ import {
     type TestVersion,
 } from '../TestOutput/types';
 import { AnsiStyle, DEFAULT_THEME } from './AnsiStyle';
+import { displayNameOf } from './displayNameOf';
+import { FailureReport } from './FailureReport';
+import { fillTemplate, type TemplateValues } from './fillTemplate';
 import { PrintedOutputStore } from './PrintedOutputStore';
-import type { ErrorCategory, IconSet, PrinterFormat } from './PrinterFormat';
-import { fileFormat, readSourceSnippet } from './SourceFileReader';
+import type { IconSet, PrinterFormat } from './PrinterFormat';
+import { SummaryReport } from './SummaryReport';
 
 const PRINTED_OUTPUT_PATTERN =
     /(This test printed output|Test code or tested code printed unexpected output):(?<output>.*)/i;
 
 export class Printer {
-    private printedOutputStore = new PrintedOutputStore();
+    private readonly printedOutputStore = new PrintedOutputStore();
+    private readonly isDotMode: boolean;
+    private readonly isInlineError: boolean;
+    private readonly style: AnsiStyle;
+    private readonly failureReport: FailureReport;
+    private readonly summaryReport: SummaryReport;
     private command = '';
-    private errors: TestFailed[] = [];
-    private isDotMode: boolean;
-    private isInlineError: boolean;
-    private style: AnsiStyle;
+    private failures: TestFailed[] = [];
 
-    constructor(private format: PrinterFormat) {
+    constructor(private readonly format: PrinterFormat) {
         this.isDotMode = format.finished.includes('{status_dot}');
         this.isInlineError = format.error.display === 'inline';
         this.style = new AnsiStyle(
             format.colors === false ? false : { ...DEFAULT_THEME, ...format.colors },
         );
+        this.failureReport = new FailureReport(format, this.style);
+        this.summaryReport = new SummaryReport(this.style);
     }
 
     start(command?: string): string | undefined {
         this.printedOutputStore.clear();
         this.command = command ?? '';
-        this.errors = [];
+        this.failures = [];
 
-        return command ? `${command}${EOL}` : undefined;
+        return command ? this.line(command) : undefined;
     }
 
     error(text: string) {
         return `${this.command}${EOL}❌ ${text}`;
     }
 
-    testVersion(result: TestVersion) {
-        if (this.format.version === false) {
-            return undefined;
-        }
+    testVersion({ text, phpunit, paratest }: TestVersion) {
+        const [icon, label] = this.format.icons.version;
 
-        return this.line(
-            this.interpolate(this.format.version, {
-                ...this.infoVars('version', result),
-                phpunit: result.phpunit,
-                paratest: result.paratest,
-            }),
-        );
-    }
-
-    testProcesses(result: TestProcesses) {
-        if (this.format.processes === false) {
-            return undefined;
-        }
-
-        return this.line(
-            this.interpolate(this.format.processes, {
-                text: result.text,
-                processes: result.processes,
-            }),
-        );
-    }
-
-    testRuntime(result: TestRuntime) {
-        if (this.format.runtime === false) {
-            return undefined;
-        }
-
-        return this.line(
-            this.interpolate(this.format.runtime, {
-                text: result.text,
-                runtime: result.runtime,
-            }),
-        );
-    }
-
-    testConfiguration(result: TestConfiguration) {
-        if (this.format.configuration === false) {
-            return undefined;
-        }
-
-        return (
-            this.line(
-                this.interpolate(this.format.configuration, {
-                    text: result.text,
-                    configuration: result.configuration,
-                }),
-            ) + EOL
-        );
-    }
-
-    testSuiteStarted(result: TestSuiteStarted): string | undefined {
-        if (this.shouldSkipSuite(result.id, result.file) || this.format.suiteStarted === false) {
-            return undefined;
-        }
-
-        const [, label] = this.getIcon(TeamcityEvent.testStarted);
-
-        return this.line(
-            this.interpolate(this.format.suiteStarted, {
-                label: this.style.startedBadge(label),
-                id: this.style.bold(result.id),
-                name: this.style.bold(result.name),
-            }),
-        );
-    }
-
-    testStarted(result: TestStarted): string | undefined {
-        this.printedOutputStore.setCurrent(result.name);
-
-        if (this.format.started === false) {
-            return undefined;
-        }
-
-        return this.line(
-            this.interpolate(this.format.started, { name: result.name, id: result.id }),
-        );
-    }
-
-    testFinished(result: TestFinished | TestFailed) {
-        const isFailed = result.event === TeamcityEvent.testFailed;
-
-        if (isFailed && this.isInlineError) {
-            const statusLine = this.line(
-                this.interpolate(this.format.failed, this.resultVars(result, 'F')),
-            );
-            return statusLine + this.formatError(result as TestFailed, 1);
-        }
-
-        if (isFailed) {
-            this.errors.push(result as TestFailed);
-        }
-
-        const isError = isFailed && this.classify(result as TestFailed) === 'error';
-        const statusDot = isFailed ? (isError ? 'E' : 'F') : '.';
-        const template = isFailed ? this.format.failed : this.format.finished;
-        const vars = this.resultVars(result, statusDot, isError);
-        const text = this.interpolate(template, vars);
-
-        return this.isDotMode ? text : this.line(text);
-    }
-
-    testIgnored(result: TestIgnored): string | undefined {
-        const vars = { ...this.resultVars(result, 'S'), message: result.message };
-        const text = this.interpolate(this.format.ignored, vars);
-
-        return this.isDotMode ? text : this.line(text);
-    }
-
-    testSuiteFinished(result: TestSuiteFinished): string | undefined {
-        if (this.shouldSkipSuite(result.id, result.file) || this.format.suiteFinished === false) {
-            return undefined;
-        }
-
-        return this.line(this.interpolate(this.format.suiteFinished, {}));
-    }
-
-    testDuration(result: TestDuration) {
-        return this.formatWithErrors(this.format.duration, {
-            text: result.text.trim(),
-            time: result.time,
-            memory: result.memory,
+        return this.fillLine(this.format.version, {
+            icon,
+            label,
+            text: this.style.info(text),
+            phpunit,
+            paratest,
         });
     }
 
-    testResultSummary(result: TestResultSummary) {
-        const hasFailures = (result.failed ?? result.failures ?? result.errors ?? 0) > 0;
-        const countColor = hasFailures
-            ? this.style.failed.bind(this.style)
-            : this.style.passed.bind(this.style);
-
-        const parts: string[] = [];
-        if ((result.failed ?? 0) > 0) {
-            parts.push(this.style.failed(`${result.failed} failed`));
-        }
-        if ((result.skipped ?? 0) > 0) {
-            parts.push(this.style.ignored(`${result.skipped} skipped`));
-        }
-        if ((result.passed ?? 0) > 0) {
-            parts.push(this.style.passed(`${result.passed} passed`));
-        }
-
-        const summary =
-            parts.length > 0
-                ? `Tests:  ${parts.join(', ')} (${result.assertions ?? 0} assertions)`
-                : result.text.trim();
-
-        const numericKeys = [
-            'tests',
-            'assertions',
-            'errors',
-            'failures',
-            'warnings',
-            'skipped',
-            'incomplete',
-            'risky',
-            'passed',
-            'failed',
-        ] as const;
-        const vars: Record<string, string | undefined> = {
-            text: result.text.trim(),
-            summary,
-        };
-        for (const key of numericKeys) {
-            vars[key] = result[key] != null ? countColor(String(result[key])) : undefined;
-        }
-
-        return this.formatWithErrors(this.format.resultSummary, vars);
+    testProcesses({ text, processes }: TestProcesses) {
+        return this.fillLine(this.format.processes, { text, processes });
     }
 
-    private formatWithErrors(
-        template: string | false,
-        vars: Record<string, string | undefined>,
-    ): string | undefined {
-        const errors = this.end();
-        this.printedOutputStore.setCurrent(undefined);
+    testRuntime({ text, runtime }: TestRuntime) {
+        return this.fillLine(this.format.runtime, { text, runtime });
+    }
 
-        if (template === false) {
-            return errors;
+    testConfiguration({ text, configuration }: TestConfiguration) {
+        const line = this.fillLine(this.format.configuration, { text, configuration });
+
+        return line && this.line(line);
+    }
+
+    testSuiteStarted({ id, name, file }: TestSuiteStarted): string | undefined {
+        if (this.shouldSkipSuite(id, file)) {
+            return undefined;
+        }
+        const [, label] = this.format.icons.version;
+
+        return this.fillLine(this.format.suiteStarted, {
+            label: this.style.startedBadge(label),
+            id: this.style.bold(id),
+            name: this.style.bold(name),
+        });
+    }
+
+    testStarted({ id, name }: TestStarted): string | undefined {
+        this.printedOutputStore.setCurrent(name);
+
+        return this.fillLine(this.format.started, { id, name });
+    }
+
+    testFinished(result: TestFinished | TestFailed): string {
+        if (result.event === TeamcityEvent.testFailed) {
+            return this.testFailed(result as TestFailed);
         }
 
-        const formatted = this.line(this.interpolate(template, vars));
+        const tone = this.isDotMode ? 'info' : 'passed';
+        return this.writeResult(this.format.finished, {
+            ...this.valuesOf(result, 'passed', tone),
+            status_dot: this.style[tone]('.'),
+        });
+    }
 
-        return errors ? errors + formatted : formatted;
+    testIgnored(result: TestIgnored): string {
+        return this.writeResult(this.format.ignored, {
+            ...this.valuesOf(result, 'ignored', 'ignored'),
+            status_dot: this.style[this.isDotMode ? 'skippedDot' : 'ignored']('S'),
+            message: result.message,
+        });
+    }
+
+    testSuiteFinished({ id, file }: TestSuiteFinished): string | undefined {
+        return this.shouldSkipSuite(id, file)
+            ? undefined
+            : this.fillLine(this.format.suiteFinished, {});
+    }
+
+    testDuration({ text, time, memory }: TestDuration) {
+        return this.writeEnding(this.format.duration, { text: text.trim(), time, memory });
+    }
+
+    testResultSummary(result: TestResultSummary) {
+        return this.writeEnding(this.format.resultSummary, this.summaryReport.valuesOf(result));
     }
 
     end(): string | undefined {
-        if (this.errors.length === 0) {
+        if (this.failures.length === 0) {
             return undefined;
         }
 
-        const groups = this.format.error.groups;
-        const joined = groups ? this.formatGrouped(groups) : this.formatFlat();
-        this.errors = [];
+        const report = this.failureReport.writeAll(this.failures);
+        this.failures = [];
 
-        return this.isDotMode ? EOL + EOL + joined + EOL : joined + EOL;
+        return this.isDotMode ? EOL + EOL + report + EOL : report + EOL;
     }
 
     close(): string | undefined {
@@ -267,245 +162,81 @@ export class Printer {
         this.printedOutputStore.append(line);
     }
 
+    private testFailed(result: TestFailed): string {
+        const values = this.valuesOf(result, 'failed', 'failed');
+        if (this.isInlineError) {
+            const status = fillTemplate(this.format.failed, {
+                ...values,
+                status_dot: this.failedDot('F'),
+            });
+
+            return this.line(status) + this.failureReport.writeOne(result);
+        }
+
+        this.failures.push(result);
+        return this.writeResult(this.format.failed, {
+            ...values,
+            status_dot: this.failedDot(result.category === 'error' ? 'E' : 'F'),
+        });
+    }
+
+    private failedDot(dot: 'E' | 'F'): string {
+        if (!this.isDotMode) {
+            return this.style.failed(dot);
+        }
+
+        return dot === 'E' ? this.style.errorDot(dot) : this.style.failedDot(dot);
+    }
+
+    private valuesOf(
+        result: TestFinished | TestFailed | TestIgnored,
+        iconName: keyof IconSet,
+        tone: 'passed' | 'failed' | 'ignored' | 'info',
+    ): TemplateValues {
+        const [icon, label] = this.format.icons[iconName];
+        const name = displayNameOf(result);
+
+        return {
+            icon: this.style[tone](icon),
+            label: this.style[tone](label),
+            name: tone === 'failed' ? name : this.style.info(name),
+            id: result.id,
+            duration: this.style.info(String(result.duration)),
+        };
+    }
+
+    private writeResult(template: string, values: TemplateValues): string {
+        const text = fillTemplate(template, values);
+
+        return this.isDotMode ? text : this.line(text);
+    }
+
+    private writeEnding(template: string | false, values: TemplateValues): string | undefined {
+        const failures = this.end();
+        this.printedOutputStore.setCurrent(undefined);
+        const ending = this.fillLine(template, values);
+
+        return failures && ending ? failures + ending : (failures ?? ending);
+    }
+
     private shouldSkipSuite(id?: string, file?: string): boolean {
         return !id || id.includes('::') || (!file && !id.includes('\\'));
     }
 
-    private formatTestName(result: TestFinished | TestFailed | TestIgnored): string {
-        return /::/.test(result.id) ? result.name.replace(/^test_/, '') : result.id;
-    }
-
     private takePrintedOutput(result: TestResult): string | undefined {
-        const name = 'name' in result ? result.name : '';
-        const message = 'message' in result ? (result as { message: string }).message : '';
+        const message = 'message' in result ? String(result.message) : '';
         const matched = message.match(PRINTED_OUTPUT_PATTERN);
 
-        return matched ? matched.groups?.output.trim() : this.printedOutputStore.take(name);
+        return matched
+            ? matched.groups?.output.trim()
+            : this.printedOutputStore.take('name' in result ? result.name : '');
     }
 
-    private formatFlat(): string {
-        return this.errors.map((result, index) => this.formatError(result, index + 1)).join(EOL);
-    }
-
-    private formatGrouped(groups: NonNullable<typeof this.format.error.groups>): string {
-        const classified = new Map<ErrorCategory, TestFailed[]>();
-        for (const result of this.errors) {
-            const category = this.classify(result);
-            const list = classified.get(category) ?? [];
-            list.push(result);
-            classified.set(category, list);
-        }
-
-        const sections: string[] = [];
-        for (const { type, singular, plural } of groups.categories) {
-            const items = classified.get(type);
-            if (!items || items.length === 0) {
-                continue;
-            }
-            const header = (items.length === 1 ? singular : plural).replace(
-                '{count}',
-                String(items.length),
-            );
-            const body = items.map((result, i) => this.formatError(result, i + 1)).join(EOL);
-            sections.push(header + EOL + EOL + body);
-        }
-
-        return sections.join(EOL + EOL + groups.separator + EOL + EOL);
-    }
-
-    private classify(result: TestFailed): ErrorCategory {
-        return result.category;
-    }
-
-    private formatError(result: TestFailed, index: number) {
-        const vars = this.errorVars(result, index);
-        const hasVars = /\{(\w+(?::\w+)?)\}/;
-
-        const lines = this.format.error.template.split('\n').filter((template) => {
-            return !hasVars.test(template) || this.interpolate(template, vars).trim() !== '';
-        });
-
-        return lines.map((template) => this.interpolate(template, vars)).join(EOL);
-    }
-
-    private errorVars(result: TestFailed, index: number): Record<string, string | undefined> {
-        const [icon, label] = this.getIcon(result.event);
-        const name = this.formatTestName(result);
-        const parts = result.id.split('::');
-        const segments = parts[0].split('\\');
-        const className = parts.length >= 2 ? segments[segments.length - 1] : result.id;
-        const fqcn = parts.length >= 2 ? parts[0] : result.id;
-
-        return {
-            separator: this.style.horizontalRule(),
-            index: String(index),
-            icon: this.style.failed(icon),
-            label: this.style.failedBadge(label),
-            name,
-            class: className,
-            fqcn,
-            id: result.id,
-            duration: this.style.info(String(result.duration)),
-            message: this.style.bold(result.message),
-            diff: this.formatDiff(result),
-            snippet: this.getSourceSnippet(result),
-            details: this.formatDetails(result),
-        };
-    }
-
-    private resultVars(
-        result: TestFinished | TestFailed | TestIgnored,
-        statusDot: string,
-        isError = false,
-    ): Record<string, string | undefined> {
-        const [icon, label] = this.getIcon(result.event);
-        const name = this.formatTestName(result);
-        const colorize = this.getColorizer(result.event);
-        const isFailed = result.event === TeamcityEvent.testFailed;
-
-        return {
-            status_dot: this.colorizeStatusDot(statusDot, result.event, isError),
-            icon: colorize(icon),
-            label: colorize(label),
-            name: isFailed ? name : this.style.info(name),
-            id: result.id,
-            duration: this.style.info(String(result.duration)),
-        };
-    }
-
-    private getColorizer(event: TeamcityEvent): (text: string) => string {
-        if (event === TeamcityEvent.testFailed) {
-            return this.style.failed.bind(this.style);
-        }
-        if (event === TeamcityEvent.testIgnored) {
-            return this.style.ignored.bind(this.style);
-        }
-        if (this.isDotMode) {
-            return this.style.info.bind(this.style);
-        }
-
-        return this.style.passed.bind(this.style);
-    }
-
-    private colorizeStatusDot(dot: string, event: TeamcityEvent, isError: boolean): string {
-        if (!this.isDotMode) {
-            return this.getColorizer(event)(dot);
-        }
-
-        if (event === TeamcityEvent.testFailed) {
-            return isError ? this.style.errorDot(dot) : this.style.failedDot(dot);
-        }
-        if (event === TeamcityEvent.testIgnored) {
-            return this.style.skippedDot(dot);
-        }
-
-        return this.style.info(dot);
-    }
-
-    private infoVars(
-        key: keyof IconSet,
-        result: { text: string },
-    ): Record<string, string | undefined> {
-        const [icon, label] = this.format.icons[key];
-
-        return {
-            icon,
-            label,
-            text: this.style.info(result.text),
-        };
-    }
-
-    private static readonly eventIconMap: Record<string, keyof IconSet> = {
-        [TeamcityEvent.testFinished]: 'passed',
-        [TeamcityEvent.testFailed]: 'failed',
-        [TeamcityEvent.testIgnored]: 'ignored',
-    };
-
-    private getIcon(event: TeamcityEvent): [string, string] {
-        const key = Printer.eventIconMap[event] ?? 'version';
-
-        return this.format.icons[key];
+    private fillLine(template: string | false, values: TemplateValues): string | undefined {
+        return template === false ? undefined : this.line(fillTemplate(template, values));
     }
 
     private line(text: string): string {
         return text + EOL;
-    }
-
-    private interpolate(template: string, vars: Record<string, string | undefined>): string {
-        return template.replace(/\{(\w+(?::\w+)?)\}/g, (_match, key) => vars[key] ?? '');
-    }
-
-    private formatDiff(result: TestFailed): string | undefined {
-        if (!result.expected || !result.actual) {
-            return undefined;
-        }
-
-        const header = this.format.error.diff.header
-            ? this.format.error.diff.header.split('\n')
-            : [];
-
-        const isArray = /^Array\s+&0\s+[([]/m.test(result.expected);
-        if (!isArray) {
-            return [
-                ...header,
-                this.style.diffExpected(`- ${result.expected}`),
-                this.style.diffActual(`+ ${result.actual}`),
-                '',
-            ].join(EOL);
-        }
-
-        return [
-            ...header,
-            ' Array &0 [',
-            this.style.diffExpected(this.formatArrayEntries(result.expected, '-')),
-            this.style.diffActual(this.formatArrayEntries(result.actual, '+')),
-            ' ]',
-            '',
-        ].join(EOL);
-    }
-
-    private formatArrayEntries(value: string, prefix: string) {
-        return value
-            .replace(/^Array\s+&0\s+[([]/, '')
-            .replace(/[)\]]$/, '')
-            .trim()
-            .split(/\r\n|\n/)
-            .map((text) => `${prefix}    ${text.trim()}`)
-            .join(EOL);
-    }
-
-    private getSourceSnippet(result: TestFailed): string | undefined {
-        const detail = result.details.find(({ file }) => file === result.file) ?? result.details[0];
-
-        if (!detail) {
-            return undefined;
-        }
-
-        const style = this.style.isEnabled ? this.style : undefined;
-
-        return readSourceSnippet(
-            detail.file,
-            detail.line,
-            style,
-            detail.displayFile ?? detail.file,
-        )?.join(EOL);
-    }
-
-    private formatDetails(result: TestFailed): string | undefined {
-        if (result.details.length === 0) {
-            return undefined;
-        }
-
-        const maxIndexWidth = String(result.details.length).length;
-
-        return [
-            '',
-            ...result.details.map(({ file, line, displayFile }, index) =>
-                this.interpolate(this.format.error.detail.line, {
-                    index: String(index + 1).padStart(maxIndexWidth),
-                    file: fileFormat(displayFile ?? file, line),
-                }),
-            ),
-        ].join(EOL);
     }
 }
