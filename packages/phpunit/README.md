@@ -153,6 +153,7 @@ import {
   TestRunnerEvent,
   TeamcityEvent,
   requiredPestBinary,
+  StartupProblem,
 } from '@vscode-phpunit/phpunit';
 
 // 1. Build one command per test (its filter, and its own clover file in coverage mode)
@@ -192,6 +193,7 @@ runner.on(TestRunnerEvent.run, (command) => {
 });
 runner.on(TestRunnerEvent.error, (error) => {
   requiredPestBinary(error); // 'vendor/bin/pest' when Pest refuses the PHPUnit binary
+  StartupProblem.from(error); // { kind: 'containerNotRunning', subject: 'app' } when the tests could not start
 });
 runner.on(TestRunnerEvent.close, (code) => {
   console.log('Exit code:', code);

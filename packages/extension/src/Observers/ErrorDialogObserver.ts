@@ -1,13 +1,18 @@
 import {
     type IConfiguration,
     requiredPestBinary,
+    StartupProblem,
     type TestRunnerObserver,
 } from '@vscode-phpunit/phpunit';
 import stripAnsi from 'strip-ansi';
-import { window } from 'vscode';
+import { type OutputChannel, window } from 'vscode';
+import { StartupProblemDialog } from './StartupProblemDialog';
 
 export class ErrorDialogObserver implements TestRunnerObserver {
-    constructor(private configuration: IConfiguration) {}
+    constructor(
+        private configuration: IConfiguration,
+        private outputChannel?: OutputChannel,
+    ) {}
 
     async error(error: string) {
         error = stripAnsi(error);
@@ -19,6 +24,12 @@ export class ErrorDialogObserver implements TestRunnerObserver {
             if (selection === 'Yes') {
                 await this.configuration.update('phpunit', command);
             }
+            return;
+        }
+
+        const problem = StartupProblem.from(error);
+        if (problem) {
+            await new StartupProblemDialog(problem, this.outputChannel).show();
             return;
         }
 
