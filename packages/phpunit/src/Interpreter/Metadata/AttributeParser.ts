@@ -58,7 +58,11 @@ const FACTORIES: Record<string, Factory> = {
         data: args.node(0, 'data'),
         name: args.string(1, 'name'),
     }),
-    TestWithJson: (args) => ({ kind: 'testWith', data: args.string(0, 'json') }),
+    TestWithJson: (args) => ({
+        kind: 'testWith',
+        data: args.string(0, 'json'),
+        name: args.string(1, 'name'),
+    }),
     DataProvider: (args) => {
         const methodName = args.string(0, 'methodName');
         return methodName ? { kind: 'dataProvider', methodName } : undefined;

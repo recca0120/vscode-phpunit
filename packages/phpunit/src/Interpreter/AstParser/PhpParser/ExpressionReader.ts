@@ -35,6 +35,7 @@ export class ExpressionReader {
             kind: 'array_element_initializer',
             key: raw.key ? this.nodes.expression(raw.key) : undefined,
             value: this.nodes.expression(raw.value),
+            unpack: raw.unpack || undefined,
             loc: toLocation(raw.loc),
         }),
         bin: (raw) => ({
