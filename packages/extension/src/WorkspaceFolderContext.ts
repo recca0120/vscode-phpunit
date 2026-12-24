@@ -51,7 +51,7 @@ export class WorkspaceFolderContext {
     }
 
     attach(ctrl: TestController, multiRoot: boolean): void {
-        this.tree.setRootItems(undefined);
+        this.tree.showAtRoot();
 
         if (multiRoot) {
             ctrl.items.add(this.tree.createFolderRoot(this.folder));
