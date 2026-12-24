@@ -267,7 +267,7 @@ describe('PHPUnit TestOutputParser Text', () => {
         );
     });
 
-    it('fix PHPUnit10 testFailed', () => {
+    it('reports a test that fails in setUp, for which PHPUnit 10 and later print no testStarted', () => {
         const contents = [
             `##teamcity[testSuiteStarted name='App\\Tests\\Ecommerce\\Offer\\Synchronizer\\PriceSynchronizerTest' locationHint='php_qn:///srv/app/tests/Ecommerce/Offer/Synchronizer/PriceSynchronizerTest.php::\\App\\Tests\\Ecommerce\\Offer\\Synchronizer\\PriceSynchronizerTest' flowId='5161']`,
             `##teamcity[testFailed name='testProductNeedUpdateReturnsFalseWhenPriceSyncNotEnabled' message='Error: Class "App\\Ecommerce\\Offer\\Synchronizer\\PriceSynchronizer" not found' details='/srv/app/tests/Ecommerce/Offer/Synchronizer/PriceSynchronizerTest.php:28|n' duration='0' flowId='5161']`,
@@ -297,7 +297,7 @@ describe('PHPUnit TestOutputParser Text', () => {
         );
     });
 
-    it('fix PHPUnit10 testIgnored', () => {
+    it('reports a test that is skipped in setUp, for which PHPUnit 10 and later print no testStarted', () => {
         const contents = [
             `##teamcity[testSuiteStarted name='Tests\\Feature\\ChatControllerTest' locationHint='php_qn:///var/www/html/tests/Feature/ChatControllerTest.php::\\Tests\\Feature\\ChatControllerTest' flowId='22946']`,
             `##teamcity[testIgnored name='test_permission' message='ChatControllerTest uses PlayerService' duration='0' flowId='22946']`,

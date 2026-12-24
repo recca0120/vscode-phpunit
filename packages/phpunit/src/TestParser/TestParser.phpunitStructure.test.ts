@@ -484,6 +484,30 @@ class PropertyHooksTest extends TestCase
         );
     });
 
+    it('lists two classes of the same namespace under one namespace', () => {
+        const content = `<?php
+namespace Tests;
+
+use PHPUnit\\Framework\\TestCase;
+
+class FirstTest extends TestCase
+{
+    public function test_first() {}
+}
+
+class SecondTest extends TestCase
+{
+    public function test_second() {}
+}
+`;
+        const tests = parse(content, phpUnitProject('tests/FirstTest.php'), createParser());
+        const namespaces = tests.filter(({ type }) => type === TestType.namespace);
+
+        expect(
+            namespaces.map(({ children }) => children?.map(({ className }) => className)),
+        ).toEqual([['FirstTest', 'SecondTest']]);
+    });
+
     describe('file with several braced namespaces', () => {
         const file = phpUnitProject('tests/MultipleNamespacesTest.php');
         const content = `<?php

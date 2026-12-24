@@ -6,3 +6,10 @@ export interface IndexChange {
     parsed: { uri: URI; tests: TestDefinition[] }[];
     deleted: IndexedFile<TestDefinition>[];
 }
+
+export const joinChanges = (...changes: IndexChange[]): IndexChange => ({
+    parsed: changes.flatMap(({ parsed }) => parsed),
+    deleted: changes.flatMap(({ deleted }) => deleted),
+});
+
+export const noChange = (): IndexChange => joinChanges();

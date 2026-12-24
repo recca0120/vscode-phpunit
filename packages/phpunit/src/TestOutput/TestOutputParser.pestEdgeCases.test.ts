@@ -74,7 +74,7 @@ describe('TestOutputParser on Pest output edge cases', () => {
         );
     });
 
-    it('testFailed without TestStarted', () => {
+    it('reports a test that fails in beforeEach, for which Pest v2 and later print no testStarted', () => {
         expectParsed(
             `##teamcity[testFailed name='error' message='Exception: error' details='at tests/Fixtures/CollisionTest.php:4' flowId='68573']`,
             {
@@ -101,7 +101,7 @@ describe('TestOutputParser on Pest output edge cases', () => {
         );
     });
 
-    it('reports a testIgnored that arrives without testStarted', () => {
+    it('reports a test that is skipped in beforeEach, for which Pest v2 and later print no testStarted', () => {
         expectParsed(
             `##teamcity[testSuiteStarted name='Tests\\Feature\\AuthenticationTest' locationHint='pest_qn://Authentication (Tests\\Feature\\Authentication)' flowId='6611']`,
             {},
