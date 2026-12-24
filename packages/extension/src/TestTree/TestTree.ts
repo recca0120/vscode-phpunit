@@ -40,8 +40,9 @@ export class TestTree {
         return this._rootItems ?? this.ctrl.items;
     }
 
-    setRootItems(items: TestItemCollection | undefined): void {
-        this._rootItems = items;
+    showAtRoot(): void {
+        this._rootItems = undefined;
+        this.folderItem = undefined;
     }
 
     createFolderRoot(folder: { index: number; name: string; uri: Uri }): TestItem {
