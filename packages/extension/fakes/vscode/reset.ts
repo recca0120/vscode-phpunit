@@ -1,5 +1,6 @@
 import { commands } from './commands';
 import { debug, startActiveSession } from './debug';
+import { l10n } from './l10n';
 import { window } from './window';
 import { configurations, workspace } from './workspace';
 
@@ -15,6 +16,7 @@ const define = (target: object, key: string, value: unknown) =>
 
 export const resetFakeVscode = () => {
     configurations.clear();
+    l10n.bundle = undefined;
     commands.executed.length = 0;
     define(workspace, 'workspaceFolders', []);
     define(workspace, 'textDocuments', []);

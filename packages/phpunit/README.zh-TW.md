@@ -152,6 +152,7 @@ import {
   TestRunnerEvent,
   TeamcityEvent,
   requiredPestBinary,
+  StartupProblem,
 } from '@vscode-phpunit/phpunit';
 
 // 1. 每個測試建構一個命令（它的 filter，coverage 模式下各自的 clover 檔）
@@ -191,6 +192,7 @@ runner.on(TestRunnerEvent.run, (command) => {
 });
 runner.on(TestRunnerEvent.error, (error) => {
   requiredPestBinary(error); // Pest 拒絕 PHPUnit binary 時為 'vendor/bin/pest'
+  StartupProblem.from(error); // 測試無法啟動時為 { kind: 'containerNotRunning', subject: 'app' }
 });
 runner.on(TestRunnerEvent.close, (code) => {
   console.log('結束代碼:', code);

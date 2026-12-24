@@ -1,0 +1,9 @@
+{
+    "Cannot find \"{0}\". Check \"phpunit.php\" or \"phpunit.command\".": "找不到「{0}」。請檢查「phpunit.php」或「phpunit.command」。",
+    "Cannot find \"{0}\". Run \"composer install\", or check \"phpunit.phpunit\".": "找不到「{0}」。請執行「composer install」，或檢查「phpunit.phpunit」。",
+    "Cannot connect to Docker at \"{0}\". Start Docker and run the tests again.": "連不上 Docker（{0}）。請啟動 Docker 後再執行一次測試。",
+    "The container \"{0}\" is not running. Start it and run the tests again, or check \"phpunit.command\".": "容器「{0}」沒有在執行。請啟動容器後再執行一次測試，或檢查「phpunit.command」。",
+    "\"{0}\" does not exist where PHPUnit runs. Check \"phpunit.paths\" or \"phpunit.args\".": "PHPUnit 執行的環境裡沒有「{0}」。請檢查「phpunit.paths」或「phpunit.args」。",
+    "Open Settings": "開啟設定",
+    "Show Output": "顯示輸出"
+}

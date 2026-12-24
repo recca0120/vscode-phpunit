@@ -46,7 +46,7 @@ export class ObserverFactory {
             ),
             new DebugOutputObserver(this.outputChannel, this.configuration, testItemById),
             new PrinterObserver(new TestRunWriter(testRun, testItemById), new Printer(format)),
-            new ErrorDialogObserver(this.configuration),
+            new ErrorDialogObserver(this.configuration, this.outputChannel),
         ];
     }
 }

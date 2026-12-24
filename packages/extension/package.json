@@ -173,6 +173,7 @@
         }
     },
     "main": "./dist/extension.js",
+    "l10n": "./l10n",
     "scripts": {
         "vscode:prepublish": "pnpm run package",
         "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",

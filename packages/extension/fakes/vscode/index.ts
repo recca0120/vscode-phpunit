@@ -1,6 +1,7 @@
 export * from './commands';
 export * from './debug';
 export * from './extensions';
+export * from './l10n';
 export * from './languages';
 export * from './testing';
 export * from './types';
