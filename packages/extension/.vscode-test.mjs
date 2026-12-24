@@ -580,6 +580,7 @@ class CalculatorTest extends TestCase
         'tests/ATest.php': testCase('ATest'),
     });
     const files = 'out/tests/suite-language/**/*.test.js';
+    const languagePackArgs = installedExtensionsUserDataDirArgs('language-zh-tw');
     configs.push(
         {
             label: 'language:en',
@@ -589,15 +590,18 @@ class CalculatorTest extends TestCase
             env: { DISPLAY_LANGUAGE: 'en' },
         },
         {
+            label: 'language:zh-tw-install',
+            files: 'out/tests/suite-language-pack/**/*.test.js',
+            mocha: mochaOpts,
+            installExtensions: ['MS-CEINTL.vscode-language-pack-zh-hant'],
+            launchArgs: [root, ...languagePackArgs],
+            env: { LANGUAGE_PACKS_FILE: join(languagePackArgs[1], 'languagepacks.json') },
+        },
+        {
             label: 'language:zh-tw',
             files,
             mocha: mochaOpts,
-            installExtensions: ['MS-CEINTL.vscode-language-pack-zh-hant'],
-            launchArgs: [
-                root,
-                '--locale=zh-tw',
-                ...installedExtensionsUserDataDirArgs('language-zh-tw'),
-            ],
+            launchArgs: [root, '--locale=zh-tw', ...languagePackArgs],
             env: { DISPLAY_LANGUAGE: 'zh-tw' },
         },
     );
