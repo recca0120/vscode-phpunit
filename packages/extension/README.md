@@ -39,8 +39,10 @@ Run [PHPUnit](https://phpunit.de/) and [Pest](https://pestphp.com/) tests direct
 - **Code coverage** — **Run with Coverage** shows line and method coverage (requires Xdebug)
 - **Outdated results** — changing a test file marks its last results as outdated
 - **Configuration errors** — a malformed `phpunit.xml` is reported with its file and line, and its tests are not listed until it is fixed
+- **Startup problems explained** — when the tests cannot start (PHP or PHPUnit is missing, Docker or the container is not running, a mapped path does not exist), a dialog says why and opens the setting to check
 - **Pest `->only()`** — the tests `->only()` keeps from running are shown as skipped
 - **Settings from the Test Explorer** — the gear of a run profile opens the extension's settings; in a multi-root workspace each folder shows a busy indicator while its tests reload
+- **English and Traditional Chinese** — commands, settings and dialogs follow the display language of VS Code
 
 ![Pest](https://raw.githubusercontent.com/recca0120/vscode-phpunit/main/packages/extension/img/pest.png)
 
@@ -370,7 +372,9 @@ Use VS Code's `runCommands` to combine opening the Test Results panel with runni
 
 ## Troubleshooting
 
-Start with the command the extension runs: run all tests, open **View → Output** and select **PHPUnit Debug**. The first line is the full command. Run it in a terminal, in the folder of `phpunit.xml`. If it fails there too, the problem is in the settings or the environment.
+If the tests cannot start, the dialog names the cause: **Open Settings** goes to the setting to check and **Show Output** to the full output.
+
+Otherwise, start with the command the extension runs: run all tests, open **View → Output** and select **PHPUnit Debug**. The first line is the full command. Run it in a terminal, in the folder of `phpunit.xml`. If it fails there too, the problem is in the settings or the environment.
 
 <details>
 <summary><code>${workspaceFolder}</code> resolves to <code>/</code></summary>
