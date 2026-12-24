@@ -185,6 +185,25 @@ final class TestDoxTest extends TestCase {
             );
         });
 
+        it('names the data sets of #[TestWithJson]', () => {
+            const file = phpUnitProject('tests/JsonTest.php');
+            const content = `<?php declare(strict_types=1);
+
+use PHPUnit\\Framework\\TestCase;
+use PHPUnit\\Framework\\Attributes\\TestWithJson;
+
+final class JsonTest extends TestCase {
+    #[TestWithJson('[0]', 'zero')]
+    #[TestWithJson(json: '[1]', name: 'one')]
+    public function test_json(int $a) {}
+}
+`;
+            expect(givenTest(file, content, 'test_json')?.annotations?.dataset).toEqual([
+                'data set "zero"',
+                'data set "one"',
+            ]);
+        });
+
         it('parses @group annotations', () => {
             const file = phpUnitProject('tests/GroupTest.php');
             const content = `<?php declare(strict_types=1);

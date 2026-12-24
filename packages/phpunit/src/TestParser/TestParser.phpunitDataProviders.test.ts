@@ -759,6 +759,37 @@ class KeysTest extends TestCase
             );
         });
 
+        it.each([
+            [
+                'string keys',
+                'return [...["k" => [1], "j" => [2]], "z" => [3]];',
+                ['data set "k"', 'data set "j"', 'data set "z"'],
+            ],
+            [
+                'integer keys',
+                'return [[0], ...[5 => [1], 6 => [2]], [9]];',
+                ['data set #0', 'data set #1', 'data set #2', 'data set #3'],
+            ],
+            [
+                'the same key twice',
+                'return [...["a" => [1]], ...["a" => [2], "b" => [3]]];',
+                ['data set "a"', 'data set "b"'],
+            ],
+        ])('names the rows of an unpacked array with %s like PHPUnit', (_title, body, dataset) => {
+            expect(givenProviderTest(body)?.annotations).toEqual({
+                dataProvider: ['provider'],
+                dataset,
+            });
+        });
+
+        it('an unpacked method call has no static labels', () => {
+            expect(givenProviderTest('return [...self::rows(), "q" => [1]];')?.annotations).toEqual(
+                {
+                    dataProvider: ['provider'],
+                },
+            );
+        });
+
         it('a method named like a PHP function has no static labels', () => {
             expect(givenProviderTest('return (new Rows())->range(1, 3);')).toEqual(
                 expect.objectContaining({ annotations: { dataProvider: ['provider'] } }),

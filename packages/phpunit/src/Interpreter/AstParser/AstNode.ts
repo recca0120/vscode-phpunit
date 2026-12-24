@@ -316,6 +316,7 @@ export interface ArrayEntryNode {
     kind: 'array_element_initializer';
     key?: AstNode;
     value: AstNode;
+    unpack?: boolean;
     loc?: AstNodeLoc;
 }
 

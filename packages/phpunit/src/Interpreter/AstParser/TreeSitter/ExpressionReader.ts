@@ -100,6 +100,16 @@ export class ExpressionReader {
         if (!first) {
             return [];
         }
+        if (first.type === 'variadic_unpacking') {
+            return [
+                {
+                    kind: 'array_element_initializer',
+                    value: this.readOrEmpty(namedChildrenOf(first)[0]),
+                    unpack: true,
+                    loc: locationOf(node),
+                },
+            ];
+        }
 
         return [
             {
