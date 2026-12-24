@@ -48,17 +48,6 @@
             ],
             "outFiles": ["${workspaceFolder}/packages/extension/dist/**/*.js"],
             "preLaunchTask": "${defaultBuildTask}"
-        },
-        {
-            "name": "Extension Tests",
-            "type": "extensionHost",
-            "request": "launch",
-            "args": [
-                "--extensionDevelopmentPath=${workspaceFolder}/packages/extension",
-                "--extensionTestsPath=${workspaceFolder}/packages/extension/out/tests/suite/index"
-            ],
-            "outFiles": ["${workspaceFolder}/packages/extension/out/**/*.js", "${workspaceFolder}/packages/extension/dist/**/*.js"],
-            "preLaunchTask": "tasks: watch-tests"
         }
     ]
 }
