@@ -164,6 +164,64 @@ require_once __DIR__.'/../support/BaseCase.php';`),
         ]);
     });
 
+    describe('a parent copied to another file', () => {
+        const copied = 'tests/BaseCaseCopy.php';
+
+        const givenCopiedParent = async () => {
+            await writeFiles({
+                'support/RootCase.php': rootCase,
+                'composer.json': JSON.stringify({
+                    autoload: { 'psr-4': { 'Support\\': 'support/' } },
+                }),
+                'tests/BaseCase.php': baseCase('test_base'),
+                'tests/ChildTest.php': childTest(),
+                [copied]: baseCase('test_copied'),
+            });
+            const testIndex = givenTestIndex();
+            await testIndex.update(uriOf('tests/BaseCase.php'));
+            await testIndex.update(uriOf('tests/ChildTest.php'));
+            await testIndex.update(uriOf(copied));
+
+            return testIndex;
+        };
+
+        it('keeps the inherited tests when the class in the copy is renamed', async () => {
+            const testIndex = await givenCopiedParent();
+
+            await writeFiles({
+                [copied]: baseCase('test_copied').replace('BaseCase', 'BaseCaseCopy'),
+            });
+            await testIndex.update(uriOf(copied));
+
+            expect(methodsOf(testIndex, 'tests/ChildTest.php')).toEqual([
+                'test_base',
+                'test_child',
+                'test_root',
+            ]);
+        });
+
+        it('keeps the inherited tests when the copy is deleted', async () => {
+            const testIndex = await givenCopiedParent();
+
+            await testIndex.remove(uriOf(copied));
+
+            expect(methodsOf(testIndex, 'tests/ChildTest.php')).toEqual([
+                'test_base',
+                'test_child',
+                'test_root',
+            ]);
+        });
+
+        it('forgets the inherited tests when the original is deleted before the copy', async () => {
+            const testIndex = await givenCopiedParent();
+
+            await testIndex.remove(uriOf('tests/BaseCase.php'));
+            await testIndex.remove(uriOf(copied));
+
+            expect(methodsOf(testIndex, 'tests/ChildTest.php')).toEqual(['test_child']);
+        });
+    });
+
     it('lists a test file that was only read as a parent when its own parent changes', async () => {
         await writeFiles({
             'composer.json': JSON.stringify({

@@ -3,6 +3,8 @@ import type { ClassInfo } from '../TestParser/ClassInfo';
 
 const withLowerDrive = (path: string) => path.replace(/^[A-Z]:/, (drive) => drive.toLowerCase());
 
+const isSameFile = (a: string, b: string) => withLowerDrive(a) === withLowerDrive(b);
+
 const addTo = (index: Map<string, Set<string>>, key: string, classFQN: string) => {
     const members = index.get(key) ?? new Set<string>();
     index.set(key, members);
@@ -21,7 +23,7 @@ const removeFrom = (index: Map<string, Set<string>>, key: string, classFQN: stri
 };
 
 export class ClassRegistry {
-    private registry = new Map<string, ClassInfo>();
+    private declarations = new Map<string, ClassInfo[]>();
     private order = new Map<string, number>();
     private nextOrder = 0;
     private byPath = new Map<string, Set<string>>();
@@ -29,7 +31,7 @@ export class ClassRegistry {
     private byTrait = new Map<string, Set<string>>();
 
     clear(): void {
-        this.registry.clear();
+        this.declarations.clear();
         this.order.clear();
         this.byPath.clear();
         this.byParent.clear();
@@ -37,23 +39,19 @@ export class ClassRegistry {
     }
 
     register(info: ClassInfo): void {
-        const previous = this.registry.get(info.classFQN);
-        if (previous) {
-            this.unindex(previous);
-        } else {
+        if (!this.order.has(info.classFQN)) {
             this.order.set(info.classFQN, this.nextOrder++);
         }
-        this.registry.set(info.classFQN, info);
-        this.index(info);
+        this.declare(info.classFQN, [...this.declaredOutside(info.classFQN, info.uri), info]);
+        addTo(this.byPath, withLowerDrive(info.uri), info.classFQN);
     }
 
     unregisterFile(uri: string): ClassInfo[] {
         const removed = this.declaredIn(uri);
-        for (const info of removed) {
-            this.unindex(info);
-            this.registry.delete(info.classFQN);
-            this.order.delete(info.classFQN);
+        for (const classFQN of this.byPath.get(withLowerDrive(uri)) ?? []) {
+            this.declare(classFQN, this.declaredOutside(classFQN, uri));
         }
+        this.byPath.delete(withLowerDrive(uri));
 
         return removed;
     }
@@ -64,7 +62,9 @@ export class ClassRegistry {
         const files = [...this.byPath.keys()].filter(
             (file) => file === path || file.startsWith(folder),
         );
-        const removed = this.inOrder(files.flatMap((file) => [...(this.byPath.get(file) ?? [])]));
+        const removed = this.inOrder(
+            files.flatMap((file) => this.declaredIn(file).map(({ classFQN }) => classFQN)),
+        );
         for (const file of files) {
             this.unregisterFile(file);
         }
@@ -73,11 +73,15 @@ export class ClassRegistry {
     }
 
     get(classFQN: string): ClassInfo | undefined {
-        return this.registry.get(classFQN);
+        const declarations = this.declarations.get(classFQN) ?? [];
+
+        return declarations[declarations.length - 1];
     }
 
     declaredIn(uri: string): ClassInfo[] {
-        return this.inOrder(this.byPath.get(withLowerDrive(uri)) ?? []);
+        return this.inOrder(this.byPath.get(withLowerDrive(uri)) ?? []).filter((info) =>
+            isSameFile(info.uri, uri),
+        );
     }
 
     childrenOf(classFQN: string): ClassInfo[] {
@@ -107,32 +111,45 @@ export class ClassRegistry {
         return [...dependents.values()];
     }
 
-    private index(info: ClassInfo): void {
-        addTo(this.byPath, withLowerDrive(info.uri), info.classFQN);
-        if (info.parentFQN) {
-            addTo(this.byParent, info.parentFQN, info.classFQN);
+    private declaredOutside(classFQN: string, uri: string): ClassInfo[] {
+        return (this.declarations.get(classFQN) ?? []).filter((info) => !isSameFile(info.uri, uri));
+    }
+
+    private declare(classFQN: string, declarations: ClassInfo[]): void {
+        const previous = this.get(classFQN);
+        if (previous) {
+            this.unindex(previous);
         }
-        for (const traitFQN of info.traitFQNs) {
-            addTo(this.byTrait, traitFQN, info.classFQN);
+        if (declarations.length === 0) {
+            this.declarations.delete(classFQN);
+            this.order.delete(classFQN);
+            return;
+        }
+        this.declarations.set(classFQN, declarations);
+        this.index(declarations[declarations.length - 1]);
+    }
+
+    private index({ classFQN, parentFQN, traitFQNs }: ClassInfo): void {
+        if (parentFQN) {
+            addTo(this.byParent, parentFQN, classFQN);
+        }
+        for (const traitFQN of traitFQNs) {
+            addTo(this.byTrait, traitFQN, classFQN);
         }
     }
 
-    private unindex(info: ClassInfo): void {
-        removeFrom(this.byPath, withLowerDrive(info.uri), info.classFQN);
-        if (info.parentFQN) {
-            removeFrom(this.byParent, info.parentFQN, info.classFQN);
+    private unindex({ classFQN, parentFQN, traitFQNs }: ClassInfo): void {
+        if (parentFQN) {
+            removeFrom(this.byParent, parentFQN, classFQN);
         }
-        for (const traitFQN of info.traitFQNs) {
-            removeFrom(this.byTrait, traitFQN, info.classFQN);
+        for (const traitFQN of traitFQNs) {
+            removeFrom(this.byTrait, traitFQN, classFQN);
         }
     }
 
     private inOrder(classFQNs: Iterable<string>): ClassInfo[] {
         return [...new Set(classFQNs)]
             .sort((a, b) => (this.order.get(a) ?? 0) - (this.order.get(b) ?? 0))
-            .flatMap((classFQN) => {
-                const info = this.registry.get(classFQN);
-                return info ? [info] : [];
-            });
+            .flatMap((classFQN) => this.get(classFQN) ?? []);
     }
 }
