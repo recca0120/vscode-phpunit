@@ -539,16 +539,22 @@ test('signed', function (int|float $n) {
         ]);
     });
 
-    it('chained ->with() lists the readable dataset alone when the other one cannot be read', () => {
+    it('chained ->with() lists nothing when one of the datasets cannot be read', () => {
         const content = `<?php
 
 it('mixes', function ($a, $b) {})->with([1, 2])->with(fn () => rowsFromDatabase());
 `;
 
-        expect(givenTest(file, content, 'it mixes')?.annotations?.dataset).toEqual([
-            'data set "(1)"',
-            'data set "(2)"',
-        ]);
+        expect(givenTest(file, content, 'it mixes')?.annotations?.dataset).toBeUndefined();
+    });
+
+    it('chained ->with() lists nothing when one of the datasets is a shared one', () => {
+        const content = `<?php
+
+it('mixes', function ($a, $b) {})->with([1, 2])->with('places');
+`;
+
+        expect(givenTest(file, content, 'it mixes')?.annotations?.dataset).toBeUndefined();
     });
 
     it('nested array containing an object has no static labels', () => {

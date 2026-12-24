@@ -166,7 +166,7 @@ describe.each(parsers)('interpret (%s)', (_name, createParser) => {
             `);
             expect(info.classes[0].methods[0].dataProviderLabels).toEqual([
                 'data set "first"',
-                'data set #1',
+                'data set #0',
             ]);
         });
     });

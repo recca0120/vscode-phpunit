@@ -7,7 +7,7 @@ export function toAnnotations(metadata: Metadata[]): Annotations {
     const append = (key: string, value: string) => {
         annotations[key] = [...((annotations[key] as string[] | undefined) ?? []), value];
     };
-    let testWithIndex = 0;
+    let unnamedDatasets = 0;
 
     for (const item of metadata) {
         if (item.kind === 'group') {
@@ -21,9 +21,10 @@ export function toAnnotations(metadata: Metadata[]): Annotations {
         } else if (item.kind === 'testWith') {
             append(
                 'dataset',
-                item.name ? datasetNaming.named(item.name) : datasetNaming.indexed(testWithIndex),
+                item.name
+                    ? datasetNaming.named(item.name)
+                    : datasetNaming.indexed(unnamedDatasets++),
             );
-            testWithIndex++;
         }
     }
 
