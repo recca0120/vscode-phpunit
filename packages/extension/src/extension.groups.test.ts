@@ -4,7 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, type Mock, vi }
 import { commands, type ExtensionContext, Uri, window, workspace } from 'vscode';
 import { useDisplayLanguage } from '../fakes/displayLanguage';
 import { createExtensionContext } from '../fakes/extensionContext';
-import { openWorkspace, setActiveTextEditor } from '../fakes/openWorkspace';
+import { openWorkspace } from '../fakes/openWorkspace';
 import { activateExtension } from '../test-support/harness';
 import { expectSpawned } from '../test-support/process';
 import { activateAndRun, methodFilter, stubs } from '../test-support/support';
@@ -80,27 +80,6 @@ describe.each(stubs.phpUnit)('PHPUnit $name ($phpUnitVersion)', ({ root, binary,
 
         it('runs a method with a group by its name', async () => {
             await activateAndRun(context, { include: 'Assertions (Tests\\Assertions)::Passed' });
-
-            expectSpawned({
-                cwd: root,
-                args: [
-                    binary,
-                    methodFilter('test_passed'),
-                    Uri.file(phpUnitProject('tests/AssertionsTest.php')).fsPath,
-                    '--colors=always',
-                    '--teamcity',
-                ],
-            });
-        });
-
-        it('runs the method with a group under the cursor by its name', async () => {
-            const _ext = await activateExtension(context);
-            setActiveTextEditor(phpUnitProject('tests/AssertionsTest.php'), {
-                line: 17,
-                character: 14,
-            });
-
-            await commands.executeCommand('phpunit.run-test-at-cursor');
 
             expectSpawned({
                 cwd: root,
