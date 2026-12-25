@@ -1,4 +1,4 @@
-import type { AstNode, AstNodeAttrGroup, ClassNode, MethodNode } from '../AstParser/AstNode';
+import type { AstNode, ClassNode, MethodNode } from '../AstParser/AstNode';
 import type { CloneMode, Metadata } from './Metadata';
 import type { MetadataParser } from './MetadataParser';
 

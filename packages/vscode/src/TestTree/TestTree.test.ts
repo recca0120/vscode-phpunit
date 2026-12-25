@@ -30,9 +30,9 @@ describe('TestTree', () => {
     const workspaceFolder = { index: 0, name: 'phpunit', uri: Uri.file(root) };
     let ctrl: TestController;
 
-    const givenTestTree = (text: string, configurationFile = phpUnitProject('phpunit.xml')) => {
+    const givenTestTree = (text: string) => {
         const phpUnitXML = new PHPUnitXML();
-        phpUnitXML.load(generateXML(text), configurationFile);
+        phpUnitXML.load(generateXML(text), phpUnitProject('phpunit.xml'));
 
         const astParser = new ChainAstParser([new TreeSitterAstParser(), new PhpParserAstParser()]);
         const testParser = new TestParser(phpUnitXML, astParser);

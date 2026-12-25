@@ -22,7 +22,6 @@
                             "phpunit-language-server/testing": "Of the language server, use only its protocol.",
                             "@vscode-phpunit/phpunit": {
                                 "importNames": [
-                                    "BaseConfiguration",
                                     "BinaryDetector",
                                     "ChainAstParser",
                                     "ComposerAutoload",
@@ -59,7 +58,6 @@
                                     "phpunit-language-server/testing": "Of the language server, use only its protocol.",
                                     "@vscode-phpunit/phpunit": {
                                         "importNames": [
-                                            "BaseConfiguration",
                                             "BinaryDetector",
                                             "ChainAstParser",
                                             "ComposerAutoload",
