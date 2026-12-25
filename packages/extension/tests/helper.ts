@@ -133,7 +133,7 @@ export function recordTestRuns(ctrl: vscode.TestController) {
             if (text) {
                 recorded.messages.set(item.id, text);
             }
-            const [{ location }] = [message].flat() as vscode.TestMessage[];
+            const location = ([message].flat() as vscode.TestMessage[])[0]?.location;
             if (location) {
                 recorded.failureLocations.set(item.id, {
                     file: location.uri.toString(),
