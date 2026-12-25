@@ -123,4 +123,79 @@ suite('running the tests in a Docker container', () => {
             rmSync(waitFile, { force: true });
         }
     });
+
+    suite('cancelling a run', () => {
+        const running = () =>
+            docker('top', container)
+                .split('\n')
+                .filter((line) => line.includes('/bin/p') || line.includes('phpunit-wrapper'));
+        const cancelWhen = async (isReady: () => boolean) => {
+            const waits = findTestItem(ctrl.items, 'Waiting::Waits') as vscode.TestItem;
+            const cancellation = new vscode.CancellationTokenSource();
+
+            return runWith(async () => {
+                const finished = api.testRunProfile.runHandler(
+                    new vscode.TestRunRequest([waits]),
+                    cancellation.token,
+                );
+                await waitUntil(isReady, 'the tests run in the container', 20_000);
+                cancellation.cancel();
+                await finished;
+            });
+        };
+
+        setup(() => writeFileSync(join(root, 'wait'), ''));
+
+        teardown(async () => {
+            rmSync(join(root, 'wait'), { force: true });
+            await vscode.workspace
+                .getConfiguration('phpunit', vscode.Uri.file(root))
+                .update('phpunit', 'vendor/bin/phpunit', vscode.ConfigurationTarget.Workspace);
+        });
+
+        test('stops PHPUnit in the container, but not the tests of somebody else', async () => {
+            const other = 'other.xml';
+            docker(
+                ...['exec', '--detach', container, 'php', 'vendor/bin/phpunit'],
+                ...['--teamcity', '--filter=test_waits', '--log-junit', `/tmp/${other}`],
+            );
+            await waitUntil(() => running().length === 1, 'the other tests run', 20_000);
+
+            const run = await cancelWhen(() => running().length === 2);
+
+            assert.deepStrictEqual(run.skippedIds, ['Waiting::Waits']);
+            assert.deepStrictEqual([...run.passedIds, ...run.failedIds, ...run.erroredIds], []);
+            await waitUntil(() => running().length === 1, 'PHPUnit stops', 10_000);
+            assert.ok(running()[0].includes(other));
+
+            rmSync(join(root, 'wait'));
+            await waitUntil(() => running().length === 0, 'the other tests end', 10_000);
+        });
+
+        test('stops every process of ParaTest', async () => {
+            await vscode.workspace
+                .getConfiguration('phpunit', vscode.Uri.file(root))
+                .update('phpunit', 'vendor/bin/paratest', vscode.ConfigurationTarget.Workspace);
+            const recorder = recordTestRuns(ctrl);
+            const cancellation = new vscode.CancellationTokenSource();
+            try {
+                const finished = api.testRunProfile.runHandler(
+                    new vscode.TestRunRequest(),
+                    cancellation.token,
+                );
+                await waitUntil(
+                    () => recorder.runs[0]?.passedIds.includes('Calculator::Adds'),
+                    'the first result arrives',
+                    20_000,
+                );
+                assert.ok(running().length >= 2, running().join('\n'));
+                cancellation.cancel();
+                await finished;
+            } finally {
+                recorder.restore();
+            }
+
+            await waitUntil(() => running().length === 0, 'ParaTest stops', 10_000);
+        });
+    });
 });
