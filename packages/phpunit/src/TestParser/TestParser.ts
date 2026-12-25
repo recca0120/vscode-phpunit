@@ -4,6 +4,7 @@ import { interpret } from '../Interpreter/Interpreter';
 import type { ClassDescriptor } from '../Interpreter/types';
 import type { PHPUnitXML } from '../PHPUnitXML';
 import { resolveIncludes } from './IncludeResolver';
+import { ParsedFiles } from './ParsedFiles';
 import type { ParseResult } from './ParseResult';
 import { PestTestExtractor } from './PestTestExtractor';
 import { PhpUnitTestExtractor } from './PhpUnitTestExtractor';
@@ -17,6 +18,7 @@ export const readTextFile: ReadText = async (file) => textDecoder.decode(await r
 
 export class TestParser {
     private readonly texts: ReadAhead;
+    private readonly parsedFiles = new ParsedFiles();
 
     constructor(
         private phpUnitXML: PHPUnitXML,
@@ -34,8 +36,15 @@ export class TestParser {
         this.texts.forget(file);
     }
 
+    startAgain(): void {
+        this.parsedFiles.startAgain();
+    }
+
     async parseFile(file: string, testsuite?: string): Promise<ParseResult | undefined> {
-        return this.parse(await this.texts.read(file), file, testsuite);
+        const text = await this.texts.read(file);
+        const key = JSON.stringify([file, testsuite, this.phpUnitXML.root()]);
+
+        return this.parsedFiles.resultOf(key, text, () => this.parse(text, file, testsuite));
     }
 
     async readClasses(file: string): Promise<ClassDescriptor[]> {
