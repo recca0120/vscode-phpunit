@@ -152,22 +152,20 @@ export class PHPUnitClient implements Disposable {
         tests: Omit<RunParams, 'folder' | 'run'>,
         report: (event: RunEvent) => void,
         cancellation: CancellationToken,
-    ): Promise<RunResult['coverage']> {
+    ): Promise<RunResult> {
         const run = randomUUID();
         this.runs.set(run, report);
         try {
             await this.client.start();
 
-            const { coverage } = await this.client.sendRequest(
+            return await this.client.sendRequest(
                 RunRequest,
                 { ...tests, folder: folder.toString(), run },
                 cancellation,
             );
-
-            return coverage;
         } catch (error) {
             if (cancellation.isCancellationRequested) {
-                return [];
+                return { coverage: [], notRunByOnly: [] };
             }
             throw this.stoppedDuring(error) ? new ServerStoppedError() : error;
         } finally {

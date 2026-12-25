@@ -113,9 +113,9 @@ export class LanguageServer {
         this.connection.onRequest(DebugPortRequest, async ({ folder, launch }) => ({
             port: await this.projects.open(folder).debugPort(launch),
         }));
-        this.connection.onRequest(RunRequest, async (params, cancellation) => ({
-            coverage: await this.projects.open(params.folder).run(params, cancellation),
-        }));
+        this.connection.onRequest(RunRequest, (params, cancellation) =>
+            this.projects.open(params.folder).run(params, cancellation),
+        );
     }
 
     private run(task: Promise<void> | undefined): void {

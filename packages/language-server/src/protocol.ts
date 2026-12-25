@@ -48,7 +48,7 @@ export type RunParams = {
     launch?: { port?: number };
 };
 
-export type RunResult = { coverage: FileCoverageData[] };
+export type RunResult = { coverage: FileCoverageData[]; notRunByOnly: string[] };
 
 type RunEventResults = Pick<
     EventResultMap,

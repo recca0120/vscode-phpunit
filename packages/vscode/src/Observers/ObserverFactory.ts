@@ -28,7 +28,11 @@ export class ObserverFactory {
         @inject(Configuration) private configuration: IConfiguration,
     ) {}
 
-    create(queue: Map<TestDefinition, TestItem>, testRun: TestRun): TestRunnerObserver[] {
+    create(
+        queue: Map<TestDefinition, TestItem>,
+        testRun: TestRun,
+        notRunByOnly: ReadonlySet<string>,
+    ): TestRunnerObserver[] {
         const testItemById = new AliasMap<TestItem>(
             [...queue.values()].map((item) => [item.id, item]),
         );
@@ -40,7 +44,7 @@ export class ObserverFactory {
         return [
             new DatasetObserver(this.testTree, testItemById),
             new TestResultObserver(queue, testRun, testItemById, (queued) =>
-                this.testTree.notRunByOnly(queued),
+                queued.filter(({ id }) => notRunByOnly.has(id)),
             ),
             new DebugOutputObserver(this.outputChannel, this.configuration, testItemById),
             new PrinterObserver(new TestRunWriter(testRun, testItemById), new Printer(format)),

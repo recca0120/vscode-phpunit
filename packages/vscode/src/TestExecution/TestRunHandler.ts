@@ -114,13 +114,14 @@ export class TestRunHandler {
         const knownTestIds = [...queue.keys()].map(({ id }) => id);
 
         const runner = new TestRunner();
-        for (const observer of this.observerFactory.create(queue, testRun)) {
+        const notRunByOnly = new Set<string>();
+        for (const observer of this.observerFactory.create(queue, testRun, notRunByOnly)) {
             runner.observe(observer);
         }
         runner.emit(TestRunnerEvent.start, undefined);
 
         try {
-            const coverage = await this.client.run(
+            const result = await this.client.run(
                 this.workspaceFolder.uri,
                 { ...options, tests: this.definitionsOf(items), knownTestIds },
                 ({ event, result }) => runner.emit(event, result as never),
@@ -129,7 +130,10 @@ export class TestRunHandler {
             if (cancellation.isCancellationRequested) {
                 runner.emit(TestRunnerEvent.abort, undefined);
             }
-            for (const data of coverage) {
+            for (const id of result.notRunByOnly) {
+                notRunByOnly.add(id);
+            }
+            for (const data of result.coverage) {
                 testRun.addCoverage(new FileCoverageAdapter(data));
             }
         } catch (error) {

@@ -46,8 +46,8 @@ export const startEditor = async (folders: string[]) => {
         list: (folder: string, uris: string[]) =>
             connection.sendRequest(ListFilesRequest, { folder, uris }),
         reload: (folder: string) => connection.sendRequest(ReloadRequest, { folder }),
-        run: (folder: string, tests?: TestDefinition[]) =>
-            connection.sendRequest(RunRequest, { folder, run: 'run', tests, knownTestIds: [] }),
+        run: (folder: string, tests?: TestDefinition[], knownTestIds: string[] = []) =>
+            connection.sendRequest(RunRequest, { folder, run: 'run', tests, knownTestIds }),
         open: (uri: string, text: string) =>
             connection.sendNotification(DidOpenTextDocumentNotification.type, {
                 textDocument: { uri, languageId: 'php', version: 1, text },

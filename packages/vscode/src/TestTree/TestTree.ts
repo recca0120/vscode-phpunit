@@ -1,7 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import {
     type IndexChange,
-    notRunByOnly,
     type TestDefinition,
     type TestStarted,
     type TestSuites,
@@ -16,7 +15,7 @@ import type {
     TestRunRequest,
     Uri,
 } from 'vscode';
-import { URI } from 'vscode-uri';
+import type { URI } from 'vscode-uri';
 import { Project } from '../Project';
 import { TYPES } from '../types';
 import { TestHierarchyBuilder } from './TestHierarchyBuilder';
@@ -162,10 +161,6 @@ export class TestTree {
 
     has(uri: URI): boolean {
         return this.shownTests.has(uri.toString());
-    }
-
-    notRunByOnly(queued: TestDefinition[]): TestDefinition[] {
-        return notRunByOnly(queued, (file) => this.shownTests.get(URI.file(file).toString()) ?? []);
     }
 
     show(changed: URI, result: TestsChange) {

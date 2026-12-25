@@ -131,8 +131,8 @@ export class TestIndex {
         }
     }
 
-    reportedNameOf(id: string): string | undefined {
-        return this.store.getDefinition(id)?.reportedName;
+    definitionOf(id: string): TestDefinition | undefined {
+        return this.store.getDefinition(id);
     }
 
     private enqueue(task: () => Promise<IndexChange>): Promise<IndexChange> {

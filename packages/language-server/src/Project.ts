@@ -3,7 +3,6 @@ import {
     ComposerAutoload,
     type Configuration,
     createDefaultAstParser,
-    type FileCoverageData,
     type IndexChange,
     Mode,
     PHPUnitXML,
@@ -18,7 +17,7 @@ import { DataSetObserver } from './DataSetObserver';
 import type { EditedDocuments } from './EditedDocuments';
 import type { Editor } from './Editor';
 import { ProjectFiles } from './ProjectFiles';
-import type { RunParams } from './protocol';
+import type { RunParams, RunResult } from './protocol';
 import { TestRun } from './TestRun';
 
 const CONFIGURATION_SETTLE_MS = 500;
@@ -97,7 +96,7 @@ export class Project {
     async run(
         { run, mode, launch, tests, knownTestIds }: RunParams,
         cancellation: CancellationToken,
-    ): Promise<FileCoverageData[]> {
+    ): Promise<RunResult> {
         const command = await this.command(mode, launch);
 
         const dataSets = new DataSetObserver(this.index, (parentId, test) =>
@@ -107,16 +106,18 @@ export class Project {
             this.editor.reportRun({ run, reported }),
         );
 
-        return testRun.start(
+        const coverage = await testRun.start(
             {
                 tests: tests?.map((test) => ({
                     ...test,
-                    reportedName: this.index.reportedNameOf(test.id),
+                    reportedName: this.index.definitionOf(test.id)?.reportedName,
                 })),
                 knownTestIds,
             },
             cancellation,
         );
+
+        return { coverage, notRunByOnly: this.notRunByOnly(knownTestIds) };
     }
 
     close(): void {
@@ -124,6 +125,12 @@ export class Project {
         clearTimeout(this.reloadTimer);
         this.watching?.dispose();
         this.watching = undefined;
+    }
+
+    private notRunByOnly(ids: string[]): string[] {
+        const queued = ids.flatMap((id) => this.index.definitionOf(id) ?? []);
+
+        return this.index.notRunByOnly(queued).map(({ id }) => id);
     }
 
     private async command(
