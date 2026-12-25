@@ -202,7 +202,7 @@ export class TestIndex {
     }
 
     private async resolveTests(file: TestFile): Promise<TestDefinition[]> {
-        return this.inheritance.resolve(await this.providers.addDataSets(file));
+        return this.inheritance.resolve(await this.providers.addDatasets(file));
     }
 
     private forgetTests(uri: URI): void {

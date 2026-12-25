@@ -21,7 +21,7 @@ export class ExternalProviders {
         private readonly autoload: ComposerAutoload,
     ) {}
 
-    async addDataSets(file: TestFile): Promise<TestDefinition[]> {
+    async addDatasets(file: TestFile): Promise<TestDefinition[]> {
         this.files.releaseUser(file.path);
 
         const tests: TestDefinition[] = [];
