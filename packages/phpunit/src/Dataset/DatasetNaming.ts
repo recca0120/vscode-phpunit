@@ -34,6 +34,22 @@ class DatasetNaming {
         return this.create(parent, label, dataset);
     }
 
+    reportedBy(
+        { id, name }: { id?: string; name: string },
+        definitionOf: (id: string) => TestDefinition | undefined,
+    ): { parentId: string; childDef: TestDefinition } | undefined {
+        if (!id) {
+            return undefined;
+        }
+
+        const { parentId } = this.parse(id);
+        const parent = definitionOf(parentId);
+        const childDef =
+            parent && (this.fromTestOutput(parent, id) ?? this.fromTestOutput(parent, name));
+
+        return childDef && { parentId, childDef };
+    }
+
     parse(id: string): { parentId: string; dataset: string; label: string } {
         const match = id.match(DATASET_PATTERN);
         if (!match?.groups) {

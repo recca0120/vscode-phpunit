@@ -103,25 +103,13 @@ export class TestIndex {
     addDatasetChild(
         result: TestStarted,
     ): { parentId: string; childDef: TestDefinition } | undefined {
-        if (!result.id) {
+        const reported = datasetNaming.reportedBy(result, (id) => this.store.getDefinition(id));
+        if (!reported || this.store.hasDefinition(reported.childDef.id)) {
             return undefined;
         }
 
-        const { parentId } = datasetNaming.parse(result.id);
-        const parentDef = this.store.getDefinition(parentId);
-        if (!parentDef) {
-            return undefined;
-        }
-
-        const childDef =
-            datasetNaming.fromTestOutput(parentDef, result.id) ??
-            datasetNaming.fromTestOutput(parentDef, result.name);
-        if (!childDef || this.store.hasDefinition(childDef.id)) {
-            return undefined;
-        }
-
-        this.store.addDefinition(childDef.id, childDef);
-        return { parentId, childDef };
+        this.store.addDefinition(reported.childDef.id, reported.childDef);
+        return reported;
     }
 
     private enqueue(task: () => Promise<IndexChange>): Promise<IndexChange> {

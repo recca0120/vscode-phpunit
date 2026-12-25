@@ -99,8 +99,8 @@ export class TestFileDiscovery {
         );
 
         for (const file of this.testTree.files()) {
-            if (!newFiles.has(file.uri.toString())) {
-                this.testTree.remove(file.uri);
+            if (!newFiles.has(file.toString())) {
+                this.testTree.remove(file);
             }
         }
 
