@@ -11,7 +11,7 @@ import { URI } from 'vscode-uri';
 import { EditedDocuments } from './EditedDocuments';
 import { Editor } from './Editor';
 import { Projects } from './Projects';
-import { ListFilesRequest, ReloadRequest } from './protocol';
+import { ListFilesRequest, ReloadRequest, RunRequest } from './protocol';
 
 export class LanguageServer {
     private readonly documents = new EditedDocuments();
@@ -110,6 +110,9 @@ export class LanguageServer {
 
             return null;
         });
+        this.connection.onRequest(RunRequest, async (params, cancellation) => ({
+            coverage: await this.projects.open(params.folder).run(params, cancellation),
+        }));
     }
 
     private run(task: Promise<void> | undefined): void {

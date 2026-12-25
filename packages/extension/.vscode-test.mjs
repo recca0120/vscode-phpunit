@@ -550,6 +550,25 @@ configs.push({
     ],
 });
 
+configs.push({
+    label: 'server:run',
+    files: 'out/tests/suite-server-run/**/*.test.js',
+    mocha: mochaOpts,
+    launchArgs: [
+        watchingWorkspace('server-run', {
+            'phpunit.xml': testsuite('tests'),
+            'composer.json': JSON.stringify({ 'require-dev': { 'pestphp/pest': '*' } }),
+            'tests/ATest.php': testCase('ATest'),
+            'vendor/bin/pest': `<?php
+$names = array_values(preg_grep('/^ELECTRON_/', array_keys(getenv())));
+file_put_contents('environment.json', json_encode($names));
+`,
+        }),
+        '--disable-extensions',
+        ...userDataDirArgs('server-run'),
+    ],
+});
+
 if (process.env.E2E_DOCKER_IMAGE && phpUnitStubs.length > 0) {
     const stub = phpUnitStubs.at(-1);
     const container = 'vscode-phpunit-e2e';

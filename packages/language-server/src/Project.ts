@@ -3,17 +3,22 @@ import {
     ComposerAutoload,
     type Configuration,
     createDefaultAstParser,
+    type FileCoverageData,
     type IndexChange,
+    Mode,
     PHPUnitXML,
+    TestCommand,
     TestIndex,
     TestParser,
     XmlParseError,
 } from '@vscode-phpunit/phpunit';
-import type { Disposable } from 'vscode-languageserver';
+import type { CancellationToken, Disposable } from 'vscode-languageserver';
 import { URI } from 'vscode-uri';
 import type { EditedDocuments } from './EditedDocuments';
 import type { Editor } from './Editor';
 import { ProjectFiles } from './ProjectFiles';
+import type { RunParams } from './protocol';
+import { TestRun } from './TestRun';
 
 const CONFIGURATION_SETTLE_MS = 500;
 
@@ -82,6 +87,23 @@ export class Project {
         this.lastReload = reloaded.catch(() => {});
 
         return reloaded;
+    }
+
+    async run(
+        { run, coverage, tests, knownTestIds }: RunParams,
+        cancellation: CancellationToken,
+    ): Promise<FileCoverageData[]> {
+        await this.load().catch((error) => this.editor.logError(error));
+        const command = await TestCommand.create(await this.editor.configurationOf(this.folder), {
+            cwd: this.phpUnitXML.root() || this.root,
+            folder: this.root,
+            mode: coverage ? Mode.coverage : undefined,
+        });
+
+        return new TestRun(command, (reported) => this.editor.reportRun({ run, reported })).start(
+            { tests, knownTestIds },
+            cancellation,
+        );
     }
 
     close(): void {

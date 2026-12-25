@@ -1,16 +1,23 @@
+import { randomUUID } from 'node:crypto';
 import {
     DidChangeLoadingNotification,
     DidChangeProjectNotification,
     DidChangeTestsNotification,
+    DidReportRunNotification,
     type FilePattern,
     FindFilesRequest,
     ListFilesRequest,
     type LoadingParams,
     type ProjectParams,
     ReloadRequest,
+    type RunEvent,
+    type RunParams,
+    RunRequest,
+    type RunResult,
     type TestsParams,
 } from '@vscode-phpunit/language-server/protocol';
 import {
+    type CancellationToken,
     type Disposable,
     EventEmitter,
     RelativePattern,
@@ -21,22 +28,28 @@ import {
 import {
     DidChangeTextDocumentNotification,
     DidChangeWatchedFilesNotification,
+    ErrorCodes,
     type FileEvent,
     LanguageClient,
     type Middleware,
+    ResponseError,
     State,
     TransportKind,
 } from 'vscode-languageclient/node';
 import { TypingPause } from './TypingPause';
+import { leaveUnsetBinaryOut } from './unsetBinary';
 
 const toRelativePattern = ({ baseUri, pattern }: FilePattern) =>
     new RelativePattern(Uri.parse(baseUri), pattern);
+
+export class ServerStoppedError extends Error {}
 
 export class PHPUnitClient implements Disposable {
     private readonly client: LanguageClient;
     private readonly typing = new TypingPause();
     private readonly stopped = new EventEmitter<void>();
     private readonly restarted = new EventEmitter<void>();
+    private readonly runs = new Map<string, (event: RunEvent) => void>();
     private startRequested = false;
 
     constructor(serverModule: string) {
@@ -57,6 +70,9 @@ export class PHPUnitClient implements Disposable {
 
             return files.map((file) => file.toString());
         });
+        this.client.onNotification(DidReportRunNotification, ({ run, reported }) =>
+            this.runs.get(run)?.(reported),
+        );
         this.client.onDidChangeState(({ newState }) => this.followState(newState));
     }
 
@@ -114,6 +130,34 @@ export class PHPUnitClient implements Disposable {
         await this.client.sendRequest(ReloadRequest, { folder: folder.toString() });
     }
 
+    async run(
+        folder: Uri,
+        tests: Omit<RunParams, 'folder' | 'run'>,
+        report: (event: RunEvent) => void,
+        cancellation: CancellationToken,
+    ): Promise<RunResult['coverage']> {
+        const run = randomUUID();
+        this.runs.set(run, report);
+        try {
+            await this.client.start();
+
+            const { coverage } = await this.client.sendRequest(
+                RunRequest,
+                { ...tests, folder: folder.toString(), run },
+                cancellation,
+            );
+
+            return coverage;
+        } catch (error) {
+            if (cancellation.isCancellationRequested) {
+                return [];
+            }
+            throw this.stoppedDuring(error) ? new ServerStoppedError() : error;
+        } finally {
+            this.runs.delete(run);
+        }
+    }
+
     dispose(): void {
         this.typing.dispose();
         this.stop().catch(() => {});
@@ -127,8 +171,15 @@ export class PHPUnitClient implements Disposable {
                 this.typing.cancel(document);
                 return next(document);
             },
-            workspace: { didChangeWatchedFile: (event) => this.sendFileEvent(event) },
+            workspace: {
+                configuration: leaveUnsetBinaryOut,
+                didChangeWatchedFile: (event) => this.sendFileEvent(event),
+            },
         };
+    }
+
+    private stoppedDuring(error: unknown): boolean {
+        return error instanceof ResponseError && error.code === ErrorCodes.PendingResponseRejected;
     }
 
     private followState(state: State): void {

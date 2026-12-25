@@ -1,8 +1,10 @@
+import { spawn } from 'node:child_process';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { initTreeSitter } from '@vscode-phpunit/phpunit';
+import { phpUnitProject } from '@vscode-phpunit/phpunit/testing';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type ExtensionContext, Uri, workspace } from 'vscode';
+import { type ExtensionContext, Uri, window, workspace } from 'vscode';
 import { createExtensionContext } from '../fakes/extensionContext';
 import { crashServer, serverIsRunning } from '../fakes/languageClient';
 import { openWorkspace } from '../fakes/openWorkspace';
@@ -122,5 +124,34 @@ describe('a language server that crashes', () => {
         await extension.refresh();
 
         expect(allIds(items)).toEqual(['A', 'A::One', 'B', 'B::Two']);
+    });
+
+    it('ends the run and skips the tests that have no result yet', async () => {
+        await openWorkspace({
+            root: phpUnitProject(''),
+            settings: { php: 'php', phpunit: 'vendor/bin/phpunit' },
+        });
+        const extension = await activateExtension(context);
+        await extension.resolve();
+        const tests = findItem(extension.controller.items, 'Calculator (Tests\\Calculator)');
+        const start = vi.mocked(spawn).getMockImplementation() as typeof spawn;
+        vi.mocked(spawn).mockClear();
+        vi.mocked(spawn).mockImplementationOnce(((...args: Parameters<typeof spawn>) => {
+            crashServer();
+            return start(...args);
+        }) as typeof spawn);
+
+        await extension.run([tests]);
+
+        const [{ skipped, passed, end }] = extension.testRuns();
+        expect(vi.mocked(skipped).mock.calls.map(([{ id }]) => id)).toEqual(
+            allIds(tests?.children ?? extension.controller.items),
+        );
+        expect(passed).not.toHaveBeenCalled();
+        expect(end).toHaveBeenCalledTimes(1);
+        expect(spawn).toHaveBeenCalledTimes(1);
+        expect(window.showErrorMessage).toHaveBeenCalledWith(
+            'PHPUnit: The language server stopped during the run. Tests without a result are shown as skipped.',
+        );
     });
 });

@@ -1,4 +1,10 @@
-import type { TestDefinition } from '@vscode-phpunit/phpunit';
+import type {
+    EventResultMap,
+    FileCoverageData,
+    TeamcityEvent,
+    TestDefinition,
+    TestRunnerEvent,
+} from '@vscode-phpunit/phpunit';
 import { NotificationType, RequestType } from 'vscode-languageserver-protocol';
 
 export type FilePattern = { baseUri: string; pattern: string };
@@ -26,6 +32,27 @@ export type ReloadParams = { folder: string };
 
 export type FindFilesParams = { include: FilePattern; exclude: FilePattern };
 
+export type RunParams = {
+    folder: string;
+    run: string;
+    tests?: TestDefinition[];
+    knownTestIds: string[];
+    coverage: boolean;
+};
+
+export type RunResult = { coverage: FileCoverageData[] };
+
+type RunEventResults = Pick<
+    EventResultMap,
+    TestRunnerEvent.line | TestRunnerEvent.error | TestRunnerEvent.close | TeamcityEvent
+> & { [TestRunnerEvent.run]: string };
+
+export type RunEvent = {
+    [K in keyof RunEventResults]: { event: K; result: RunEventResults[K] };
+}[keyof RunEventResults];
+
+export type RunReportParams = { run: string; reported: RunEvent };
+
 export const DidChangeProjectNotification = new NotificationType<ProjectParams>(
     'phpunit/didChangeProject',
 );
@@ -38,9 +65,15 @@ export const DidChangeLoadingNotification = new NotificationType<LoadingParams>(
     'phpunit/didChangeLoading',
 );
 
+export const DidReportRunNotification = new NotificationType<RunReportParams>(
+    'phpunit/didReportRun',
+);
+
 export const ListFilesRequest = new RequestType<ListFilesParams, null, void>('phpunit/listFiles');
 
 export const ReloadRequest = new RequestType<ReloadParams, null, void>('phpunit/reload');
+
+export const RunRequest = new RequestType<RunParams, RunResult, void>('phpunit/run');
 
 export const FindFilesRequest = new RequestType<FindFilesParams, string[], void>(
     'phpunit/findFiles',
