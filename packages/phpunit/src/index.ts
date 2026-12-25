@@ -60,7 +60,6 @@ export {
 export { CloverParser, type FileCoverageData } from './TestCoverage';
 export { buildTestHierarchy, type TestNode, type TestSuites } from './TestHierarchy';
 export { type IndexChange, type IndexedFile, notRunByOnly, TestIndex } from './TestIndex';
-export { AliasMap } from './TestNaming/AliasMap';
 export { type ReadText, readTextFile, TestParser } from './TestParser';
 export { type TestDefinition, TestType } from './types';
 export { Multimap } from './utils';

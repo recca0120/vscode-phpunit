@@ -1,5 +1,4 @@
 import {
-    AliasMap,
     type PresetName,
     Printer,
     type PrinterFormat,
@@ -32,7 +31,7 @@ export class ObserverFactory {
         testRun: TestRun,
         notRunByOnly: ReadonlySet<string>,
     ): RunObserver[] {
-        const testItemById = new AliasMap<TestItem>(
+        const testItemById = new Map<string, TestItem>(
             [...queue.values()].map((item) => [item.id, item]),
         );
         const format = resolveFormat(
