@@ -76,3 +76,13 @@ export const editTextDocument = (file: string, text: string) => {
         reason: undefined,
     });
 };
+
+export const closeTextDocument = (document: TextDocument) => {
+    Object.defineProperty(workspace, 'textDocuments', {
+        value: workspace.textDocuments.filter(({ uri }) => uri.fsPath !== document.uri.fsPath),
+        configurable: true,
+        writable: true,
+    });
+
+    return fire<TextDocument>(workspace.onDidCloseTextDocument, document);
+};
