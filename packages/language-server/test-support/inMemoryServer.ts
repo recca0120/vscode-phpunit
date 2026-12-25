@@ -11,9 +11,17 @@ import { LanguageServer } from '../src/LanguageServer';
 export type InMemoryServer = { reader: MessageReader; writer: MessageWriter; crash(): void };
 
 export const startInMemoryServer = (): InMemoryServer => {
-    const toServer = new PassThrough();
+    const fromClient = new PassThrough();
+    const toServer = fromClient.pipe(new PassThrough(), { end: false });
     const fromServer = new PassThrough();
     const toClient = fromServer.pipe(new PassThrough());
+    const endProcess = () => {
+        fromClient.unpipe(toServer);
+        fromClient.resume();
+        fromServer.unpipe(toClient);
+        fromServer.resume();
+        toClient.destroy();
+    };
     const connection = createConnection(
         (logger) =>
             createProtocolConnection(
@@ -21,17 +29,13 @@ export const startInMemoryServer = (): InMemoryServer => {
                 new StreamMessageWriter(fromServer),
                 logger,
             ),
-        { shutdownReceived: false, initialize: () => {}, exit: () => connection.dispose() },
+        { shutdownReceived: false, initialize: () => {}, exit: endProcess },
     );
     new LanguageServer(connection).start();
 
     return {
         reader: new StreamMessageReader(toClient),
-        writer: new StreamMessageWriter(toServer),
-        crash: () => {
-            fromServer.unpipe(toClient);
-            fromServer.resume();
-            toClient.destroy();
-        },
+        writer: new StreamMessageWriter(fromClient),
+        crash: endProcess,
     };
 };
