@@ -4,11 +4,11 @@
 [![Installs](https://vsmarketplacebadges.dev/installs/recca0120.vscode-phpunit.svg)](https://marketplace.visualstudio.com/items?itemName=recca0120.vscode-phpunit)
 [![License](https://img.shields.io/github/license/recca0120/vscode-phpunit.svg?style=flat-square)](LICENSE.md)
 
-[繁體中文](https://github.com/recca0120/vscode-phpunit/blob/main/packages/extension/README.zh-TW.md)
+[繁體中文](https://github.com/recca0120/vscode-phpunit/blob/main/packages/vscode/README.zh-TW.md)
 
 Run [PHPUnit](https://phpunit.de/) and [Pest](https://pestphp.com/) tests directly in VS Code using the native Test Explorer UI.
 
-![PHPUnit](https://raw.githubusercontent.com/recca0120/vscode-phpunit/main/packages/extension/img/phpunit.gif)
+![PHPUnit](https://raw.githubusercontent.com/recca0120/vscode-phpunit/main/packages/vscode/img/phpunit.gif)
 
 ## Quick Start
 
@@ -44,7 +44,7 @@ Run [PHPUnit](https://phpunit.de/) and [Pest](https://pestphp.com/) tests direct
 - **Settings from the Test Explorer** — the gear of a run profile opens the extension's settings; in a multi-root workspace each folder shows a busy indicator while its tests reload
 - **English and Traditional Chinese** — commands, settings and dialogs follow the display language of VS Code
 
-![Pest](https://raw.githubusercontent.com/recca0120/vscode-phpunit/main/packages/extension/img/pest.png)
+![Pest](https://raw.githubusercontent.com/recca0120/vscode-phpunit/main/packages/vscode/img/pest.png)
 
 ## Settings
 

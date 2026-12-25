@@ -12,7 +12,50 @@ importers:
         specifier: ^2.2.3
         version: 2.2.3
 
-  packages/extension:
+  packages/phpunit:
+    dependencies:
+      '@vscode/tree-sitter-wasm':
+        specifier: ^0.3.1
+        version: 0.3.1
+      ansi-styles:
+        specifier: ^7.0.0
+        version: 7.0.0
+      fast-xml-parser:
+        specifier: ^5.12.1
+        version: 5.12.1
+      minimatch:
+        specifier: ^11.0.9
+        version: 11.0.9
+      php-parser:
+        specifier: ^3.7.0
+        version: 3.7.0
+      strip-ansi:
+        specifier: ^7.2.0
+        version: 7.2.0
+      vscode-uri:
+        specifier: ^3.2.0
+        version: 3.2.0
+    devDependencies:
+      '@biomejs/biome':
+        specifier: 2.6.9
+        version: 2.6.9
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
+      '@vitest/coverage-v8':
+        specifier: ^5.1.2
+        version: 5.1.2(vitest@5.1.2)
+      tsup:
+        specifier: ^9.0.0
+        version: 9.0.0(postcss@8.5.33)(typescript@7.0.2)
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@7.3.1(@types/node@26.6.11))
+
+  packages/vscode:
     devDependencies:
       '@biomejs/biome':
         specifier: 2.6.9
@@ -80,49 +123,6 @@ importers:
       vscode-uri:
         specifier: ^3.2.0
         version: 3.2.0
-
-  packages/phpunit:
-    dependencies:
-      '@vscode/tree-sitter-wasm':
-        specifier: ^0.3.1
-        version: 0.3.1
-      ansi-styles:
-        specifier: ^7.0.0
-        version: 7.0.0
-      fast-xml-parser:
-        specifier: ^5.12.1
-        version: 5.12.1
-      minimatch:
-        specifier: ^11.0.9
-        version: 11.0.9
-      php-parser:
-        specifier: ^3.7.0
-        version: 3.7.0
-      strip-ansi:
-        specifier: ^7.2.0
-        version: 7.2.0
-      vscode-uri:
-        specifier: ^3.2.0
-        version: 3.2.0
-    devDependencies:
-      '@biomejs/biome':
-        specifier: 2.6.9
-        version: 2.6.9
-      '@types/node':
-        specifier: ^26.6.11
-        version: 26.6.11
-      '@vitest/coverage-v8':
-        specifier: ^5.1.2
-        version: 5.1.2(vitest@5.1.2)
-      tsup:
-        specifier: ^9.0.0
-        version: 9.0.0(postcss@8.5.33)(typescript@7.0.2)
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@7.3.1(@types/node@26.6.11))
 
 packages:
 

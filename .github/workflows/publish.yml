@@ -32,18 +32,18 @@ jobs:
         run: pnpm --filter @vscode-phpunit/phpunit build
 
       - name: Package Extension
-        working-directory: packages/extension
+        working-directory: packages/vscode
         run: pnpm vsce package --no-dependencies
 
       - name: Upload VSIX
         uses: actions/upload-artifact@v7
         with:
           name: vsix
-          path: 'packages/extension/*.vsix'
+          path: 'packages/vscode/*.vsix'
 
       - name: Upload VSIX to GitHub Release
         if: github.event_name == 'release'
-        run: gh release upload "${{ github.event.release.tag_name }}" packages/extension/*.vsix --clobber
+        run: gh release upload "${{ github.event.release.tag_name }}" packages/vscode/*.vsix --clobber
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
