@@ -11,10 +11,80 @@
     },
     "linter": {
         "rules": {
-            "preset": "recommended"
+            "preset": "recommended",
+            "style": {
+                "noRestrictedImports": {
+                    "level": "error",
+                    "options": {
+                        "paths": {
+                            "vscode-languageclient/node": "Only LanguageClient talks to the language server.",
+                            "phpunit-language-server": "Of the language server, use only its protocol.",
+                            "phpunit-language-server/testing": "Of the language server, use only its protocol.",
+                            "@vscode-phpunit/phpunit": {
+                                "importNames": [
+                                    "BinaryDetector",
+                                    "ChainAstParser",
+                                    "ComposerAutoload",
+                                    "Configuration",
+                                    "createDefaultAstParser",
+                                    "initTreeSitter",
+                                    "PhpParserAstParser",
+                                    "PHPUnitXML",
+                                    "RunCommand",
+                                    "TestIndex",
+                                    "TestParser",
+                                    "Runner",
+                                    "TreeSitterAstParser"
+                                ],
+                                "message": "The language server analyzes and runs the tests."
+                            }
+                        }
+                    }
+                }
+            }
         }
     },
     "overrides": [
+        {
+            "includes": ["src/LanguageClient/**"],
+            "linter": {
+                "rules": {
+                    "style": {
+                        "noRestrictedImports": {
+                            "level": "error",
+                            "options": {
+                                "paths": {
+                                    "phpunit-language-server": "Of the language server, use only its protocol.",
+                                    "phpunit-language-server/testing": "Of the language server, use only its protocol.",
+                                    "@vscode-phpunit/phpunit": {
+                                        "importNames": [
+                                            "BinaryDetector",
+                                            "ChainAstParser",
+                                            "ComposerAutoload",
+                                            "Configuration",
+                                            "createDefaultAstParser",
+                                            "initTreeSitter",
+                                            "PhpParserAstParser",
+                                            "PHPUnitXML",
+                                            "RunCommand",
+                                            "TestIndex",
+                                            "TestParser",
+                                            "Runner",
+                                            "TreeSitterAstParser"
+                                        ],
+                                        "message": "The language server analyzes and runs the tests."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "includes": ["src/**/*.test.ts", "fakes/**", "test-support/**", "tests/**"],
+            "linter": { "rules": { "style": { "noRestrictedImports": "off" } } }
+        },
         {
             "includes": ["**/*.test.ts", "**/tests/**"],
             "linter": {
