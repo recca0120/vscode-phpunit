@@ -4,7 +4,7 @@
 
 解析與執行 [PHPUnit](https://phpunit.de/) 和 [Pest](https://pestphp.com/) 測試的核心函式庫。
 
-供 [PHPUnit & Pest Test Explorer](https://marketplace.visualstudio.com/items?itemName=recca0120.vscode-phpunit) VS Code 擴充套件使用。
+供[語言伺服器](../language-server)與 VS Code 擴充套件 [PHPUnit & Pest Test Explorer](https://marketplace.visualstudio.com/items?itemName=recca0120.vscode-phpunit) 使用。它本身不知道 LSP 和 VS Code 的存在。
 
 ## 功能
 

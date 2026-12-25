@@ -26,6 +26,7 @@
 - **PHPUnit 7 – 13 & Pest 1 – 5** — 廣泛的版本支援
 - **自動偵測執行檔** — 讀取 `composer.json`，Pest 專案自動使用 `vendor/bin/pest`；Pest 拒絕 PHPUnit 執行檔時，會詢問是否把 `phpunit.phpunit` 改成它
 - **自動重新載入** — `phpunit.xml`（或 `-c` 指定的檔案）、`composer.json`、`composer.lock` 變更時自動重新載入所有測試
+- **獨立的語言伺服器** — 分析與執行測試都在自己的程序裡，不佔用 VS Code 所有擴充套件共用的程序；意外停止時會重新啟動
 - **繼承的測試** — 類別從 abstract 父類別與 trait 繼承的測試會列在它底下，父類別或 trait 變更時跟著更新
 - **未存檔的編輯** — 在開啟中的測試檔裡打的測試，存檔前就會出現
 - **彩色輸出** — 語法高亮的結果，內嵌 PHP 原始碼片段
@@ -375,6 +376,8 @@ services:
 測試無法啟動時，對話框會指出原因：**開啟設定**會前往要檢查的設定，**顯示輸出**會顯示完整輸出。
 
 其他情況，先看擴充套件執行了什麼命令：執行所有測試，開啟 **View → Output**，選擇 **PHPUnit Debug**。第一行就是完整的命令，在 `phpunit.xml` 所在的資料夾用終端機執行它。如果在終端機也失敗，問題就在設定或環境。
+
+如果 Test Explorer 裡缺少測試，在同一個畫面選擇 **PHPUnit Language Server**：尋找測試時發生的錯誤會寫在那裡。
 
 <details>
 <summary><code>${workspaceFolder}</code> 解析為 <code>/</code></summary>

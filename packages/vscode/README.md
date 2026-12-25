@@ -26,6 +26,7 @@ Run [PHPUnit](https://phpunit.de/) and [Pest](https://pestphp.com/) tests direct
 - **PHPUnit 7 – 13 & Pest 1 – 5** — broad version support
 - **Auto-detect binary** — reads `composer.json` to use `vendor/bin/pest` for Pest projects automatically, and offers to switch `phpunit.phpunit` to it when Pest refuses the PHPUnit binary
 - **Auto-reload** — reloads all tests when `phpunit.xml` (or the file given with `-c`), `composer.json` or `composer.lock` changes
+- **Separate language server** — tests are analyzed and run in a process of their own, not in the one VS Code shares between extensions; it is started again if it stops unexpectedly
 - **Inherited tests** — tests a class gets from abstract parents and traits are listed under it, and update when the parent or trait changes
 - **Unsaved edits** — tests typed into an open test file appear before you save it
 - **Colored output** — syntax-highlighted results with embedded PHP source snippets
@@ -375,6 +376,8 @@ Use VS Code's `runCommands` to combine opening the Test Results panel with runni
 If the tests cannot start, the dialog names the cause: **Open Settings** goes to the setting to check and **Show Output** to the full output.
 
 Otherwise, start with the command the extension runs: run all tests, open **View → Output** and select **PHPUnit Debug**. The first line is the full command. Run it in a terminal, in the folder of `phpunit.xml`. If it fails there too, the problem is in the settings or the environment.
+
+If tests are missing from the Test Explorer, select **PHPUnit Language Server** in the same view: errors from finding tests are written there.
 
 <details>
 <summary><code>${workspaceFolder}</code> resolves to <code>/</code></summary>

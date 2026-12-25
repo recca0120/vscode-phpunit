@@ -637,14 +637,15 @@ testStarted name='it business closed with data set "(|'School|') / (|'Sunday|')"
 | 元件 | 說明 |
 |------|------|
 | `DatasetNaming`（phpunit） | 把回報的名稱拆成測試與 data set |
-| `DatasetObserver`（extension） | 把每個開始執行的測試交給測試樹 |
-| `TestTree.addDatasetChild`（extension） | 靜態分析沒列出的 data set，補到它的測試底下 |
+| `TestIndex.addDatasetChild`（phpunit） | 靜態分析沒列出的 data set，補到它的測試底下 |
+| `DatasetCollector`（language server） | 把每個開始執行的測試交給 `TestIndex`，並在結果之前先通知新的 data set |
+| `TestTree.addDataset`（extension） | 顯示通知過來的 data set |
 
 ### 補漏流程
 
 1. 使用者開啟檔案 → AST 靜態解析產出已知的 dataset 子節點
 2. 使用者執行測試 → Teamcity 輸出中出現 `with data set` 的 test name
-3. `DatasetObserver` 把樹上缺少的 data set 補上去
+3. `DatasetCollector` 把 `TestIndex` 缺少的 data set 補上去，再由 extension 顯示
 4. 下次開啟檔案時仍走 AST 靜態解析（Teamcity 補漏不持久化，每次執行後重建）
 
 ---
