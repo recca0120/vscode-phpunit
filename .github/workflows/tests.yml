@@ -130,9 +130,15 @@ jobs:
         if: matrix.os == 'ubuntu-latest' && matrix.php == '8.4'
         run: pnpm typecheck
 
+      - name: Build the PHP image for the Docker e2e tests
+        if: matrix.php == '8.4' && runner.os == 'Linux'
+        run: docker build --tag vscode-phpunit-e2e packages/extension/tests/suite-docker
+
       - name: Run e2e tests (Linux)
         if: matrix.php == '8.4' && runner.os == 'Linux'
         run: xvfb-run -a pnpm test:e2e
+        env:
+          E2E_DOCKER_IMAGE: vscode-phpunit-e2e
 
       - name: Run e2e tests (non-Linux)
         if: matrix.php == '8.4' && runner.os != 'Linux'
