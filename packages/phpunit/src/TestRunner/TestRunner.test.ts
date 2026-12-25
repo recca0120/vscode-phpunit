@@ -192,7 +192,7 @@ const expectedCommand = async (command: TestCommand, expected: string[]) => {
 
 const TEST_CLASS = 'Tests\\AssertionsTest';
 
-describe('TestRunner Test', () => {
+describe('TestRunner', () => {
     beforeEach(() => vi.restoreAllMocks());
 
     it('abort is not reported as an error and keeps output that arrives before close', async () => {

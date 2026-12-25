@@ -5,7 +5,7 @@ import { phpUnitProjectWin } from '../../test-support/windowsPath';
 import { TeamcityEvent } from '.';
 import { TestOutputParser } from './TestOutputParser';
 
-describe('PHPUnit TestOutputParser Text', () => {
+describe('TestOutputParser on PHPUnit output', () => {
     let parser: TestOutputParser;
     beforeEach(() => {
         parser = new TestOutputParser();

@@ -1,14 +1,14 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { parsers } from '../../test-support/parsers';
+import { parsers } from '../../../test-support/parsers';
 import type {
     AstNode,
     CallNode,
     ClassNode,
     ExpressionStatementNode,
     MethodNode,
-} from './AstParser/AstNode';
-import { initTreeSitter } from './AstParser/TreeSitter/TreeSitterParser';
-import { resolveLabels } from './Expressions/resolveLabels';
+} from '../AstParser/AstNode';
+import { initTreeSitter } from '../AstParser/TreeSitter/TreeSitterParser';
+import { resolveLabels } from './resolveLabels';
 
 type MethodWithClass = { method: MethodNode; classBody: AstNode[] };
 
@@ -64,7 +64,7 @@ function findCallChain(node: CallNode, name: string): CallNode | undefined {
     return undefined;
 }
 
-describe.each(parsers)('DataProviderParser (%s)', (_name, createParser) => {
+describe.each(parsers)('resolveLabels (%s)', (_name, createParser) => {
     const givenMethod = (code: string, methodName: string) => {
         const ast = createParser().parse(code, 'test.php');
         return findMethod(ast as AstNode, methodName);

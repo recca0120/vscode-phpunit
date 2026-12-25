@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Uri } from 'vscode';
 import { URI } from 'vscode-uri';
 
-describe('Uri test', () => {
+describe('Uri', () => {
     const path = 'C:\\phpunit-stub\\tests\\AssertionsTest.php';
     const uri = Uri.file(path);
 
