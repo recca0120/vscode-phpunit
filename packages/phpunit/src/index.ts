@@ -20,5 +20,5 @@ export * from './TestOutput';
 export * from './TestParser';
 export * from './TestRunner';
 export { type TestDefinition, TestType } from './types';
-export { semverGte, semverLt } from './utils';
+export { Multimap, semverGte, semverLt } from './utils';
 export { XmlParseError } from './Xml/XmlElement';

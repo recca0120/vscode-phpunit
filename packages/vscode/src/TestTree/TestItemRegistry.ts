@@ -1,22 +1,8 @@
-import { type TestDefinition, TestType } from '@vscode-phpunit/phpunit';
+import { Multimap, type TestDefinition, TestType } from '@vscode-phpunit/phpunit';
 import type { TestItem } from 'vscode';
 import { GROUP_TAG_PREFIX } from './TestItemBuilder';
 
 type Entry = { item: TestItem; definition: TestDefinition };
-
-const addTo = <K, V>(index: Map<K, Set<V>>, key: K, value: V) => {
-    const members = index.get(key) ?? new Set<V>();
-    index.set(key, members);
-    members.add(value);
-};
-
-const removeFrom = <K, V>(index: Map<K, Set<V>>, key: K, value: V) => {
-    const members = index.get(key);
-    members?.delete(value);
-    if (members?.size === 0) {
-        index.delete(key);
-    }
-};
 
 const groupsOf = (testItem: TestItem): string[] =>
     (testItem.tags ?? [])
@@ -25,41 +11,41 @@ const groupsOf = (testItem: TestItem): string[] =>
 
 export class TestItemRegistry {
     private entries = new Map<string, Entry>();
-    private itemsByGroup = new Map<string, Set<TestItem>>();
-    private groupsByItem = new Map<TestItem, Set<string>>();
-    private byUri = new Map<string, Set<string>>();
-    private idToUris = new Map<string, Set<string>>();
+    private itemsByGroup = new Multimap<string, TestItem>();
+    private groupsByItem = new Multimap<TestItem, string>();
+    private byUri = new Multimap<string, string>();
+    private idToUris = new Multimap<string, string>();
 
     register(uri: string, testItem: TestItem, testDefinition: TestDefinition): void {
         this.entries.set(testItem.id, { item: testItem, definition: testDefinition });
-        addTo(this.byUri, uri, testItem.id);
-        addTo(this.idToUris, testItem.id, uri);
+        this.byUri.add(uri, testItem.id);
+        this.idToUris.add(testItem.id, uri);
 
         if (testDefinition.type !== TestType.method) {
             return;
         }
         for (const group of groupsOf(testItem)) {
-            addTo(this.itemsByGroup, group, testItem);
-            addTo(this.groupsByItem, testItem, group);
+            this.itemsByGroup.add(group, testItem);
+            this.groupsByItem.add(testItem, group);
         }
     }
 
     unregister(testItem: TestItem): void {
-        for (const uri of this.idToUris.get(testItem.id) ?? []) {
-            this.byUri.get(uri)?.delete(testItem.id);
+        for (const uri of this.idToUris.get(testItem.id)) {
+            this.byUri.remove(uri, testItem.id);
         }
-        this.idToUris.delete(testItem.id);
+        this.idToUris.removeAll(testItem.id);
         this.deleteById(testItem.id);
     }
 
     unregisterFile(uri: string): void {
-        const ids = this.byUri.get(uri) ?? [];
-        this.byUri.delete(uri);
+        const ids = this.byUri.get(uri);
+        this.byUri.removeAll(uri);
         for (const id of ids) {
             if (!this.idToUris.has(id)) {
                 continue;
             }
-            removeFrom(this.idToUris, id, uri);
+            this.idToUris.remove(id, uri);
             if (!this.idToUris.has(id)) {
                 this.deleteById(id);
             }
@@ -67,11 +53,11 @@ export class TestItemRegistry {
     }
 
     filesOf(id: string): string[] {
-        return [...(this.idToUris.get(id) ?? [])];
+        return this.idToUris.get(id);
     }
 
     entriesIn(uri: string): [TestItem, TestDefinition][] {
-        return [...(this.byUri.get(uri) ?? [])].flatMap((id) => {
+        return this.byUri.get(uri).flatMap((id) => {
             const entry = this.entries.get(id);
             return entry ? [[entry.item, entry.definition] as [TestItem, TestDefinition]] : [];
         });
@@ -100,11 +86,11 @@ export class TestItemRegistry {
     }
 
     groups(): string[] {
-        return [...this.itemsByGroup.keys()].sort();
+        return this.itemsByGroup.keys().sort();
     }
 
     itemsInGroup(group: string): TestItem[] {
-        return [...(this.itemsByGroup.get(group) ?? [])];
+        return this.itemsByGroup.get(group);
     }
 
     private deleteById(id: string): void {
@@ -113,9 +99,9 @@ export class TestItemRegistry {
             return;
         }
         this.entries.delete(id);
-        for (const group of this.groupsByItem.get(entry.item) ?? []) {
-            removeFrom(this.itemsByGroup, group, entry.item);
+        for (const group of this.groupsByItem.get(entry.item)) {
+            this.itemsByGroup.remove(group, entry.item);
         }
-        this.groupsByItem.delete(entry.item);
+        this.groupsByItem.removeAll(entry.item);
     }
 }

@@ -3,6 +3,7 @@ import type {
     ClassNode,
     ConstDeclarationNode,
     MethodNode,
+    TraitAdaptationNode,
     TraitUseNode,
 } from '../AstParser/AstNode';
 import { resolveLabels } from '../Expressions/resolveLabels';
@@ -166,24 +167,22 @@ function collectTraitAdaptations(
             const traitFQN = adapt.trait ? resolveFQN(adapt.trait) : undefined;
             const target = traitMap.get(traitFQN ?? resolveFQN(traitUse.traits[0]));
 
-            if (adapt.kind === 'use_instead_of_clause') {
-                target?.push({
-                    kind: 'insteadof',
-                    trait: traitFQN,
-                    method: adapt.method,
-                    instead: adapt.instead.map((i) => resolveFQN(i)),
-                });
-            } else if (adapt.kind === 'use_as_clause') {
-                target?.push({
-                    kind: 'as',
-                    trait: traitFQN,
-                    method: adapt.method,
-                    alias: adapt.alias,
-                    visibility: adapt.visibility,
-                });
-            }
+            target?.push(toTraitAdaptation(adapt, traitFQN, resolveFQN));
         }
     }
 
     return Array.from(traitMap, ([traitFQN, adaptations]) => ({ traitFQN, adaptations }));
+}
+
+function toTraitAdaptation(
+    adapt: TraitAdaptationNode,
+    trait: string | undefined,
+    resolveFQN: (raw: string) => string,
+): TraitAdaptation {
+    const { method } = adapt;
+    if (adapt.kind === 'use_instead_of_clause') {
+        return { kind: 'insteadof', trait, method, instead: adapt.instead.map(resolveFQN) };
+    }
+
+    return { kind: 'as', trait, method, alias: adapt.alias, visibility: adapt.visibility };
 }

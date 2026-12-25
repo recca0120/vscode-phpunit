@@ -45,24 +45,19 @@ export class SummaryParser implements LineParser<TestResultSummary> {
             result[this.normalize(name)] = parseInt(count, 10);
         }
 
-        if (result.failed == null && result.tests != null) {
-            const failed = (result.errors ?? 0) + (result.failures ?? 0) + (result.warnings ?? 0);
-            if (failed > 0) {
-                result.failed = failed;
-            }
-        }
-        if (result.passed == null && result.tests != null) {
-            const passed =
-                (result.tests ?? 0) -
-                (result.failed ?? 0) -
-                (result.skipped ?? 0) -
-                (result.incomplete ?? 0);
-            if (passed > 0) {
-                result.passed = passed;
-            }
-        }
+        const { errors = 0, failures = 0, warnings = 0 } = result;
+        this.addMissing(result, 'failed', errors + failures + warnings);
+
+        const { tests = 0, failed = 0, skipped = 0, incomplete = 0 } = result;
+        this.addMissing(result, 'passed', tests - failed - skipped - incomplete);
 
         return result;
+    }
+
+    private addMissing(result: TestResultSummary, name: 'failed' | 'passed', count: number) {
+        if (result.tests !== undefined && result[name] === undefined && count > 0) {
+            result[name] = count;
+        }
     }
 
     private normalize(name: string) {
