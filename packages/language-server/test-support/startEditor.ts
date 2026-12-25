@@ -1,10 +1,13 @@
 import type { TestDefinition } from '@vscode-phpunit/phpunit';
 import {
+    type CancellationToken,
     ConfigurationRequest,
     createProtocolConnection,
     DidChangeTextDocumentNotification,
+    DidChangeWatchedFilesNotification,
     DidChangeWorkspaceFoldersNotification,
     DidOpenTextDocumentNotification,
+    FileChangeType,
     InitializedNotification,
     InitializeRequest,
     LogMessageNotification,
@@ -12,12 +15,15 @@ import {
     UnregistrationRequest,
 } from 'vscode-languageserver/node';
 import {
+    DebugPortRequest,
     DidAddTestNotification,
     DidChangeTestsNotification,
     DidReportRunNotification,
     FindFilesRequest,
     ListFilesRequest,
     ReloadRequest,
+    type RunEvent,
+    type RunParams,
     RunRequest,
 } from '../src/protocol';
 import { startInMemoryServer } from './inMemoryServer';
@@ -28,16 +34,22 @@ const methodsOf = (tests: TestDefinition[]): string[] =>
         ...methodsOf(children ?? []),
     ]);
 
+const flatten = (tests: TestDefinition[]): TestDefinition[] =>
+    tests.flatMap((test) => [test, ...flatten(test.children ?? [])]);
+
 export const startEditor = async (folders: string[]) => {
     const { reader, writer } = startInMemoryServer();
     const connection = createProtocolConnection(reader, writer);
     const listed = new Map(folders.map((folder) => [folder, new Map<string, string[]>()]));
     const logged: string[] = [];
     const received: string[] = [];
+    const definitions = new Map<string, TestDefinition>();
     const watchers = new Set<string>();
     const editor = {
         logged,
         received,
+        definitions,
+        onRunEvent: (_event: RunEvent): void => {},
         settings: {} as Record<string, unknown>,
         watchers,
         findFiles: async (): Promise<string[]> => [],
@@ -48,6 +60,13 @@ export const startEditor = async (folders: string[]) => {
         reload: (folder: string) => connection.sendRequest(ReloadRequest, { folder }),
         run: (folder: string, tests?: TestDefinition[], knownTestIds: string[] = []) =>
             connection.sendRequest(RunRequest, { folder, run: 'run', tests, knownTestIds }),
+        runWith: (params: Omit<RunParams, 'run' | 'knownTestIds'>, token?: CancellationToken) =>
+            connection.sendRequest(RunRequest, { run: 'run', knownTestIds: [], ...params }, token),
+        debugPort: (folder: string) => connection.sendRequest(DebugPortRequest, { folder }),
+        saveFile: (uri: string) =>
+            connection.sendNotification(DidChangeWatchedFilesNotification.type, {
+                changes: [{ uri, type: FileChangeType.Changed }],
+            }),
         open: (uri: string, text: string) =>
             connection.sendNotification(DidOpenTextDocumentNotification.type, {
                 textDocument: { uri, languageId: 'php', version: 1, text },
@@ -86,6 +105,7 @@ export const startEditor = async (folders: string[]) => {
         received.push(`added ${test.id} to ${parentId}`);
     });
     connection.onNotification(DidReportRunNotification, ({ reported }) => {
+        editor.onRunEvent(reported);
         if (reported.event === 'testStarted') {
             received.push(`started ${reported.result.id}`);
         }
@@ -93,6 +113,9 @@ export const startEditor = async (folders: string[]) => {
     connection.onNotification(DidChangeTestsNotification, ({ folder, parsed, deleted }) => {
         for (const { uri, tests } of parsed) {
             listed.get(folder)?.set(uri, methodsOf(tests));
+            for (const test of flatten(tests)) {
+                definitions.set(test.id, test);
+            }
         }
         for (const uri of deleted) {
             listed.get(folder)?.delete(uri);
