@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises';
 import { XMLParser, XMLValidator } from 'fast-xml-parser';
 
 const parser = new XMLParser({ ignoreAttributes: false, trimValues: true });
@@ -14,10 +13,6 @@ export class XmlParseError extends Error {
 
 export class XmlElement {
     constructor(private readonly node: Record<string, unknown>) {}
-
-    static async loadFile(file: string) {
-        return XmlElement.load(await readFile(file));
-    }
 
     static load(buffer: string | Buffer | Uint8Array) {
         const text = buffer.toString();

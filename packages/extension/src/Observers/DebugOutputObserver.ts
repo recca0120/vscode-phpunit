@@ -1,16 +1,16 @@
 import type {
     IConfiguration,
     ProcessCommand,
+    RunObserver,
     TestFailed,
     TestFinished,
     TestIgnored,
-    TestRunnerObserver,
     TestStarted,
 } from '@vscode-phpunit/phpunit';
 import stripAnsi from 'strip-ansi';
 import type { OutputChannel, TestItem } from 'vscode';
 
-export class DebugOutputObserver implements TestRunnerObserver {
+export class DebugOutputObserver implements RunObserver {
     private hasClearedCurrentRequest = false;
 
     constructor(

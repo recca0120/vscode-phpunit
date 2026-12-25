@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { phpUnitProject } from '../../test-support/fixtures';
 import { EOL } from '../constants';
-import { TeamcityEvent, type TestSuiteFinished } from '../TestOutput/types';
+import { TeamcityEvent, type TestSuiteFinished } from '../Output/types';
 import { Printer } from './Printer';
 import { PRESET_PROGRESS } from './PrinterConfig';
 

@@ -41,7 +41,7 @@ suite('results of PHPUnit features in the Test Explorer', () => {
         return recorder.runs[0];
     };
 
-    const dataSetsOf = (id: string) =>
+    const datasetsOf = (id: string) =>
         collectTestItemIds(ctrl.items)
             .filter((each) => each.startsWith(`${id} with `))
             .map((each) => each.slice(`${id} with `.length));
@@ -79,7 +79,7 @@ suite('results of PHPUnit features in the Test Explorer', () => {
         assert.ok(run.passedIds.includes(idOf('Repeat passes')));
         assert.ok(!run.passedIds.includes(idOf('Repeat fails')));
         assert.deepStrictEqual([...new Set(run.skippedIds)], [idOf('Repeat skipped')]);
-        assert.deepStrictEqual(dataSetsOf(idOf('Repeat rows')), [
+        assert.deepStrictEqual(datasetsOf(idOf('Repeat rows')), [
             'data set "one"',
             'data set "two"',
         ]);
@@ -87,9 +87,9 @@ suite('results of PHPUnit features in the Test Explorer', () => {
 
     test('lists the data sets of a closure in an attribute and runs them', async function () {
         const rows = 'Closure (Regressions\\Closure)::Rows';
-        const dataSets = ['data set "method"', 'data set #0', 'data set "closure"', 'data set #1'];
+        const datasets = ['data set "method"', 'data set #0', 'data set "closure"', 'data set #1'];
         await openProject('data-provider-closure', rows);
-        assert.deepStrictEqual(dataSetsOf(rows), dataSets);
+        assert.deepStrictEqual(datasetsOf(rows), datasets);
 
         if (process.env.RUNS_CLOSURES_IN_ATTRIBUTES !== 'true') {
             this.skip();
@@ -97,9 +97,9 @@ suite('results of PHPUnit features in the Test Explorer', () => {
         const run = await runAll();
 
         assert.deepStrictEqual(
-            dataSets.filter((dataSet) => !run.passedIds.includes(`${rows} with ${dataSet}`)),
+            datasets.filter((dataset) => !run.passedIds.includes(`${rows} with ${dataset}`)),
             [],
         );
-        assert.deepStrictEqual(dataSetsOf(rows), dataSets);
+        assert.deepStrictEqual(datasetsOf(rows), datasets);
     });
 });

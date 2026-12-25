@@ -14,7 +14,7 @@ import {
     type TestSuiteFinished,
     type TestSuiteStarted,
     type TestVersion,
-} from '../TestOutput/types';
+} from '../Output/types';
 import { AnsiStyle, DEFAULT_THEME } from './AnsiStyle';
 import { displayNameOf } from './displayNameOf';
 import { FailureReport } from './FailureReport';

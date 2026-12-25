@@ -1,11 +1,11 @@
 import { URI } from 'vscode-uri';
 import { ComposerAutoload } from '../Composer/ComposerAutoload';
 import { datasetNaming } from '../Dataset/DatasetNaming';
+import type { TestStarted } from '../Output';
 import type { PHPUnitXML } from '../PHPUnitXML/PHPUnitXML';
-import type { TestStarted } from '../TestOutput';
 import type { ClassInfo } from '../TestParser/ClassInfo';
 import type { TestParser } from '../TestParser/TestParser';
-import type { TestDefinition } from '../types';
+import { type TestDefinition, TestType } from '../types';
 import { AncestorLoader } from './AncestorLoader';
 import { ClassRegistry } from './ClassRegistry';
 import { ExternalProviders, type TestFile } from './ExternalProviders';
@@ -14,8 +14,9 @@ import type { IndexedFile } from './IndexedFile';
 import { IndexStore } from './IndexStore';
 import { InheritanceResolver } from './InheritanceResolver';
 import { notRunByOnly } from './notRunByOnly';
+import { PhpFileReader } from './PhpFileReader';
 import { ProviderFiles } from './ProviderFiles';
-import { TestSuiteMatcher } from './TestSuiteMatcher';
+import { SuiteMatcher } from './SuiteMatcher';
 
 export class TestIndex {
     private store = new IndexStore();
@@ -23,19 +24,21 @@ export class TestIndex {
     private classes = new ClassRegistry();
     private inheritance = new InheritanceResolver(this.classes);
     private ownTests = new Map<string, TestFile & { testsuite: string }>();
-    private testSuiteMatcher: TestSuiteMatcher;
+    private suiteMatcher: SuiteMatcher;
+    private reader: PhpFileReader;
     private ancestors: AncestorLoader;
     private providerFiles: ProviderFiles;
     private providers: ExternalProviders;
 
     constructor(
         protected phpUnitXML: PHPUnitXML,
-        private testParser: TestParser,
+        testParser: TestParser,
         private autoload = new ComposerAutoload(() => phpUnitXML.root()),
     ) {
-        this.testSuiteMatcher = new TestSuiteMatcher(phpUnitXML);
-        this.ancestors = new AncestorLoader(this.classes, testParser, autoload);
-        this.providerFiles = new ProviderFiles(testParser);
+        this.suiteMatcher = new SuiteMatcher(phpUnitXML);
+        this.reader = new PhpFileReader(phpUnitXML, testParser);
+        this.ancestors = new AncestorLoader(this.classes, this.reader, autoload);
+        this.providerFiles = new ProviderFiles(this.reader);
         this.providers = new ExternalProviders(this.classes, this.providerFiles, autoload);
     }
 
@@ -44,13 +47,13 @@ export class TestIndex {
     }
 
     async add(uri: URI): Promise<IndexChange> {
-        if (this.has(uri) || !this.testSuiteMatcher.testsuiteOf(uri)) {
+        if (this.has(uri) || !this.suiteMatcher.testsuiteOf(uri)) {
             return this.enqueue(() => this.indexNewFile(uri));
         }
 
-        this.testParser.readAhead(uri.fsPath);
+        this.reader.readAhead(uri.fsPath);
         return this.enqueue(() => this.indexNewFile(uri)).finally(() =>
-            this.testParser.forget(uri.fsPath),
+            this.reader.forget(uri.fsPath),
         );
     }
 
@@ -78,11 +81,11 @@ export class TestIndex {
     clear(): void {
         this.store.clear();
         this.ownTests.clear();
-        this.testSuiteMatcher.reset();
+        this.suiteMatcher.reset();
         this.classes.clear();
         this.autoload.clear();
         this.providerFiles.clear();
-        this.testParser.startAgain();
+        this.reader.startAgain();
     }
 
     has(uri: URI) {
@@ -125,6 +128,17 @@ export class TestIndex {
         return { parentId, childDef };
     }
 
+    rememberReportedName({ id, name }: TestStarted): void {
+        const definition = this.store.getDefinition(id);
+        if (definition?.type === TestType.dataset) {
+            definition.reportedName = name;
+        }
+    }
+
+    definitionOf(id: string): TestDefinition | undefined {
+        return this.store.getDefinition(id);
+    }
+
     private enqueue(task: () => Promise<IndexChange>): Promise<IndexChange> {
         const change = this.lastTask.then(task);
         this.lastTask = change.catch(() => {});
@@ -138,7 +152,7 @@ export class TestIndex {
 
     private async indexFile(uri: URI): Promise<IndexChange> {
         this.providerFiles.forget(uri.fsPath);
-        const testsuite = this.testSuiteMatcher.testsuiteOf(uri);
+        const testsuite = this.suiteMatcher.testsuiteOf(uri);
         if (testsuite) {
             return this.indexTestFile(uri, testsuite);
         }
@@ -159,7 +173,7 @@ export class TestIndex {
 
     private async indexSupportFile(uri: URI): Promise<IndexChange> {
         const oldClasses = this.classes.unregisterFile(uri.fsPath);
-        const parseResult = await this.testParser.parseFile(uri.fsPath);
+        const parseResult = await this.reader.read(uri.fsPath);
         if (parseResult) {
             await this.ancestors.register(parseResult);
         }
@@ -169,7 +183,7 @@ export class TestIndex {
 
     private async isSupportFile(uri: URI): Promise<boolean> {
         return (
-            this.testSuiteMatcher.isInTestsuiteDirectory(uri) ||
+            this.suiteMatcher.isInTestsuiteDirectory(uri) ||
             this.classes.declaredIn(uri.fsPath).length > 0 ||
             this.providerFiles.usersOf(uri.fsPath).length > 0 ||
             (await this.ancestors.isWaitingFor(uri.fsPath))
@@ -177,7 +191,7 @@ export class TestIndex {
     }
 
     private async parseTests(uri: URI, testsuite: string): Promise<TestDefinition[]> {
-        const parseResult = await this.testParser.parseFile(uri.fsPath, testsuite);
+        const parseResult = await this.reader.read(uri.fsPath, testsuite);
         if (!parseResult) {
             this.forgetTests(uri);
             return [];
@@ -192,7 +206,7 @@ export class TestIndex {
     }
 
     private async resolveTests(file: TestFile): Promise<TestDefinition[]> {
-        return this.inheritance.resolve(await this.providers.addDataSets(file));
+        return this.inheritance.resolve(await this.providers.addDatasets(file));
     }
 
     private forgetTests(uri: URI): void {
@@ -238,7 +252,7 @@ export class TestIndex {
             return this.storeTests(own.testsuite, uri, await this.resolveTests(own));
         }
 
-        const testsuite = this.testSuiteMatcher.testsuiteOf(uri);
+        const testsuite = this.suiteMatcher.testsuiteOf(uri);
         if (!testsuite) {
             return noChange();
         }

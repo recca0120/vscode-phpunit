@@ -1,2 +1,1 @@
-export * from './PHPUnitLinkProvider';
-export * from './TestCommandRegistry';
+export * from './CommandRegistry';

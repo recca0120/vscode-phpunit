@@ -1,27 +1,27 @@
 import type { ClassDescriptor } from '../Interpreter/types';
-import type { TestParser } from '../TestParser/TestParser';
-import { isInsideDirectory, withLowerDrive } from '../utils';
+import { isInsideDirectory, Multimap, withLowerDrive } from '../utils';
+import type { PhpFileReader } from './PhpFileReader';
 
 export class ProviderFiles {
     private readonly classesIn = new Map<string, Promise<ClassDescriptor[]>>();
-    private readonly usersByFile = new Map<string, Set<string>>();
-    private readonly filesByUser = new Map<string, Set<string>>();
+    private readonly usersByFile = new Multimap<string, string>();
+    private readonly filesByUser = new Multimap<string, string>();
 
-    constructor(private readonly testParser: TestParser) {}
+    constructor(private readonly files: PhpFileReader) {}
 
     read(path: string, user: string): Promise<ClassDescriptor[]> {
         const file = withLowerDrive(path);
-        this.addUser(file, user);
+        this.usersByFile.add(file, user);
+        this.filesByUser.add(user, file);
 
-        const classes =
-            this.classesIn.get(file) ?? this.testParser.readClasses(path).catch(() => []);
+        const classes = this.classesIn.get(file) ?? this.files.readClasses(path).catch(() => []);
         this.classesIn.set(file, classes);
 
         return classes;
     }
 
     usersOf(path: string): string[] {
-        return [...(this.usersByFile.get(withLowerDrive(path)) ?? [])];
+        return this.usersByFile.get(withLowerDrive(path));
     }
 
     usersInside(path: string): string[] {
@@ -29,15 +29,13 @@ export class ProviderFiles {
     }
 
     releaseUser(user: string): void {
-        for (const file of this.filesByUser.get(user) ?? []) {
-            const users = this.usersByFile.get(file);
-            users?.delete(user);
-            if (users?.size === 0) {
-                this.usersByFile.delete(file);
+        for (const file of this.filesByUser.get(user)) {
+            this.usersByFile.remove(file, user);
+            if (!this.usersByFile.has(file)) {
                 this.classesIn.delete(file);
             }
         }
-        this.filesByUser.delete(user);
+        this.filesByUser.removeAll(user);
     }
 
     forget(path: string): void {
@@ -56,17 +54,9 @@ export class ProviderFiles {
         this.filesByUser.clear();
     }
 
-    private addUser(file: string, user: string): void {
-        const users = this.usersByFile.get(file) ?? new Set<string>();
-        this.usersByFile.set(file, users.add(user));
-
-        const files = this.filesByUser.get(user) ?? new Set<string>();
-        this.filesByUser.set(user, files.add(file));
-    }
-
     private filesInside(path: string): string[] {
-        return [...this.usersByFile.keys()].filter((file) =>
-            isInsideDirectory(withLowerDrive(path), file),
-        );
+        return this.usersByFile
+            .keys()
+            .filter((file) => isInsideDirectory(withLowerDrive(path), file));
     }
 }

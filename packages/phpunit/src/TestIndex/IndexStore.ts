@@ -1,11 +1,12 @@
 import { URI } from 'vscode-uri';
 import type { TestDefinition } from '../types';
+import { Multimap } from '../utils';
 import type { IndexedFile } from './IndexedFile';
 
 export class IndexStore {
     private suites = new Map<string, Map<string, TestDefinition[]>>();
     private fileIndex = new Map<string, string>();
-    private definitionIndex = new Map<string, Set<TestDefinition>>();
+    private definitionIndex = new Multimap<string, TestDefinition>();
 
     get size() {
         return this.suites.size;
@@ -64,7 +65,7 @@ export class IndexStore {
     }
 
     getDefinition(id: string): TestDefinition | undefined {
-        return [...(this.definitionIndex.get(id) ?? [])].pop();
+        return this.definitionIndex.get(id).pop();
     }
 
     hasDefinition(id: string): boolean {
@@ -101,8 +102,7 @@ export class IndexStore {
     }
 
     private index(id: string, def: TestDefinition): void {
-        const definitions = this.definitionIndex.get(id) ?? new Set<TestDefinition>();
-        this.definitionIndex.set(id, definitions.add(def));
+        this.definitionIndex.add(id, def);
     }
 
     private addToIndex(tests: TestDefinition[]): void {
@@ -116,11 +116,7 @@ export class IndexStore {
 
     private removeFromIndex(tests: TestDefinition[]): void {
         for (const test of tests) {
-            const definitions = this.definitionIndex.get(test.id);
-            definitions?.delete(test);
-            if (definitions?.size === 0) {
-                this.definitionIndex.delete(test.id);
-            }
+            this.definitionIndex.remove(test.id, test);
             if (test.children) {
                 this.removeFromIndex(test.children);
             }

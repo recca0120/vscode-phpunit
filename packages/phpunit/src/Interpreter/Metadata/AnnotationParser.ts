@@ -1,4 +1,4 @@
-import type { AstNodeComment, ClassNode, MethodNode } from '../AstParser/AstNode';
+import type { ClassNode, MethodNode } from '../AstParser/AstNode';
 import type { CloneMode, Metadata } from './Metadata';
 import type { MetadataParser } from './MetadataParser';
 
@@ -12,16 +12,8 @@ const CLONE_PREFIXES: [string, CloneMode][] = [
 ];
 
 export class AnnotationParser implements MetadataParser {
-    forClass(node: ClassNode): Metadata[] {
-        return this.parse(node.leadingComments);
-    }
-
-    forMethod(node: MethodNode): Metadata[] {
-        return this.parse(node.leadingComments);
-    }
-
-    private parse(comments: AstNodeComment[] = []): Metadata[] {
-        return comments.flatMap((comment) => {
+    parse({ leadingComments = [] }: ClassNode | MethodNode): Metadata[] {
+        return leadingComments.flatMap((comment) => {
             const text = stripDelimiters(comment.value);
             return [...annotations(text), ...testWithRows(text)];
         });

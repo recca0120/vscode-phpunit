@@ -4,7 +4,7 @@ import { phpUnitProject } from '../../test-support/fixtures';
 import { VAR_WORKSPACE_FOLDER } from '../constants';
 import { Configuration } from './Configuration';
 
-describe('Configuration Test', () => {
+describe('Configuration', () => {
     it('key not exists', () => {
         const configuration = new Configuration();
 

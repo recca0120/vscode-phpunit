@@ -1,7 +1,7 @@
 import {
     ComposerAutoload,
+    type FileGlob,
     PHPUnitXML,
-    type TestGlobPattern,
     XmlParseError,
 } from '@vscode-phpunit/phpunit';
 import { inject, injectable } from 'inversify';
@@ -15,8 +15,8 @@ import {
 } from 'vscode';
 import { URI } from 'vscode-uri';
 import { Configuration } from '../Configuration';
+import { TYPES } from '../symbols';
 import { TestTree } from '../TestTree';
-import { TYPES } from '../types';
 
 export type WorkspaceTestPattern = {
     workspaceFolder: WorkspaceFolder;
@@ -57,7 +57,7 @@ export class TestFileDiscovery {
             watched.add({ tag: 'directory', name: 'autoload', value }, '.php');
         }
 
-        const toRelativePattern = (pattern: TestGlobPattern) => {
+        const toRelativePattern = (pattern: FileGlob) => {
             const { uri, pattern: glob } = pattern.toRelativePattern();
             return new RelativePattern(uri, glob);
         };

@@ -10,7 +10,7 @@ import {
     type TestStarted,
     type TestSuiteStarted,
     type TestVersion,
-} from '../TestOutput/types';
+} from '../Output/types';
 import { Printer } from './Printer';
 import { resolveFormat } from './PrinterConfig';
 

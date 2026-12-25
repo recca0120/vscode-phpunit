@@ -1,2 +1,2 @@
+export * from './FileGlob';
 export * from './PHPUnitXML';
-export * from './TestGlobPattern';

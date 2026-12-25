@@ -1,4 +1,4 @@
-import type { TestResultSummary } from '../TestOutput/types';
+import type { TestResultSummary } from '../Output/types';
 import type { AnsiStyle } from './AnsiStyle';
 import type { TemplateValues } from './fillTemplate';
 

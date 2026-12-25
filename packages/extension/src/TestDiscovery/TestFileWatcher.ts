@@ -1,7 +1,7 @@
 import { inject, injectable } from 'inversify';
 import { type Disposable, type EventEmitter, type Uri, workspace } from 'vscode';
+import { TYPES } from '../symbols';
 import { TestTree } from '../TestTree';
-import { TYPES } from '../types';
 import { TestFileDiscovery } from './TestFileDiscovery';
 
 const CONFIGURATION_SETTLE_MS = 500;

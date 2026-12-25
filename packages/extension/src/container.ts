@@ -18,16 +18,11 @@ import {
 import { Configuration } from './Configuration';
 import { ObserverFactory } from './Observers';
 import { OpenDocumentWatcher } from './OpenDocumentWatcher';
+import { ContinuousRunManager, DebugSessionManager, RunHandler, RunQueueBuilder } from './Run';
+import { RunDispatcher } from './RunDispatcher';
+import { TYPES } from './symbols';
 import { readEditorText, TestFileDiscovery, TestFileWatcher } from './TestDiscovery';
-import {
-    DebugSessionManager,
-    TestQueueBuilder,
-    TestRunHandler,
-    TestWatchManager,
-} from './TestExecution';
-import { TestRunDispatcher } from './TestRunDispatcher';
 import { TestTree } from './TestTree';
-import { TYPES } from './types';
 import { WorkspaceFolderManager } from './WorkspaceFolderManager';
 
 export function createParentContainer(
@@ -45,7 +40,7 @@ export function createParentContainer(
 
     container.bind(WorkspaceFolderManager).toSelf().inSingletonScope();
     container.bind(OpenDocumentWatcher).toSelf().inSingletonScope();
-    container.bind(TestRunDispatcher).toSelf().inSingletonScope();
+    container.bind(RunDispatcher).toSelf().inSingletonScope();
     return container;
 }
 
@@ -102,11 +97,11 @@ function createChildContainer(parent: Container, workspaceFolder: WorkspaceFolde
         )
         .inSingletonScope();
     child.bind(TestTree).toSelf().inSingletonScope();
-    child.bind(TestQueueBuilder).toSelf().inSingletonScope();
+    child.bind(RunQueueBuilder).toSelf().inSingletonScope();
     child.bind(DebugSessionManager).toSelf().inSingletonScope();
-    child.bind(TestRunHandler).toSelf().inSingletonScope();
+    child.bind(RunHandler).toSelf().inSingletonScope();
     child.bind(TestFileDiscovery).toSelf().inSingletonScope();
     child.bind(TestFileWatcher).toSelf().inSingletonScope();
-    child.bind(TestWatchManager).toSelf().inSingletonScope();
+    child.bind(ContinuousRunManager).toSelf().inSingletonScope();
     return child;
 }

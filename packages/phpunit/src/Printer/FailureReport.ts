@@ -1,5 +1,5 @@
 import { EOL } from '../constants';
-import type { TestFailed } from '../TestOutput/types';
+import type { TestFailed } from '../Output/types';
 import type { AnsiStyle } from './AnsiStyle';
 import { DiffReport } from './DiffReport';
 import { displayNameOf } from './displayNameOf';
