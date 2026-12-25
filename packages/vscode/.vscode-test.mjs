@@ -539,6 +539,72 @@ if (pestStubs.length > 0) {
     });
 }
 
+configs.push({
+    label: 'server',
+    files: 'out/tests/suite-server/**/*.test.js',
+    mocha: mochaOpts,
+    launchArgs: [
+        join(fixturesPath, 'phpunit-stub'),
+        '--disable-extensions',
+        ...userDataDirArgs('server'),
+    ],
+});
+
+configs.push({
+    label: 'server:run',
+    files: 'out/tests/suite-server-run/**/*.test.js',
+    mocha: mochaOpts,
+    launchArgs: [
+        watchingWorkspace('server-run', {
+            'phpunit.xml': testsuite('tests'),
+            'composer.json': JSON.stringify({ 'require-dev': { 'pestphp/pest': '*' } }),
+            'tests/ATest.php': testCase('ATest'),
+            'vendor/bin/pest': `<?php
+$names = array_values(preg_grep('/^ELECTRON_/', array_keys(getenv())));
+file_put_contents('environment.json', json_encode($names));
+`,
+        }),
+        '--disable-extensions',
+        ...userDataDirArgs('server-run'),
+    ],
+});
+
+configs.push({
+    label: 'server:damaged-output',
+    files: 'out/tests/suite-server-damaged-output/**/*.test.js',
+    mocha: mochaOpts,
+    launchArgs: [
+        watchingWorkspace('server-damaged-output', {
+            'phpunit.xml': testsuite('tests'),
+            'tests/ATest.php': testCase('ATest'),
+            'vendor/bin/phpunit': `<?php
+$location = 'php_qn://' . getcwd() . '/tests/ATest.php::\\\\ATest::test_it_works';
+echo "##teamcity[testFailed name='printed' details='' flowId='1']\\n";
+flush();
+usleep(300000);
+echo "##teamcity[testStarted name='test_it_works' locationHint='$location' flowId='1']\\n";
+echo "##teamcity[testFinished name='test_it_works' duration='1' flowId='1']\\n";
+`,
+        }),
+        '--disable-extensions',
+        ...userDataDirArgs('server-damaged-output'),
+    ],
+});
+
+configs.push({
+    label: 'server:project-folder',
+    files: 'out/tests/suite-server-project-folder/**/*.test.js',
+    mocha: mochaOpts,
+    launchArgs: [
+        watchingWorkspace('server-project-folder', {
+            'phpunit.xml': testsuite('tests'),
+            'tests/ATest.php': testCase('ATest'),
+        }),
+        '--disable-extensions',
+        ...userDataDirArgs('server-project-folder'),
+    ],
+});
+
 if (process.env.E2E_DOCKER_IMAGE && phpUnitStubs.length > 0) {
     const stub = phpUnitStubs.at(-1);
     const container = 'vscode-phpunit-e2e';

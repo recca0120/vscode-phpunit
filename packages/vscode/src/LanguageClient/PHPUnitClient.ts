@@ -61,7 +61,11 @@ export class PHPUnitClient implements Disposable {
         this.client = new LanguageClient(
             'phpunit',
             'PHPUnit Language Server',
-            { module: serverModule, transport: TransportKind.ipc },
+            {
+                module: serverModule,
+                transport: TransportKind.ipc,
+                options: { cwd: process.cwd() },
+            },
             {
                 documentSelector: [{ scheme: 'file', language: 'php' }],
                 errorHandler: this.errorHandler(),

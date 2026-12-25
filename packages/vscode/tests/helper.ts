@@ -6,6 +6,11 @@ export interface ExtensionApi {
     testController: vscode.TestController;
     testRunProfile: vscode.TestRunProfile;
     onDidReload: vscode.Event<void>;
+    languageClient: {
+        readonly serverName: string | undefined;
+        isRunning(): boolean;
+        stop(): Promise<void>;
+    };
 }
 
 export async function activateExtension(): Promise<ExtensionApi> {
