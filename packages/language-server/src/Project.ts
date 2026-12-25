@@ -1,3 +1,4 @@
+import { access } from 'node:fs/promises';
 import {
     ComposerAutoload,
     type Configuration,
@@ -48,8 +49,12 @@ export class Project {
         await Promise.all(uris.map((uri) => this.change(uri, () => this.index.add(uri))));
     }
 
-    edit(uri: URI): Promise<void> {
-        return this.change(uri, () => this.index.update(uri));
+    async edit(uri: URI): Promise<void> {
+        const deleted = await access(uri.fsPath).then(
+            () => false,
+            () => true,
+        );
+        await this.change(uri, () => (deleted ? this.index.remove(uri) : this.index.update(uri)));
     }
 
     async save(uri: URI): Promise<void> {

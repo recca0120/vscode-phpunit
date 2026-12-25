@@ -5,6 +5,7 @@ import { initTreeSitter } from '@vscode-phpunit/phpunit';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type ExtensionContext, Uri } from 'vscode';
 import { createExtensionContext } from '../fakes/extensionContext';
+import { fireFileEvent } from '../fakes/fileSystemWatchers';
 import { openWorkspace } from '../fakes/openWorkspace';
 import { createTextDocument } from '../fakes/textDocument';
 import {
@@ -168,5 +169,17 @@ describe('editing a test file', () => {
         await resolve();
 
         expect(allIds(controller.items)).toEqual(['A', 'A::It works', 'A::Typed']);
+    });
+
+    it('does not list a deleted file again when its last typed text arrives late', async () => {
+        const { items, everyParseIsDone } = await givenPausedTyping();
+        const file = join(tmp, 'tests/ATest.php');
+
+        await editTextDocument(file, typedTest);
+        await rm(file);
+        fireFileEvent('delete', file);
+        await everyParseIsDone();
+
+        expect(allIds(items)).toEqual(['B', 'B::It works']);
     });
 });
