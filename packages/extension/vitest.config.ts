@@ -24,6 +24,7 @@ export default defineConfig({
         coverage: {
             provider: 'v8',
             reportsDirectory: 'coverage',
+            allowExternal: true,
         },
         setupFiles: [
             'reflect-metadata',
