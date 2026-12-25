@@ -82,6 +82,7 @@ export class TestIndex {
         this.classes.clear();
         this.autoload.clear();
         this.providerFiles.clear();
+        this.testParser.startAgain();
     }
 
     has(uri: URI) {
