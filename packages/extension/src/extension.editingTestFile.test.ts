@@ -7,7 +7,12 @@ import { type ExtensionContext, Uri } from 'vscode';
 import { createExtensionContext } from '../fakes/extensionContext';
 import { openWorkspace } from '../fakes/openWorkspace';
 import { createTextDocument } from '../fakes/textDocument';
-import { changeTextDocument, editTextDocument } from '../fakes/vscodeEvents';
+import {
+    changeTextDocument,
+    closeTextDocument,
+    editTextDocument,
+    openTextDocument,
+} from '../fakes/vscodeEvents';
 import { activateExtension } from '../test-support/harness';
 import { allIds } from '../test-support/testItems';
 
@@ -134,6 +139,22 @@ describe('editing a test file', () => {
         await writeFile(file, typedTest);
 
         await changeTextDocument(createTextDocument(typedTest, Uri.file(file)));
+        await everyParseIsDone();
+
+        expect(allIds(items)).toEqual(['A', 'A::It works', 'B', 'B::It works']);
+    });
+
+    it('lists the saved tests again when the file is closed without saving', async () => {
+        const { items, everyParseIsDone } = await givenPausedTyping();
+        const file = join(tmp, 'tests/ATest.php');
+        const document = createTextDocument(savedTest, Uri.file(file));
+        await openTextDocument(document);
+        await editTextDocument(file, typedTest);
+        await vi.advanceTimersByTimeAsync(300);
+        await vi.waitFor(() => expect(allIds(items)).toContain('A::Typed'));
+
+        await editTextDocument(file, typedTest.replace('test_typed', 'test_typed_later'));
+        await closeTextDocument(document);
         await everyParseIsDone();
 
         expect(allIds(items)).toEqual(['A', 'A::It works', 'B', 'B::It works']);

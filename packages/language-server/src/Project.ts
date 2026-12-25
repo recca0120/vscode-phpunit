@@ -123,21 +123,12 @@ export class Project {
         try {
             this.loading = undefined;
             const files = await this.load();
-            await this.listFound(await this.editor.findFiles(files.include, files.exclude));
+            const found = await this.editor.findFiles(files.include, files.exclude);
+            await this.list(found.filter((uri) => this.contains(uri)).map((uri) => URI.parse(uri)));
             await this.watch(files);
         } finally {
             this.editor.showLoading({ folder, loading: false });
         }
-    }
-
-    private async listFound(uris: string[]): Promise<void> {
-        const found = new Set(uris.filter((uri) => this.contains(uri)));
-        const gone = [...this.index.files()].filter(({ uri }) => !found.has(uri.toString()));
-
-        await Promise.all([
-            ...gone.map(({ uri }) => this.change(uri, () => this.index.remove(uri))),
-            this.list([...found].map((uri) => URI.parse(uri))),
-        ]);
     }
 
     private async watch(files: ProjectFiles): Promise<void> {

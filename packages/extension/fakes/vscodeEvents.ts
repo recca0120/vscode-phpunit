@@ -38,6 +38,9 @@ export const workspaceFoldersListener = () =>
 export const openTextDocument = (document: TextDocument) =>
     fire<TextDocument>(workspace.onDidOpenTextDocument, document);
 
+export const closeTextDocument = (document: TextDocument) =>
+    fire<TextDocument>(workspace.onDidCloseTextDocument, document);
+
 export const changeTextDocument = (document: TextDocument) =>
     fire<TextDocumentChangeEvent>(workspace.onDidChangeTextDocument, {
         document,
