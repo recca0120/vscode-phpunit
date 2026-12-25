@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { OutputParser } from '../src/TestOutput/OutputParser';
-import { TeamcityEvent } from '../src/TestOutput/types';
+import { OutputParser } from '../src/Output/OutputParser';
+import { TeamcityEvent } from '../src/Output/types';
 
 export const runnerStartedTestIds = (args: string[], cwd: string): string[] => {
     const { stdout } = spawnSync('php', args, { cwd, encoding: 'utf8' });

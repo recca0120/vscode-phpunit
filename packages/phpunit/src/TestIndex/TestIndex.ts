@@ -1,8 +1,8 @@
 import { URI } from 'vscode-uri';
 import { ComposerAutoload } from '../Composer/ComposerAutoload';
 import { datasetNaming } from '../Dataset/DatasetNaming';
+import type { TestStarted } from '../Output';
 import type { PHPUnitXML } from '../PHPUnitXML/PHPUnitXML';
-import type { TestStarted } from '../TestOutput';
 import type { ClassInfo } from '../TestParser/ClassInfo';
 import type { TestParser } from '../TestParser/TestParser';
 import { type TestDefinition, TestType } from '../types';

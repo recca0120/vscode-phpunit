@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { pestProject } from '../../test-support/fixtures';
 import { givenCommand } from '../../test-support/runCommand';
-import { OutputLineParser } from '../TestOutput/OutputLineParser';
-import { OutputParser } from '../TestOutput/OutputParser';
-import { TeamcityEvent, type TestFailed } from '../TestOutput/types';
+import { OutputLineParser } from '../Output/OutputLineParser';
+import { OutputParser } from '../Output/OutputParser';
+import { TeamcityEvent, type TestFailed } from '../Output/types';
 import { finalizeResult } from './finalizeResult';
 
 describe('finalizeResult', () => {

@@ -82,7 +82,7 @@ Import only from `@vscode-phpunit/phpunit`. Whatever `src/index.ts` does not exp
    └──────┬───────┘         ┌──────▼───────┐
           │ stdout          │  Observers   │
    ┌──────▼───────┐         └──────┬───────┘
-   │ TestOutput   │                │
+   │ Output       │                │
    │ Parser       │         ┌──────▼───────┐
    │ (Teamcity)   │         │   Printer    │
    └──────────────┘         │ (format +    │

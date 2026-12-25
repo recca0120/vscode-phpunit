@@ -7,7 +7,7 @@ import {
     type TestDuration,
     type TestResultSummary,
     type TestRuntime,
-} from '../TestOutput/types';
+} from '../Output/types';
 import { Printer } from './Printer';
 import { PRESET_COLLISION, PRESET_PRETTY, PRESET_PROGRESS } from './PrinterConfig';
 import { fileFormat } from './SourceFileReader';

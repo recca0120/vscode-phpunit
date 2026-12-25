@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { TeamcityEvent, type TestFailed } from '../TestOutput';
+import { TeamcityEvent, type TestFailed } from '../Output';
 import { RunnerEvent } from './RunnerEvent';
 import { createRunnerEventProxy } from './RunnerEventProxy';
 

@@ -1,7 +1,7 @@
 import styles from 'ansi-styles';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { phpUnitProject } from '../../test-support/fixtures';
-import { TeamcityEvent, type TestResultSummary } from '../TestOutput/types';
+import { TeamcityEvent, type TestResultSummary } from '../Output/types';
 import { Printer } from './Printer';
 import { PRESET_PROGRESS, resolveFormat } from './PrinterConfig';
 

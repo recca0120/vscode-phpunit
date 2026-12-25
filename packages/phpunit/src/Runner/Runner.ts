@@ -1,4 +1,4 @@
-import { OutputParser } from '../TestOutput';
+import { OutputParser } from '../Output';
 import type { ProcessCommand } from './ProcessCommand';
 import type { EventResultMap } from './RunnerEvent';
 import { createRunnerEventProxy, type RunnerEventProxy } from './RunnerEventProxy';

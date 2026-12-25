@@ -20,7 +20,7 @@
                         "patterns": [
                             {
                                 "group": ["**/Fixers/**"],
-                                "message": "Only TestOutput repairs runner output."
+                                "message": "Only Output repairs runner output."
                             }
                         ]
                     }
@@ -30,7 +30,7 @@
     },
     "overrides": [
         {
-            "includes": ["src/TestOutput/**"],
+            "includes": ["src/Output/**"],
             "linter": {
                 "rules": {
                     "style": {
@@ -55,8 +55,8 @@
                                 "paths": { "vscode": "phpunit must not depend on VS Code." },
                                 "patterns": [
                                     {
-                                        "group": ["**/TestOutput", "**/TestOutput/**"],
-                                        "message": "TestIdentifier holds id rules; reading runner output belongs to TestOutput."
+                                        "group": ["**/Output", "**/Output/**"],
+                                        "message": "TestIdentifier holds id rules; reading runner output belongs to Output."
                                     }
                                 ]
                             }

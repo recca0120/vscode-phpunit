@@ -12,8 +12,8 @@ import type {
     TestSuiteFinished,
     TestSuiteStarted,
     TestVersion,
-} from '../TestOutput';
-import { TeamcityEvent, type TestResult } from '../TestOutput';
+} from '../Output';
+import { TeamcityEvent, type TestResult } from '../Output';
 import type { ProcessCommand } from './ProcessCommand';
 
 export enum RunnerEvent {

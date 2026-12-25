@@ -1,5 +1,5 @@
 import { describe, expectTypeOf, it } from 'vitest';
-import type { TeamcityEvent } from '../TestOutput';
+import type { TeamcityEvent } from '../Output';
 import type { EventResultMap, RunnerEvent } from './RunnerEvent';
 import type { RunObserver } from './RunObserver';
 

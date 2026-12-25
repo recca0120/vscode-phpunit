@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import type { OutputParser } from '../src/TestOutput/OutputParser';
+import type { OutputParser } from '../src/Output/OutputParser';
 
 export const expectParsedBy =
     (parser: OutputParser) => (content: string, expected: Record<string, unknown> | undefined) => {

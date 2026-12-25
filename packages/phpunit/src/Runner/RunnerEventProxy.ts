@@ -1,4 +1,4 @@
-import { TeamcityEvent } from '../TestOutput';
+import { TeamcityEvent } from '../Output';
 import { type EventResultMap, RunnerEvent } from './RunnerEvent';
 import type { RunObserver } from './RunObserver';
 

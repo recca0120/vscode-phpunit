@@ -8,6 +8,7 @@ export {
     PhpParserAstParser,
     TreeSitterAstParser,
 } from './Interpreter/AstParser';
+export * from './Output';
 export * from './Path';
 export * from './PHPUnitXML';
 export * from './Printer';
@@ -17,7 +18,6 @@ export * from './TestCoverage';
 export * from './TestHierarchy';
 export { AliasMap } from './TestIdentifier/AliasMap';
 export * from './TestIndex';
-export * from './TestOutput';
 export * from './TestParser';
 export { type TestDefinition, TestType } from './types';
 export { Multimap, semverGte, semverLt } from './utils';

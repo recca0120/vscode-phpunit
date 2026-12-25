@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { describe, expect, it, type Mock, vi } from 'vitest';
 import { phpUnitProject } from '../../test-support/fixtures';
 import { givenCommand } from '../../test-support/runCommand';
-import type { TestFailed } from '../TestOutput';
+import type { TestFailed } from '../Output';
 import { Runner } from './Runner';
 import { RunnerEvent } from './RunnerEvent';
 

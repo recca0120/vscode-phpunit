@@ -1,10 +1,10 @@
-import type { PathMapper } from '../Path/PathMapper';
 import {
     type FailureFrame,
     TeamcityEvent,
     type TestFailed,
     type TestResult,
-} from '../TestOutput/types';
+} from '../Output/types';
+import type { PathMapper } from '../Path/PathMapper';
 
 function localizePath(paths: PathMapper, path: string) {
     const local = paths.toLocal(path);
