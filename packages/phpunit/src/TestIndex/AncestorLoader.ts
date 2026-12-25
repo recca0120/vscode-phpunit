@@ -3,9 +3,9 @@ import type { ComposerAutoload } from '../Composer/ComposerAutoload';
 import { PHPUNIT_TESTCASE_FQN } from '../constants';
 import type { ClassInfo } from '../TestParser/ClassInfo';
 import type { ParseResult } from '../TestParser/ParseResult';
-import type { TestParser } from '../TestParser/TestParser';
 import { checkFileExists, splitFQN } from '../utils';
 import type { ClassRegistry } from './ClassRegistry';
+import type { PhpFileReader } from './PhpFileReader';
 
 const ancestorsOf = ({ parentFQN, traitFQNs }: ClassInfo): string[] =>
     [parentFQN, ...traitFQNs].filter((fqn): fqn is string => !!fqn && fqn !== PHPUNIT_TESTCASE_FQN);
@@ -13,7 +13,7 @@ const ancestorsOf = ({ parentFQN, traitFQNs }: ClassInfo): string[] =>
 export class AncestorLoader {
     constructor(
         private classes: ClassRegistry,
-        private testParser: TestParser,
+        private files: PhpFileReader,
         private autoload: ComposerAutoload,
     ) {}
 
@@ -68,7 +68,7 @@ export class AncestorLoader {
     }
 
     private async loadFile(file: string): Promise<void> {
-        const parseResult = await this.testParser.parseFile(file);
+        const parseResult = await this.files.read(file);
         if (parseResult) {
             await this.register(parseResult);
         }

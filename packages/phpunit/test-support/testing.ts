@@ -1,5 +1,6 @@
 export { fixturePath, pestProject, phpUnitProject } from './fixtures';
 export { generateXML } from './phpUnitXml';
+export { semverGte, semverLt } from './semver';
 export {
     detectParatestStubs,
     detectPestStubs,

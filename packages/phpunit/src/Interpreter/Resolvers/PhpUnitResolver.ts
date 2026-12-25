@@ -3,6 +3,7 @@ import type {
     ClassNode,
     ConstDeclarationNode,
     MethodNode,
+    TraitAdaptationNode,
     TraitUseNode,
 } from '../AstParser/AstNode';
 import { resolveLabels } from '../Expressions/resolveLabels';
@@ -45,7 +46,7 @@ export class PhpUnitResolver {
         const name = node.name;
         const fqn = scope.name ? `${scope.name}\\${name}` : name;
         const parentFQN = node.extendsName ? resolveFQN(node.extendsName) : undefined;
-        const classAnnotations = toAnnotations(metadata.forClass(node));
+        const classAnnotations = toAnnotations(metadata.parse(node));
 
         const traitUseNodes: TraitUseNode[] = [];
         const constants: ConstantDescriptor[] = [];
@@ -87,7 +88,7 @@ export class PhpUnitResolver {
         owner: ClassNode,
         parser: MetadataParser,
     ): MethodDescriptor {
-        const metadata = parser.forMethod(method);
+        const metadata = parser.parse(method);
         const annotations = toAnnotations(metadata);
         const labelsOf = (nodes: AstNode[]) => resolveLabels(nodes, owner.body, owner.name);
         const providers = findProviders(metadata, allMethodNodes);
@@ -108,10 +109,10 @@ export class PhpUnitResolver {
             ...(isExternal &&
                 !annotations.dataset && {
                     dataProviders: providers.map((provider) =>
-                        'node' in provider ? { dataSets: labelsOf([provider.node]) } : provider,
+                        'node' in provider ? { datasets: labelsOf([provider.node]) } : provider,
                     ),
                 }),
-            dataSets: () => labelsOf([method]),
+            datasets: () => labelsOf([method]),
         };
     }
 }
@@ -166,24 +167,22 @@ function collectTraitAdaptations(
             const traitFQN = adapt.trait ? resolveFQN(adapt.trait) : undefined;
             const target = traitMap.get(traitFQN ?? resolveFQN(traitUse.traits[0]));
 
-            if (adapt.kind === 'use_instead_of_clause') {
-                target?.push({
-                    kind: 'insteadof',
-                    trait: traitFQN,
-                    method: adapt.method,
-                    instead: adapt.instead.map((i) => resolveFQN(i)),
-                });
-            } else if (adapt.kind === 'use_as_clause') {
-                target?.push({
-                    kind: 'as',
-                    trait: traitFQN,
-                    method: adapt.method,
-                    alias: adapt.alias,
-                    visibility: adapt.visibility,
-                });
-            }
+            target?.push(toTraitAdaptation(adapt, traitFQN, resolveFQN));
         }
     }
 
     return Array.from(traitMap, ([traitFQN, adaptations]) => ({ traitFQN, adaptations }));
+}
+
+function toTraitAdaptation(
+    adapt: TraitAdaptationNode,
+    trait: string | undefined,
+    resolveFQN: (raw: string) => string,
+): TraitAdaptation {
+    const { method } = adapt;
+    if (adapt.kind === 'use_instead_of_clause') {
+        return { kind: 'insteadof', trait, method, instead: adapt.instead.map(resolveFQN) };
+    }
+
+    return { kind: 'as', trait, method, alias: adapt.alias, visibility: adapt.visibility };
 }

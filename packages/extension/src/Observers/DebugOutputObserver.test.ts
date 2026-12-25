@@ -2,8 +2,8 @@ import {
     Configuration,
     type PathMappings,
     RemotePathMapper,
+    RunCommand,
     TeamcityEvent,
-    TestCommand,
     type TestFailed,
     type TestFinished,
     type TestIgnored,
@@ -19,7 +19,7 @@ const createTestItem = (id: string): TestItem => ({ id }) as TestItem;
 const createCommand = (command = 'php') => {
     const config = new Configuration({ php: command });
     const options = { cwd: '.' };
-    return new TestCommand(
+    return new RunCommand(
         config,
         options,
         new RemotePathMapper(options, config.get('paths') as PathMappings),

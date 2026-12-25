@@ -5,7 +5,7 @@ import { phpUnitProject } from '../../test-support/fixtures';
 import { generateXML } from '../../test-support/phpUnitXml';
 import { PHPUnitXML } from './PHPUnitXML';
 
-describe('PHPUnit XML Test', () => {
+describe('PHPUnitXML', () => {
     const root = phpUnitProject('');
 
     let phpUnitXML: PHPUnitXML;

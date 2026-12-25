@@ -2,10 +2,10 @@ import { PHPUnitXML } from '@vscode-phpunit/phpunit';
 import type { Container } from 'inversify';
 import type { EventEmitter, TestController, Uri, WorkspaceFolder } from 'vscode';
 import { Configuration } from './Configuration';
+import { ContinuousRunManager, RunHandler } from './Run';
+import { TYPES } from './symbols';
 import { TestFileDiscovery, TestFileWatcher } from './TestDiscovery';
-import { TestRunHandler, TestWatchManager } from './TestExecution';
 import { TestTree } from './TestTree';
-import { TYPES } from './types';
 
 export class WorkspaceFolderContext {
     constructor(private readonly container: Container) {}
@@ -38,12 +38,12 @@ export class WorkspaceFolderContext {
         return this.container.get(TestFileWatcher);
     }
 
-    get watchManager(): TestWatchManager {
-        return this.container.get(TestWatchManager);
+    get continuousRunManager(): ContinuousRunManager {
+        return this.container.get(ContinuousRunManager);
     }
 
-    get runHandler(): TestRunHandler {
-        return this.container.get(TestRunHandler);
+    get runHandler(): RunHandler {
+        return this.container.get(RunHandler);
     }
 
     attach(ctrl: TestController, multiRoot: boolean): void {

@@ -1,8 +1,8 @@
-import { semverGte } from '@vscode-phpunit/phpunit';
 import {
     detectParatestStubs,
     detectPestStubs,
     detectPhpUnitStubs,
+    semverGte,
 } from '@vscode-phpunit/phpunit/testing';
 import { expect, vi } from 'vitest';
 import type { ExtensionContext, TestRunProfileKind } from 'vscode';

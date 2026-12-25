@@ -15,7 +15,7 @@ Used by the [PHPUnit & Pest Test Explorer](https://marketplace.visualstudio.com/
 - **Test command** — construct PHPUnit/Pest command lines with filter encoding, Xdebug support, and path mapping; `forTests` splits a run into one command per test, each with its own clover file in coverage mode
 - **Test output parsing** — parse Teamcity-formatted output into structured test results; each failure carries a `category` (error, failure or risky), the `location` of the failing line and the rest of the `stackTrace`; `requiredPestBinary` reads the binary Pest asks for when run with the PHPUnit one
 - **Formatted output** — configurable Printer with format-string presets (`progress`, `collision`, `pretty`) and ANSI color support
-- **Test index** — `TestIndex` tracks the test files, class inheritance and traits; `notRunByOnly` tells which tests Pest's `->only()` keeps from running
+- **Test index** — `TestIndex` tracks the test files, class inheritance and traits, and analyzes only files whose text changed when everything is listed again; `notRunByOnly` tells which tests Pest's `->only()` keeps from running
 - **Test hierarchy** — `buildTestHierarchy` arranges the definitions into plain `TestNode` trees (testsuite / namespace / class / method / dataset)
 - **Coverage** — parse Clover XML coverage reports, including the coverage of each method
 - **Binary detection** — auto-detect `vendor/bin/phpunit` or `vendor/bin/pest` from `composer.json`
@@ -32,66 +32,28 @@ This package is not published to npm. Depend on it from inside this monorepo:
 }
 ```
 
-Import only from `@vscode-phpunit/phpunit`. Whatever `src/index.ts` does not export is internal, such as the launchers `TestCommand` builds a command with.
+Import only from `@vscode-phpunit/phpunit`. Whatever `src/index.ts` does not export is internal, such as the launchers `RunCommand` builds a command with.
 
 ## Architecture
 
 ```
-                        ┌──────────────┐
-                        │  PHP Source   │
-                        └──────┬───────┘
-                               │
-                        ┌──────▼───────┐
-                        │  AstParser   │
-                        │ (TreeSitter  │
-                        │  / PhpParser)│
-                        └──────┬───────┘
-                               │ AstNode
-                        ┌──────▼───────┐
-                        │  Interpreter │
-                        │  (PHPUnit +  │
-                        │   Pest)      │
-                        └──────┬───────┘
-                               │ FileInfo
-               ┌───────────────┼───────────────┐
-               │               │               │
-        ┌──────▼───────┐         ┌──────▼───────┐
-        │ TestExtractor │         │   TestIndex  │
-        │ → TestDef[]   │         │ (file change │
-        └──────┬───────┘         │  tracking +  │
-               │                 │  inheritance)│
-               │                 └──────────────┘
-        ┌──────▼──────────────────┐
-        │    TestDefinition[]    │
-        │  (tree: namespace →    │
-        │   class → method →     │
-        │   dataset)             │
-        └────────────┬───────────┘
-                     │
-          ┌──────────┼──────────┐
-          │                     │
-   ┌──────▼───────┐     ┌──────▼───────┐
-   │ TestCommand│     │ TestHierarchy│
-   │ .forTests()   │     │ build…()     │
-   │ → command line│     │ → TestNode[] │
-   └──────┬───────┘     └──────────────┘
-          │
-   ┌──────▼───────┐
-   │  TestRunner   │──── events ────┐
-   │  (spawn proc) │                │
-   └──────┬───────┘         ┌──────▼───────┐
-          │ stdout          │  Observers   │
-   ┌──────▼───────┐         └──────┬───────┘
-   │ TestOutput   │                │
-   │ Parser       │         ┌──────▼───────┐
-   │ (Teamcity)   │         │   Printer    │
-   └──────────────┘         │ (format +    │
-                            │  ANSI color) │
-                            └──────┬───────┘
-                            ┌──────▼───────┐
-                            │ OutputWriter │
-                            │ (destination)│
-                            └──────────────┘
+Finding tests
+
+PHP file
+ └─ AstParser               tree-sitter, or php-parser as the fallback
+     └─ Interpreter         reads classes, attributes, data providers and Pest calls
+         └─ TestParser      TestDefinition[] of one file
+             └─ TestIndex   every file, with inherited tests, traits and external providers
+                 └─ buildTestHierarchy   TestNode[] to display
+
+Running tests
+
+TestDefinition[]
+ └─ RunCommand              one command line per test
+     └─ Runner              starts the processes
+         └─ OutputParser    Teamcity output → results
+             ├─ Fixers      one per runner version and output quirk
+             └─ RunObserver receives every event, e.g. to print it with Printer
 ```
 
 ## Usage
@@ -154,11 +116,11 @@ Build a command line from a `TestDefinition`, execute PHPUnit/Pest, and receive 
 
 ```typescript
 import {
-  TestCommand,
+  RunCommand,
   Mode,
   RemotePathMapper,
-  TestRunner,
-  TestRunnerEvent,
+  Runner,
+  RunnerEvent,
   TeamcityEvent,
   requiredPestBinary,
   StartupProblem,
@@ -166,15 +128,15 @@ import {
 
 // 1. Build one command per test (its filter, and its own clover file in coverage mode)
 const options = { cwd: projectRoot };
-const command = new TestCommand(configuration, options, new RemotePathMapper(options, {}));
-const [testCommand] = await command.forTests([testDefinition]);
+const command = new RunCommand(configuration, options, new RemotePathMapper(options, {}));
+const [runCommand] = await command.forTests([testDefinition]);
 // → php vendor/bin/phpunit --filter=/^.*::(test_add)(( with (data set )?.*)?)?$/ tests/ExampleTest.php --colors=always --teamcity
 // or assemble it from the working directory, the workspace folder and the settings
 // (the `paths` mapping and the Xdebug options of the mode are applied for you):
-// const command = await TestCommand.create(configuration, { cwd: projectRoot, folder: workspaceFolder, mode: Mode.debug, launch: { port: 9003 } });
+// const command = await RunCommand.create(configuration, { cwd: projectRoot, folder: workspaceFolder, mode: Mode.debug, launch: { port: 9003 } });
 
 // 2. Create runner and listen to events
-const runner = new TestRunner();
+const runner = new Runner();
 
 // Teamcity events — structured test results
 runner.on(TeamcityEvent.testStarted, (result) => {
@@ -196,19 +158,19 @@ runner.on(TeamcityEvent.testResultSummary, (result) => {
 });
 
 // Runner lifecycle events
-runner.on(TestRunnerEvent.run, (command) => {
+runner.on(RunnerEvent.run, (command) => {
   console.log('Command:', command.toString());
 });
-runner.on(TestRunnerEvent.error, (error) => {
+runner.on(RunnerEvent.error, (error) => {
   requiredPestBinary(error); // 'vendor/bin/pest' when Pest refuses the PHPUnit binary
   StartupProblem.from(error); // { kind: 'containerNotRunning', subject: 'app' } when the tests could not start
 });
-runner.on(TestRunnerEvent.close, (code) => {
+runner.on(RunnerEvent.close, (code) => {
   console.log('Exit code:', code);
 });
 
 // 3. Execute
-const process = runner.run(testCommand);
+const process = runner.run(runCommand);
 await process.run();
 await process.readCoverage(); // FileCoverageData[] in coverage mode, with methods.declarations
 ```
@@ -218,7 +180,7 @@ await process.readCoverage(); // FileCoverageData[] in coverage mode, with metho
 ```
 spawn process
   │
-  ├─ TestRunnerEvent.run          (command started)
+  ├─ RunnerEvent.run          (command started)
   │
   ├─ TeamcityEvent.testVersion    (PHPUnit 11.5.0)
   ├─ TeamcityEvent.testRuntime    (PHP 8.3.0)
@@ -233,7 +195,7 @@ spawn process
   ├─ TeamcityEvent.testDuration      (Time: 0.123s, Memory: 24MB)
   ├─ TeamcityEvent.testResultSummary (Tests: 42, Failures: 1)
   │
-  └─ TestRunnerEvent.close           (exit code)
+  └─ RunnerEvent.close           (exit code)
 ```
 
 **Filter strategies by test type:**
@@ -296,7 +258,7 @@ import {
   Printer,
   PRESET_COLLISION,
   type OutputWriter,
-  type TestRunnerObserver,
+  type RunObserver,
 } from '@vscode-phpunit/phpunit';
 
 // 1. Choose a preset
@@ -315,7 +277,7 @@ const write = (text?: string) => {
 };
 
 // 3. Write what the printer returns for each event
-const observer: TestRunnerObserver = {
+const observer: RunObserver = {
   testVersion: (result) => write(printer.testVersion(result)),             // 🚀 PHPUnit 11.5.0
   testSuiteStarted: (result) => write(printer.testSuiteStarted(result)),   // STARTED  App\Tests\ExampleTest
   testFinished: (result) => write(printer.testFinished(result)),           //   ✓ test_add 3 ms

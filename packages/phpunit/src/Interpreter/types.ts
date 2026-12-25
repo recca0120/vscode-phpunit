@@ -51,7 +51,7 @@ export interface MethodDescriptor {
     isTestMethod: boolean;
     dataProviderLabels: string[];
     dataProviders?: DataProvider[];
-    dataSets(): string[];
+    datasets(): string[];
 }
 
 export interface PestCallDescriptor extends PestMarks {

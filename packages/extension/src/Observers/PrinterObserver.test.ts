@@ -5,16 +5,15 @@ import {
     PRESET_PROGRESS,
     Printer,
     RemotePathMapper,
-    semverLt,
+    RunCommand,
+    Runner,
     TeamcityEvent,
-    TestCommand,
-    TestRunner,
 } from '@vscode-phpunit/phpunit';
-import { detectPhpUnitStubs, phpUnitProject } from '@vscode-phpunit/phpunit/testing';
+import { detectPhpUnitStubs, phpUnitProject, semverLt } from '@vscode-phpunit/phpunit/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TestRun } from 'vscode';
 import { PrinterObserver } from './PrinterObserver';
-import { OutputChannelWriter, TestRunWriter } from './Writers';
+import { OutputChannelWriter, RunWriter } from './Writers';
 
 const writers = [
     {
@@ -26,10 +25,10 @@ const writers = [
         },
     },
     {
-        writerName: 'TestRunWriter',
+        writerName: 'RunWriter',
         createWriter: () => {
             const testRun = { appendOutput: vi.fn() } as unknown as TestRun;
-            const writer = new TestRunWriter(testRun, new Map());
+            const writer = new RunWriter(testRun, new Map());
             const spy = vi.fn();
             const originalAppend = writer.append.bind(writer);
             writer.append = (text: string, ...args: unknown[]) => {
@@ -45,7 +44,7 @@ describe.each(writers)('PrinterObserver with $writerName', ({ createWriter }) =>
     describe.each(detectPhpUnitStubs())(
         'on $name (PHPUnit $phpUnitVersion)',
         ({ root, phpUnitVersion, binary, args: stubArgs }) => {
-            let testRunner: TestRunner;
+            let runner: Runner;
             let spy: ReturnType<typeof vi.fn>;
             let configuration: Configuration;
 
@@ -55,11 +54,11 @@ describe.each(writers)('PrinterObserver with $writerName', ({ createWriter }) =>
                     phpunit: binary,
                     args: ['-c', 'phpunit.xml', ...stubArgs],
                 });
-                testRunner = new TestRunner();
+                runner = new Runner();
                 const { writer, spy: s } = createWriter();
                 spy = s;
                 const observer = new PrinterObserver(writer, new Printer(PRESET_PROGRESS));
-                testRunner.observe(observer);
+                runner.observe(observer);
             });
 
             async function run(file?: string, filter?: string) {
@@ -69,12 +68,12 @@ describe.each(writers)('PrinterObserver with $writerName', ({ createWriter }) =>
 
                 const cwd = root;
                 const options = { cwd };
-                const command = new TestCommand(
+                const command = new RunCommand(
                     configuration,
                     options,
                     new RemotePathMapper(options, configuration.get('paths') as PathMappings),
                 );
-                await testRunner.run(command.withArguments([file, filter].join(' '))).run();
+                await runner.run(command.withArguments([file, filter].join(' '))).run();
             }
 
             it('should trigger testVersion', async () => {

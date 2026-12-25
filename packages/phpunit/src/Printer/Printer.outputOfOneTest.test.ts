@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EOL } from '../constants';
-import { TeamcityEvent, type TestFailed, type TestStarted } from '../TestOutput/types';
+import { TeamcityEvent, type TestFailed, type TestStarted } from '../Output/types';
 import { Printer } from './Printer';
 import { PRESET_COLLISION } from './PrinterConfig';
 

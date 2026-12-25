@@ -10,9 +10,9 @@ import { stubs } from '../test-support/support';
 
 const root = fixturePath('pest-title-symbols');
 const file = 'tests/Unit/TitleSymbolsTest.php';
-const withDataSets = `${file}::it adds 1+1, (really)?`;
-const dataSets = [`${withDataSets} with data set "(1)"`, `${withDataSets} with data set "(2)"`];
-const filtersDataSets = (stub: string) => !['v2', 'v3'].includes(stub);
+const withDatasets = `${file}::it adds 1+1, (really)?`;
+const datasets = [`${withDatasets} with data set "(1)"`, `${withDatasets} with data set "(2)"`];
+const filtersDatasets = (stub: string) => !['v2', 'v3'].includes(stub);
 
 describe.skipIf(stubs.pest.length === 0)('titles with regular expression symbols', () => {
     describe.each(stubs.pest)('Pest $name ($pestVersion)', ({ name }) => {
@@ -77,7 +77,7 @@ describe.skipIf(stubs.pest.length === 0)('titles with regular expression symbols
                 `${file}::\`and/or\``,
                 [`${file}::\`and/or\` → it picks one`],
             ],
-            ['every data set of a test', withDataSets, dataSets],
+            ['every data set of a test', withDatasets, datasets],
             [
                 'the tests of a describe block',
                 `${file}::\`who is it?\``,
@@ -87,16 +87,16 @@ describe.skipIf(stubs.pest.length === 0)('titles with regular expression symbols
             expect(await passedWhenRunning(include)).toEqual(expected);
         });
 
-        it.skipIf(!filtersDataSets(name))('runs only a single data set', async () => {
-            expect(await passedWhenRunning(dataSets[0])).toEqual([dataSets[0]]);
+        it.skipIf(!filtersDatasets(name))('runs only a single data set', async () => {
+            expect(await passedWhenRunning(datasets[0])).toEqual([datasets[0]]);
         });
 
-        it.skipIf(!filtersDataSets(name))(
+        it.skipIf(!filtersDatasets(name))(
             'runs only a single data set of a test with / in its title',
             async () => {
-                const dataSet = `${file}::it halves 1/2 with data set "(1)"`;
+                const dataset = `${file}::it halves 1/2 with data set "(1)"`;
 
-                expect(await passedWhenRunning(dataSet)).toEqual([dataSet]);
+                expect(await passedWhenRunning(dataset)).toEqual([dataset]);
             },
         );
     });

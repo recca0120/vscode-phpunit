@@ -3,22 +3,22 @@ import {
     type PresetName,
     Printer,
     type PrinterFormat,
+    type RunObserver,
     resolveFormat,
     type TestDefinition,
     TestIndex,
-    type TestRunnerObserver,
 } from '@vscode-phpunit/phpunit';
 import { inject, injectable } from 'inversify';
 import type { OutputChannel, TestItem, TestRun } from 'vscode';
 import { Configuration } from '../Configuration';
+import { TYPES } from '../symbols';
 import { TestTree } from '../TestTree/TestTree';
-import { TYPES } from '../types';
 import { DatasetObserver } from './DatasetObserver';
 import { DebugOutputObserver } from './DebugOutputObserver';
 import { ErrorDialogObserver } from './ErrorDialogObserver';
 import { PrinterObserver } from './PrinterObserver';
-import { TestResultObserver } from './TestResultObserver';
-import { TestRunWriter } from './Writers';
+import { ResultObserver } from './ResultObserver';
+import { RunWriter } from './Writers';
 
 @injectable()
 export class ObserverFactory {
@@ -29,7 +29,7 @@ export class ObserverFactory {
         @inject(TestIndex) private testIndex: TestIndex,
     ) {}
 
-    create(queue: Map<TestDefinition, TestItem>, testRun: TestRun): TestRunnerObserver[] {
+    create(queue: Map<TestDefinition, TestItem>, testRun: TestRun): RunObserver[] {
         const testItemById = new Map<string, TestItem>(
             [...queue.values()].map((item) => [item.id, item]),
         );
@@ -40,11 +40,11 @@ export class ObserverFactory {
 
         return [
             new DatasetObserver(this.testTree, testItemById),
-            new TestResultObserver(queue, testRun, testItemById, (queued) =>
+            new ResultObserver(queue, testRun, testItemById, (queued) =>
                 this.testIndex.notRunByOnly(queued),
             ),
             new DebugOutputObserver(this.outputChannel, this.configuration, testItemById),
-            new PrinterObserver(new TestRunWriter(testRun, testItemById), new Printer(format)),
+            new PrinterObserver(new RunWriter(testRun, testItemById), new Printer(format)),
             new ErrorDialogObserver(this.configuration, this.outputChannel),
         ];
     }

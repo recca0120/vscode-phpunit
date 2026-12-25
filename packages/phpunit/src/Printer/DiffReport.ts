@@ -1,5 +1,5 @@
 import { EOL } from '../constants';
-import type { TestFailed } from '../TestOutput/types';
+import type { TestFailed } from '../Output/types';
 import type { AnsiStyle } from './AnsiStyle';
 
 const PRINTED_ARRAY = /^Array\s+&0\s+[([]/m;

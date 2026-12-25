@@ -85,7 +85,7 @@ describe.each(parsers)('data providers of another class (%s)', (_name, createPar
 
         return method as TestDefinition;
     };
-    const dataSetsOf = (testIndex: TestIndex) => methodOf(testIndex).annotations?.dataset;
+    const datasetsOf = (testIndex: TestIndex) => methodOf(testIndex).annotations?.dataset;
 
     it('lists the rows in the order of the attributes, with continuing numbers', async () => {
         const testIndex = await givenTestIndex({
@@ -97,7 +97,7 @@ describe.each(parsers)('data providers of another class (%s)', (_name, createPar
             ),
         });
 
-        expect(dataSetsOf(testIndex)).toEqual([
+        expect(datasetsOf(testIndex)).toEqual([
             'data set "ext"',
             'data set #0',
             'data set "own"',
@@ -120,7 +120,7 @@ trait MoreRows { public static function more(): array { return ['trait' => [1]];
             ),
         });
 
-        expect(dataSetsOf(testIndex)).toEqual(['data set "parent"', 'data set "trait"']);
+        expect(datasetsOf(testIndex)).toEqual(['data set "parent"', 'data set "trait"']);
     });
 
     it('reads a @dataProvider annotation with a class', async () => {
@@ -130,7 +130,7 @@ trait MoreRows { public static function more(): array { return ['trait' => [1]];
             'tests/RowsTest.php': testClass('/** @dataProvider \\Support\\Rows::rows */'),
         });
 
-        expect(dataSetsOf(testIndex)).toEqual(['data set "ext"']);
+        expect(datasetsOf(testIndex)).toEqual(['data set "ext"']);
     });
 
     it('finds the class in a required file', async () => {
@@ -142,7 +142,7 @@ trait MoreRows { public static function more(): array { return ['trait' => [1]];
             ),
         });
 
-        expect(dataSetsOf(testIndex)).toEqual(['data set "ext"']);
+        expect(datasetsOf(testIndex)).toEqual(['data set "ext"']);
     });
 
     it('lists no numbers after a provider that cannot be read', async () => {
@@ -155,7 +155,7 @@ trait MoreRows { public static function more(): array { return ['trait' => [1]];
             ),
         });
 
-        expect(dataSetsOf(testIndex)).toEqual(['data set "own"']);
+        expect(datasetsOf(testIndex)).toEqual(['data set "own"']);
     });
 
     it('updates the test when the provider is changed, deleted and created', async () => {
@@ -168,15 +168,15 @@ trait MoreRows { public static function more(): array { return ['trait' => [1]];
         await writeFiles({ 'support/Rows.php': rowsClass("['new' => [1]]") });
         const { parsed } = await testIndex.update(uriOf('support/Rows.php'));
         expect(parsed.map(({ uri }) => uri.fsPath)).toEqual([uriOf('tests/RowsTest.php').fsPath]);
-        expect(dataSetsOf(testIndex)).toEqual(['data set "new"']);
+        expect(datasetsOf(testIndex)).toEqual(['data set "new"']);
 
         await rm(join(root, 'support'), { recursive: true });
         await testIndex.remove(uriOf('support'));
-        expect(dataSetsOf(testIndex)).toBeUndefined();
+        expect(datasetsOf(testIndex)).toBeUndefined();
 
         await writeFiles({ 'support/Rows.php': rowsClass("['again' => [1]]") });
         await testIndex.update(uriOf('support/Rows.php'));
-        expect(dataSetsOf(testIndex)).toEqual(['data set "again"']);
+        expect(datasetsOf(testIndex)).toEqual(['data set "again"']);
     });
 
     it('forgets a deleted test that used the provider', async () => {

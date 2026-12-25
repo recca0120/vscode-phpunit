@@ -24,11 +24,12 @@ describe('TestIndex listing again', () => {
     let located: string[];
     let parserIsReady: boolean;
 
+    const uriOf = (file: string) => URI.file(join(root, file));
     const write = (file: string, content: string) => writeFile(join(root, file), content);
     const list = async (...files: string[]) => {
         testIndex.clear();
         analyzed = [];
-        await Promise.all(files.map((file) => testIndex.add(URI.file(join(root, file)))));
+        await Promise.all(files.map((file) => testIndex.add(uriOf(file))));
     };
     const listed = () =>
         [...testIndex.files()].map(({ testsuite, tests }) => ({ testsuite, tests }));
@@ -80,7 +81,7 @@ describe('TestIndex listing again', () => {
 
         await list('tests/ATest.php', 'tests/BTest.php');
 
-        expect(analyzed).toEqual([join(root, 'tests/BTest.php')]);
+        expect(analyzed).toEqual([uriOf('tests/BTest.php').fsPath]);
         expect(methods()).toEqual(['test_a', 'test_b']);
     });
 
@@ -111,7 +112,7 @@ describe('TestIndex listing again', () => {
 
         await list('tests/ATest.php', 'tests/BTest.php');
 
-        expect(analyzed).toEqual([join(root, 'tests/BTest.php')]);
+        expect(analyzed).toEqual([uriOf('tests/BTest.php').fsPath]);
     });
 
     it('does not look up every missing parent for a file that is none of them', async () => {
@@ -121,7 +122,7 @@ describe('TestIndex listing again', () => {
         await list('tests/ATest.php', 'tests/BTest.php');
         located = [];
 
-        await testIndex.add(URI.file(join(root, 'Helper.php')));
+        await testIndex.add(uriOf('Helper.php'));
 
         expect(located).toEqual([]);
     });

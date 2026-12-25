@@ -16,11 +16,12 @@ import {
     window,
     workspace,
 } from 'vscode';
-import { PHPUnitLinkProvider, TestCommandRegistry } from './Commands';
+import { CommandRegistry } from './Commands';
 import { createParentContainer } from './container';
 import { OpenDocumentWatcher } from './OpenDocumentWatcher';
-import { FileCoverageAdapter } from './TestExecution/FileCoverageAdapter';
-import { TestRunDispatcher } from './TestRunDispatcher';
+import { PHPUnitLinkProvider } from './Output/PHPUnitLinkProvider';
+import { FileCoverageAdapter } from './Run/FileCoverageAdapter';
+import { RunDispatcher } from './RunDispatcher';
 import { WorkspaceFolderManager } from './WorkspaceFolderManager';
 
 export async function activate(context: ExtensionContext) {
@@ -41,11 +42,11 @@ export async function activate(context: ExtensionContext) {
 
     context.subscriptions.push(folderManager.registerFolderChangeListener());
 
-    const dispatcher = parentContainer.get(TestRunDispatcher);
+    const dispatcher = parentContainer.get(RunDispatcher);
     const testRunProfile = createRunProfiles(ctrl, dispatcher);
 
-    const testCommandRegistry = new TestCommandRegistry(folderManager, testRunProfile);
-    registerCommands(context, testCommandRegistry);
+    const commandRegistry = new CommandRegistry(folderManager, testRunProfile);
+    registerCommands(context, commandRegistry);
 
     registerDisposables(context, ctrl, outputChannel, folderManager);
 
@@ -99,7 +100,7 @@ function setupControllerHandlers(
     });
 }
 
-function createRunProfiles(ctrl: TestController, dispatcher: TestRunDispatcher) {
+function createRunProfiles(ctrl: TestController, dispatcher: RunDispatcher) {
     const runHandler = async (request: TestRunRequest, cancellation: CancellationToken) => {
         if (!request.continuous && workspace.getConfiguration('phpunit').get('saveBeforeTest')) {
             await workspace.saveAll(false);
@@ -158,14 +159,14 @@ function createRunProfiles(ctrl: TestController, dispatcher: TestRunDispatcher) 
     return testRunProfile;
 }
 
-function registerCommands(context: ExtensionContext, testCommandRegistry: TestCommandRegistry) {
+function registerCommands(context: ExtensionContext, commandRegistry: CommandRegistry) {
     context.subscriptions.push(
-        testCommandRegistry.reload(),
-        testCommandRegistry.runAll(),
-        testCommandRegistry.runFile(),
-        testCommandRegistry.runTestAtCursor(),
-        testCommandRegistry.runByGroup(),
-        testCommandRegistry.rerun(),
+        commandRegistry.reload(),
+        commandRegistry.runAll(),
+        commandRegistry.runFile(),
+        commandRegistry.runTestAtCursor(),
+        commandRegistry.runByGroup(),
+        commandRegistry.rerun(),
     );
 }
 
