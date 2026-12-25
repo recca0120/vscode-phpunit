@@ -1,26 +1,26 @@
 import {
     type FileCoverageData,
+    type RunCommand,
+    Runner,
+    RunnerEvent,
+    type RunnerProcess,
+    type RunObserver,
     TeamcityEvent,
-    type TestCommand,
-    TestRunner,
-    TestRunnerEvent,
-    type TestRunnerObserver,
-    type TestRunnerProcess,
 } from '@vscode-phpunit/phpunit';
 import type { CancellationToken } from 'vscode-languageserver';
 import type { RunEvent, RunParams } from './protocol';
 
 const REPORTED_EVENTS = [
-    TestRunnerEvent.line,
-    TestRunnerEvent.error,
-    TestRunnerEvent.close,
+    RunnerEvent.line,
+    RunnerEvent.error,
+    RunnerEvent.close,
     ...Object.values(TeamcityEvent),
 ];
 
 export class RunExecutor {
     constructor(
-        private readonly command: TestCommand,
-        private readonly observer: TestRunnerObserver,
+        private readonly command: RunCommand,
+        private readonly observer: RunObserver,
         private readonly report: (event: RunEvent) => void,
     ) {}
 
@@ -28,7 +28,7 @@ export class RunExecutor {
         { tests, knownTestIds }: Pick<RunParams, 'tests' | 'knownTestIds'>,
         cancellation: CancellationToken,
     ): Promise<FileCoverageData[]> {
-        const runner = new TestRunner(knownTestIds);
+        const runner = new Runner(knownTestIds);
         runner.observe(this.observer);
         runner.observe(this.reporter());
         const commands = await this.command.forTests(tests);
@@ -49,7 +49,7 @@ export class RunExecutor {
     }
 
     private async runInTurn(
-        processes: TestRunnerProcess[],
+        processes: RunnerProcess[],
         cancellation: CancellationToken,
     ): Promise<void> {
         for (const process of processes) {
@@ -60,7 +60,7 @@ export class RunExecutor {
         }
     }
 
-    private reporter(): TestRunnerObserver {
+    private reporter(): RunObserver {
         const reported = REPORTED_EVENTS.map((event) => [
             event,
             (result: unknown) => this.report({ event, result } as RunEvent),
@@ -68,7 +68,7 @@ export class RunExecutor {
 
         return {
             ...Object.fromEntries(reported),
-            run: (command) => this.report({ event: TestRunnerEvent.run, result: `${command}` }),
+            run: (command) => this.report({ event: RunnerEvent.run, result: `${command}` }),
         };
     }
 }

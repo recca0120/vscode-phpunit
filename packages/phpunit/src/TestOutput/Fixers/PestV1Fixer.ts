@@ -1,6 +1,6 @@
 import { datasetNaming } from '../../Dataset/DatasetNaming';
 import { toPosixPath } from '../../utils';
-import type { TestResultCache } from '../TestResultCache';
+import type { ResultCache } from '../ResultCache';
 import { TeamcityEvent, type TestResult } from '../types';
 
 const NORMALIZED_DATASET = /\swith\sdata\sset\s"(?:\(|dataset\s")/;
@@ -58,7 +58,7 @@ export const PestV1Fixer = {
         );
     },
 
-    restoreMissingFlowId(cache: TestResultCache, testResult?: TestResult) {
+    restoreMissingFlowId(cache: ResultCache, testResult?: TestResult) {
         if (!testResult) {
             return testResult;
         }

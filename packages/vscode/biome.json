@@ -31,10 +31,10 @@
                                     "initTreeSitter",
                                     "PhpParserAstParser",
                                     "PHPUnitXML",
-                                    "TestCommand",
+                                    "RunCommand",
                                     "TestIndex",
                                     "TestParser",
-                                    "TestRunner",
+                                    "Runner",
                                     "TreeSitterAstParser"
                                 ],
                                 "message": "The language server analyzes and runs the tests."
@@ -68,10 +68,10 @@
                                             "initTreeSitter",
                                             "PhpParserAstParser",
                                             "PHPUnitXML",
-                                            "TestCommand",
+                                            "RunCommand",
                                             "TestIndex",
                                             "TestParser",
-                                            "TestRunner",
+                                            "Runner",
                                             "TreeSitterAstParser"
                                         ],
                                         "message": "The language server analyzes and runs the tests."

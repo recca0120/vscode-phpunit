@@ -2,9 +2,9 @@ import type {
     EventResultMap,
     FileCoverageData,
     Mode,
+    RunnerEvent,
     TeamcityEvent,
     TestDefinition,
-    TestRunnerEvent,
 } from '@vscode-phpunit/phpunit';
 import { NotificationType, RequestType } from 'vscode-languageserver-protocol';
 
@@ -52,8 +52,8 @@ export type RunResult = { coverage: FileCoverageData[]; notRunByOnly: string[] }
 
 type RunEventResults = Pick<
     EventResultMap,
-    TestRunnerEvent.line | TestRunnerEvent.error | TestRunnerEvent.close | TeamcityEvent
-> & { [TestRunnerEvent.run]: string };
+    RunnerEvent.line | RunnerEvent.error | RunnerEvent.close | TeamcityEvent
+> & { [RunnerEvent.run]: string };
 
 export type RunEvent = {
     [K in keyof RunEventResults]: { event: K; result: RunEventResults[K] };

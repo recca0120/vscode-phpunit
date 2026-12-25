@@ -1,10 +1,4 @@
-import {
-    Configuration,
-    Mode,
-    RemotePathMapper,
-    TestCommand,
-    Xdebug,
-} from '@vscode-phpunit/phpunit';
+import { Configuration, Mode, RemotePathMapper, RunCommand, Xdebug } from '@vscode-phpunit/phpunit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WorkspaceFolder } from 'vscode';
 import { debug, Uri } from 'vscode';
@@ -22,7 +16,7 @@ const givenCommand = async (opts?: { mode?: Mode; debuggerConfig?: string }) => 
     if (opts?.mode) {
         xdebug = await new Xdebug(config).setMode(opts.mode);
     }
-    return new TestCommand(config, options, remotePathMapper, xdebug?.options());
+    return new RunCommand(config, options, remotePathMapper, xdebug?.options());
 };
 
 describe('DebugSessionManager', () => {

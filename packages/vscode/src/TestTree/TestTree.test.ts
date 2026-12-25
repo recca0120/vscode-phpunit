@@ -26,7 +26,7 @@ import {
 import { URI } from 'vscode-uri';
 import { AnalyzedTestTree } from '../../test-support/AnalyzedTestTree';
 import { allIds, collectIds, filesOf, toTree } from '../../test-support/testItems';
-import { icon } from './TestItemBuilder';
+import { icon } from './ItemBuilder';
 
 describe('TestTree', () => {
     const root = phpUnitProject('');

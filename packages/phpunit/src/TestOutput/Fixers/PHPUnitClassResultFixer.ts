@@ -1,4 +1,4 @@
-import type { TestResultCache } from '../TestResultCache';
+import type { ResultCache } from '../ResultCache';
 import { TeamcityEvent, type TestResult, type TestStarted } from '../types';
 
 type NamedResult = TestResult & { name: string; flowId: number };
@@ -6,7 +6,7 @@ type NamedResult = TestResult & { name: string; flowId: number };
 export class PHPUnitClassResultFixer {
     private startedClasses = new Set<string>();
 
-    isRepeated(cache: TestResultCache, result: NamedResult): boolean {
+    isRepeated(cache: ResultCache, result: NamedResult): boolean {
         const key = `${result.name}-${result.flowId}`;
 
         if (result.event === TeamcityEvent.testFinished) {
@@ -20,7 +20,7 @@ export class PHPUnitClassResultFixer {
         return true;
     }
 
-    private isStartOfOpenClass(cache: TestResultCache, result: NamedResult): boolean {
+    private isStartOfOpenClass(cache: ResultCache, result: NamedResult): boolean {
         return (
             result.event === TeamcityEvent.testStarted &&
             !(result as TestStarted).locationHint &&

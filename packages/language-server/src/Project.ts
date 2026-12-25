@@ -6,7 +6,7 @@ import {
     type IndexChange,
     Mode,
     PHPUnitXML,
-    TestCommand,
+    RunCommand,
     TestIndex,
     TestParser,
     XmlParseError,
@@ -136,10 +136,10 @@ export class Project {
     private async command(
         mode: RunParams['mode'],
         launch: RunParams['launch'],
-    ): Promise<TestCommand> {
+    ): Promise<RunCommand> {
         await this.load().catch((error) => this.editor.logError(error));
 
-        return TestCommand.create(await this.editor.configurationOf(this.folder), {
+        return RunCommand.create(await this.editor.configurationOf(this.folder), {
             cwd: this.phpUnitXML.root() || this.root,
             folder: this.root,
             mode: mode && Mode[mode],

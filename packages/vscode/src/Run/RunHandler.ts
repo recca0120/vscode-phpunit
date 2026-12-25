@@ -1,4 +1,4 @@
-import { RunObservers, type TestDefinition, TestRunnerEvent } from '@vscode-phpunit/phpunit';
+import { RunnerEvent, RunObservers, type TestDefinition } from '@vscode-phpunit/phpunit';
 import { inject, injectable } from 'inversify';
 import type { RunParams } from 'phpunit-language-server/protocol';
 import {
@@ -118,7 +118,7 @@ export class RunHandler {
         for (const observer of this.observerFactory.create(queue, testRun, notRunByOnly)) {
             observers.observe(observer);
         }
-        observers.emit(TestRunnerEvent.start, undefined);
+        observers.emit(RunnerEvent.start, undefined);
 
         try {
             const result = await this.client.run(
@@ -128,7 +128,7 @@ export class RunHandler {
                 cancellation,
             );
             if (cancellation.isCancellationRequested) {
-                observers.emit(TestRunnerEvent.abort, undefined);
+                observers.emit(RunnerEvent.abort, undefined);
             }
             for (const id of result.notRunByOnly) {
                 notRunByOnly.add(id);
@@ -140,14 +140,14 @@ export class RunHandler {
             if (!(error instanceof ServerStoppedError)) {
                 throw error;
             }
-            observers.emit(TestRunnerEvent.abort, undefined);
+            observers.emit(RunnerEvent.abort, undefined);
             window.showErrorMessage(
                 l10n.t(
                     'PHPUnit: The language server stopped during the run. Tests without a result are shown as skipped.',
                 ),
             );
         } finally {
-            observers.emit(TestRunnerEvent.done, undefined);
+            observers.emit(RunnerEvent.done, undefined);
         }
     }
 

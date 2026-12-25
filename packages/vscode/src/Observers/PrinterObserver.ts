@@ -2,6 +2,7 @@ import type {
     OutputLocation,
     OutputWriter,
     Printer,
+    RunObserver,
     TestConfiguration,
     TestDuration,
     TestFailed,
@@ -11,7 +12,6 @@ import type {
     TestResult,
     TestResultIdentify,
     TestResultSummary,
-    TestRunnerObserver,
     TestRuntime,
     TestStarted,
     TestSuiteFinished,
@@ -19,7 +19,7 @@ import type {
     TestVersion,
 } from '@vscode-phpunit/phpunit';
 
-export class PrinterObserver implements TestRunnerObserver {
+export class PrinterObserver implements RunObserver {
     constructor(
         private writer: OutputWriter,
         private printer: Printer,

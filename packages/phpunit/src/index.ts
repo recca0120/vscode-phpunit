@@ -11,14 +11,14 @@ export {
 export * from './Path';
 export * from './PHPUnitXML';
 export * from './Printer';
-export * from './TestCommand';
+export * from './RunCommand';
+export * from './Runner';
 export * from './TestCoverage';
 export * from './TestHierarchy';
 export { AliasMap } from './TestIdentifier/AliasMap';
 export * from './TestIndex';
 export * from './TestOutput';
 export * from './TestParser';
-export * from './TestRunner';
 export { type TestDefinition, TestType } from './types';
 export { Multimap, semverGte, semverLt } from './utils';
 export { XmlParseError } from './Xml/XmlElement';

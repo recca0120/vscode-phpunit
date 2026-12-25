@@ -16,7 +16,7 @@ import { InheritanceResolver } from './InheritanceResolver';
 import { notRunByOnly } from './notRunByOnly';
 import { PhpFileReader } from './PhpFileReader';
 import { ProviderFiles } from './ProviderFiles';
-import { TestSuiteMatcher } from './TestSuiteMatcher';
+import { SuiteMatcher } from './SuiteMatcher';
 
 export class TestIndex {
     private store = new IndexStore();
@@ -24,7 +24,7 @@ export class TestIndex {
     private classes = new ClassRegistry();
     private inheritance = new InheritanceResolver(this.classes);
     private ownTests = new Map<string, TestFile & { testsuite: string }>();
-    private testSuiteMatcher: TestSuiteMatcher;
+    private suiteMatcher: SuiteMatcher;
     private reader: PhpFileReader;
     private ancestors: AncestorLoader;
     private providerFiles: ProviderFiles;
@@ -35,7 +35,7 @@ export class TestIndex {
         testParser: TestParser,
         private autoload = new ComposerAutoload(() => phpUnitXML.root()),
     ) {
-        this.testSuiteMatcher = new TestSuiteMatcher(phpUnitXML);
+        this.suiteMatcher = new SuiteMatcher(phpUnitXML);
         this.reader = new PhpFileReader(phpUnitXML, testParser);
         this.ancestors = new AncestorLoader(this.classes, this.reader, autoload);
         this.providerFiles = new ProviderFiles(this.reader);
@@ -47,7 +47,7 @@ export class TestIndex {
     }
 
     async add(uri: URI): Promise<IndexChange> {
-        if (this.has(uri) || !this.testSuiteMatcher.testsuiteOf(uri)) {
+        if (this.has(uri) || !this.suiteMatcher.testsuiteOf(uri)) {
             return this.enqueue(() => this.indexNewFile(uri));
         }
 
@@ -81,7 +81,7 @@ export class TestIndex {
     clear(): void {
         this.store.clear();
         this.ownTests.clear();
-        this.testSuiteMatcher.reset();
+        this.suiteMatcher.reset();
         this.classes.clear();
         this.autoload.clear();
         this.providerFiles.clear();
@@ -152,7 +152,7 @@ export class TestIndex {
 
     private async indexFile(uri: URI): Promise<IndexChange> {
         this.providerFiles.forget(uri.fsPath);
-        const testsuite = this.testSuiteMatcher.testsuiteOf(uri);
+        const testsuite = this.suiteMatcher.testsuiteOf(uri);
         if (testsuite) {
             return this.indexTestFile(uri, testsuite);
         }
@@ -183,7 +183,7 @@ export class TestIndex {
 
     private async isSupportFile(uri: URI): Promise<boolean> {
         return (
-            this.testSuiteMatcher.isInTestsuiteDirectory(uri) ||
+            this.suiteMatcher.isInTestsuiteDirectory(uri) ||
             this.classes.declaredIn(uri.fsPath).length > 0 ||
             this.providerFiles.usersOf(uri.fsPath).length > 0 ||
             (await this.ancestors.isWaitingFor(uri.fsPath))
@@ -252,7 +252,7 @@ export class TestIndex {
             return this.storeTests(own.testsuite, uri, await this.resolveTests(own));
         }
 
-        const testsuite = this.testSuiteMatcher.testsuiteOf(uri);
+        const testsuite = this.suiteMatcher.testsuiteOf(uri);
         if (!testsuite) {
             return noChange();
         }

@@ -18,9 +18,9 @@ import type {
 import type { URI } from 'vscode-uri';
 import { ProjectInfo } from '../ProjectInfo';
 import { TYPES } from '../symbols';
-import { TestItemBuilder } from './TestItemBuilder';
-import { TestItemRegistry } from './TestItemRegistry';
-import { icon } from './TestItemText';
+import { ItemBuilder } from './ItemBuilder';
+import { ItemRegistry } from './ItemRegistry';
+import { icon } from './ItemText';
 
 type TestsChange = Pick<IndexChange, 'parsed'> & { deleted: { uri: URI }[] };
 
@@ -36,7 +36,7 @@ const registryKey = (item: TestItem): string => item.uri?.toString() ?? item.id;
 
 @injectable()
 export class TestTree {
-    private readonly registry = new TestItemRegistry();
+    private readonly registry = new ItemRegistry();
     private readonly shownTests = new Map<string, TestDefinition[]>();
     private readonly newDatasets = new Set<TestItem>();
     private folderItem?: TestItem;
@@ -227,7 +227,7 @@ export class TestTree {
     }
 
     private showTests(file: string, tests: TestDefinition[]) {
-        const builder = new TestItemBuilder(this.ctrl, this.rootItems, this.project);
+        const builder = new ItemBuilder(this.ctrl, this.rootItems, this.project);
         for (const [testItem, testDef] of builder.build(tests)) {
             this.registry.register(file, testItem, testDef);
         }

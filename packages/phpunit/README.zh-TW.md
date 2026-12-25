@@ -32,7 +32,7 @@
 }
 ```
 
-只從 `@vscode-phpunit/phpunit` 引用。沒有從 `src/index.ts` 匯出的都是內部實作，例如 `TestCommand` 用來組出命令的 launcher。
+只從 `@vscode-phpunit/phpunit` 引用。沒有從 `src/index.ts` 匯出的都是內部實作，例如 `RunCommand` 用來組出命令的 launcher。
 
 ## 架構
 
@@ -70,13 +70,13 @@
           ┌──────────┼──────────┐
           │                     │
    ┌──────▼───────┐     ┌──────▼───────┐
-   │ TestCommand│     │ TestHierarchy│
+   │ RunCommand│     │ TestHierarchy│
    │ .forTests()   │     │ build…()     │
    │ → 命令列      │     │ → TestNode[] │
    └──────┬───────┘     └──────────────┘
           │
    ┌──────▼───────┐
-   │  TestRunner   │──── 事件 ─────┐
+   │  Runner   │──── 事件 ─────┐
    │  (子程序執行)  │                │
    └──────┬───────┘         ┌──────▼───────┐
           │ stdout          │  Observers   │
@@ -153,11 +153,11 @@ TestDefinition[]
 
 ```typescript
 import {
-  TestCommand,
+  RunCommand,
   Mode,
   RemotePathMapper,
-  TestRunner,
-  TestRunnerEvent,
+  Runner,
+  RunnerEvent,
   TeamcityEvent,
   requiredPestBinary,
   StartupProblem,
@@ -165,15 +165,15 @@ import {
 
 // 1. 每個測試建構一個命令（它的 filter，coverage 模式下各自的 clover 檔）
 const options = { cwd: projectRoot };
-const command = new TestCommand(configuration, options, new RemotePathMapper(options, {}));
-const [testCommand] = await command.forTests([testDefinition]);
+const command = new RunCommand(configuration, options, new RemotePathMapper(options, {}));
+const [runCommand] = await command.forTests([testDefinition]);
 // → php vendor/bin/phpunit --filter=/^.*::(test_add)(( with (data set )?.*)?)?$/ tests/ExampleTest.php --colors=always --teamcity
 // 或由套件依工作目錄、workspace folder 與設定組裝
 // （`paths` 映射與該模式的 Xdebug 選項會自動套用）：
-// const command = await TestCommand.create(configuration, { cwd: projectRoot, folder: workspaceFolder, mode: Mode.debug, launch: { port: 9003 } });
+// const command = await RunCommand.create(configuration, { cwd: projectRoot, folder: workspaceFolder, mode: Mode.debug, launch: { port: 9003 } });
 
 // 2. 建立 runner 並監聽事件
-const runner = new TestRunner();
+const runner = new Runner();
 
 // Teamcity 事件 — 結構化測試結果
 runner.on(TeamcityEvent.testStarted, (result) => {
@@ -195,19 +195,19 @@ runner.on(TeamcityEvent.testResultSummary, (result) => {
 });
 
 // Runner 生命週期事件
-runner.on(TestRunnerEvent.run, (command) => {
+runner.on(RunnerEvent.run, (command) => {
   console.log('命令:', command.toString());
 });
-runner.on(TestRunnerEvent.error, (error) => {
+runner.on(RunnerEvent.error, (error) => {
   requiredPestBinary(error); // Pest 拒絕 PHPUnit binary 時為 'vendor/bin/pest'
   StartupProblem.from(error); // 測試無法啟動時為 { kind: 'containerNotRunning', subject: 'app' }
 });
-runner.on(TestRunnerEvent.close, (code) => {
+runner.on(RunnerEvent.close, (code) => {
   console.log('結束代碼:', code);
 });
 
 // 3. 執行
-const process = runner.run(testCommand);
+const process = runner.run(runCommand);
 await process.run();
 await process.readCoverage(); // coverage 模式下的 FileCoverageData[]，含 methods.declarations
 ```
@@ -217,7 +217,7 @@ await process.readCoverage(); // coverage 模式下的 FileCoverageData[]，含 
 ```
 啟動子程序
   │
-  ├─ TestRunnerEvent.run          (命令已啟動)
+  ├─ RunnerEvent.run          (命令已啟動)
   │
   ├─ TeamcityEvent.testVersion    (PHPUnit 11.5.0)
   ├─ TeamcityEvent.testRuntime    (PHP 8.3.0)
@@ -232,7 +232,7 @@ await process.readCoverage(); // coverage 模式下的 FileCoverageData[]，含 
   ├─ TeamcityEvent.testDuration      (時間: 0.123s, 記憶體: 24MB)
   ├─ TeamcityEvent.testResultSummary (測試: 42, 失敗: 1)
   │
-  └─ TestRunnerEvent.close           (結束代碼)
+  └─ RunnerEvent.close           (結束代碼)
 ```
 
 **各測試類型的 filter 策略：**
@@ -321,7 +321,7 @@ import {
   Printer,
   PRESET_COLLISION,
   type OutputWriter,
-  type TestRunnerObserver,
+  type RunObserver,
 } from '@vscode-phpunit/phpunit';
 
 // 1. 選擇 preset
@@ -340,7 +340,7 @@ const write = (text?: string) => {
 };
 
 // 3. 把 Printer 為每個事件回傳的文字寫出去
-const observer: TestRunnerObserver = {
+const observer: RunObserver = {
   testVersion: (result) => write(printer.testVersion(result)),             // 🚀 PHPUnit 11.5.0
   testSuiteStarted: (result) => write(printer.testSuiteStarted(result)),   // STARTED  App\Tests\ExampleTest
   testFinished: (result) => write(printer.testFinished(result)),           //   ✓ test_add 3 ms

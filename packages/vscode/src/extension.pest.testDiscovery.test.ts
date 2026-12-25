@@ -8,7 +8,7 @@ import { openWorkspace } from '../fakes/openWorkspace';
 import { activateExtension } from '../test-support/harness';
 import { stubs } from '../test-support/support';
 import { childLabels } from '../test-support/testItems';
-import { icon } from './TestTree/TestItemBuilder';
+import { icon } from './TestTree/ItemBuilder';
 
 describe.skipIf(stubs.pest.length === 0)('Pest', () => {
     describe.each(stubs.pest)('Pest $name ($pestVersion)', ({ root, binary, args }) => {

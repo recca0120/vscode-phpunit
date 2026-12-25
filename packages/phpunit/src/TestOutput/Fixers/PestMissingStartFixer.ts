@@ -1,8 +1,8 @@
-import type { TestResultCache } from '../TestResultCache';
+import type { ResultCache } from '../ResultCache';
 import type { TestFailed, TestIgnored } from '../types';
 
 export const PestMissingStartFixer = {
-    assignIdWithoutTestStarted(cache: TestResultCache, testResult: TestFailed | TestIgnored) {
+    assignIdWithoutTestStarted(cache: ResultCache, testResult: TestFailed | TestIgnored) {
         if (testResult.id) {
             return testResult;
         }
@@ -32,7 +32,7 @@ function idFromFirstDetail(
 }
 
 function idFromPreviousResult(
-    cache: TestResultCache,
+    cache: ResultCache,
     testResult: TestFailed | TestIgnored,
 ): (TestFailed | TestIgnored) | undefined {
     const pattern = /^(pest_qn|file):\/\//;

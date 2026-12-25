@@ -1,5 +1,5 @@
 import type {
-    TestRunnerObserver,
+    RunObserver,
     TestStarted,
     TestSuiteFinished,
     TestSuiteStarted,
@@ -9,7 +9,7 @@ import type { TestTree } from '../TestTree/TestTree';
 
 const isSuiteOfOneTest = (id?: string): id is string => !!id?.includes('::');
 
-export class DatasetObserver implements TestRunnerObserver {
+export class DatasetObserver implements RunObserver {
     private readonly openSuites = new Map<number, TestSuiteStarted>();
 
     constructor(

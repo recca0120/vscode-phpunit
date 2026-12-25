@@ -3,9 +3,9 @@ import {
     type PresetName,
     Printer,
     type PrinterFormat,
+    type RunObserver,
     resolveFormat,
     type TestDefinition,
-    type TestRunnerObserver,
 } from '@vscode-phpunit/phpunit';
 import { inject, injectable } from 'inversify';
 import type { OutputChannel, TestItem, TestRun } from 'vscode';
@@ -16,8 +16,8 @@ import { DatasetObserver } from './DatasetObserver';
 import { DebugOutputObserver } from './DebugOutputObserver';
 import { ErrorDialogObserver } from './ErrorDialogObserver';
 import { PrinterObserver } from './PrinterObserver';
-import { TestResultObserver } from './TestResultObserver';
-import { TestRunWriter } from './Writers';
+import { ResultObserver } from './ResultObserver';
+import { RunWriter } from './Writers';
 
 @injectable()
 export class ObserverFactory {
@@ -31,7 +31,7 @@ export class ObserverFactory {
         queue: Map<TestDefinition, TestItem>,
         testRun: TestRun,
         notRunByOnly: ReadonlySet<string>,
-    ): TestRunnerObserver[] {
+    ): RunObserver[] {
         const testItemById = new AliasMap<TestItem>(
             [...queue.values()].map((item) => [item.id, item]),
         );
@@ -42,9 +42,9 @@ export class ObserverFactory {
 
         return [
             new DatasetObserver(this.testTree, testItemById),
-            new TestResultObserver(queue, testRun, testItemById, notRunByOnly),
+            new ResultObserver(queue, testRun, testItemById, notRunByOnly),
             new DebugOutputObserver(this.outputChannel, this.configuration, testItemById),
-            new PrinterObserver(new TestRunWriter(testRun, testItemById), new Printer(format)),
+            new PrinterObserver(new RunWriter(testRun, testItemById), new Printer(format)),
             new ErrorDialogObserver(this.configuration, this.outputChannel),
         ];
     }
