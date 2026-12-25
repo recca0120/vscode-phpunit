@@ -42,9 +42,7 @@ export class ObserverFactory {
 
         return [
             new DatasetObserver(this.testTree, testItemById),
-            new TestResultObserver(queue, testRun, testItemById, (queued) =>
-                queued.filter(({ id }) => notRunByOnly.has(id)),
-            ),
+            new TestResultObserver(queue, testRun, testItemById, notRunByOnly),
             new DebugOutputObserver(this.outputChannel, this.configuration, testItemById),
             new PrinterObserver(new TestRunWriter(testRun, testItemById), new Printer(format)),
             new ErrorDialogObserver(this.configuration, this.outputChannel),
