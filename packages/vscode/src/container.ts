@@ -11,16 +11,16 @@ import {
 import { Configuration } from './Configuration';
 import { PHPUnitClient } from './LanguageClient/PHPUnitClient';
 import { ObserverFactory } from './Observers';
-import { Project } from './Project';
+import { ProjectInfo } from './ProjectInfo';
+import { RunDispatcher } from './RunDispatcher';
+import { TYPES } from './symbols';
 import {
+    ContinuousRunManager,
     DebugSessionManager,
-    TestQueueBuilder,
-    TestRunHandler,
-    TestWatchManager,
+    RunHandler,
+    RunQueueBuilder,
 } from './TestExecution';
-import { TestRunDispatcher } from './TestRunDispatcher';
 import { TestTree } from './TestTree';
-import { TYPES } from './types';
 import { WorkspaceFolderManager } from './WorkspaceFolderManager';
 
 export function createParentContainer(
@@ -41,7 +41,7 @@ export function createParentContainer(
         .toConstantValue((folder: WorkspaceFolder) => createChildContainer(container, folder));
 
     container.bind(WorkspaceFolderManager).toSelf().inSingletonScope();
-    container.bind(TestRunDispatcher).toSelf().inSingletonScope();
+    container.bind(RunDispatcher).toSelf().inSingletonScope();
     return container;
 }
 
@@ -51,7 +51,7 @@ function createChildContainer(parent: Container, workspaceFolder: WorkspaceFolde
     child.bind(TYPES.WorkspaceFolder).toConstantValue(workspaceFolder);
     child.bind(TYPES.FileChangedEmitter).toConstantValue(new EventEmitter<Uri>());
 
-    child.bind(Project).toConstantValue(new Project(workspaceFolder.uri.fsPath));
+    child.bind(ProjectInfo).toConstantValue(new ProjectInfo(workspaceFolder.uri.fsPath));
 
     child
         .bind(Configuration)
@@ -62,9 +62,9 @@ function createChildContainer(parent: Container, workspaceFolder: WorkspaceFolde
 
     child.bind(ObserverFactory).toSelf().inSingletonScope();
     child.bind(TestTree).toSelf().inSingletonScope();
-    child.bind(TestQueueBuilder).toSelf().inSingletonScope();
+    child.bind(RunQueueBuilder).toSelf().inSingletonScope();
     child.bind(DebugSessionManager).toSelf().inSingletonScope();
-    child.bind(TestRunHandler).toSelf().inSingletonScope();
-    child.bind(TestWatchManager).toSelf().inSingletonScope();
+    child.bind(RunHandler).toSelf().inSingletonScope();
+    child.bind(ContinuousRunManager).toSelf().inSingletonScope();
     return child;
 }

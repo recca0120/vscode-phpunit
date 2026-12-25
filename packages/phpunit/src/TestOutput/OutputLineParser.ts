@@ -1,11 +1,10 @@
+import { DurationParser } from './DurationParser';
 import { LabeledValueParser } from './LabeledValueParser';
 import type { LineParser } from './LineParser';
 import { LocationHintParserFactory } from './LocationHint/LocationHintParserFactory';
 import type { Teamcity } from './parseTeamcity';
 import { parseTeamcity } from './parseTeamcity';
-import { TestDurationParser } from './TestDurationParser';
-import { TestResultSummaryParser } from './TestResultSummaryParser';
-import { TestVersionParser } from './TestVersionParser';
+import { SummaryParser } from './SummaryParser';
 import {
     TeamcityEvent,
     type TestConfiguration,
@@ -13,6 +12,7 @@ import {
     type TestResult,
     type TestRuntime,
 } from './types';
+import { VersionParser } from './VersionParser';
 
 export class OutputLineParser implements LineParser<TestResult | undefined> {
     constructor(private readonly root?: string) {}
@@ -20,12 +20,12 @@ export class OutputLineParser implements LineParser<TestResult | undefined> {
     private readonly pattern = /^.*#+teamcity/;
     private readonly filePattern = /(\s+)?(?<file>.+):(?<line>\d+)$/;
     private readonly parsers = [
-        new TestVersionParser(),
+        new VersionParser(),
         new LabeledValueParser<TestRuntime>('Runtime', TeamcityEvent.testRuntime),
         new LabeledValueParser<TestConfiguration>('Configuration', TeamcityEvent.testConfiguration),
         new LabeledValueParser<TestProcesses>('Processes', TeamcityEvent.testProcesses),
-        new TestDurationParser(),
-        new TestResultSummaryParser(),
+        new DurationParser(),
+        new SummaryParser(),
     ];
 
     public is(text: string): boolean {

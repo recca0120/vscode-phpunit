@@ -2,7 +2,7 @@ import { camelCase } from '../utils';
 import type { LineParser } from './LineParser';
 import { TeamcityEvent, type TestResultSummary } from './types';
 
-export class TestResultSummaryParser implements LineParser<TestResultSummary> {
+export class SummaryParser implements LineParser<TestResultSummary> {
     private readonly pattern = (() => {
         const items = [
             'Error(s)?',

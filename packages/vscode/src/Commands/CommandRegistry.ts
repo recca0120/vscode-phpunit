@@ -13,7 +13,7 @@ import {
 import type { WorkspaceFolderContext } from '../WorkspaceFolderContext';
 import type { WorkspaceFolderManager } from '../WorkspaceFolderManager';
 
-export class TestCommandRegistry {
+export class CommandRegistry {
     constructor(
         private folderManager: WorkspaceFolderManager,
         private testRunProfile: TestRunProfile,

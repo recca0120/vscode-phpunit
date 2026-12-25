@@ -9,10 +9,10 @@ import {
 } from 'vscode';
 import { URI } from 'vscode-uri';
 import { Configuration } from './Configuration';
-import { Project } from './Project';
-import { TestRunHandler, TestWatchManager } from './TestExecution';
+import { ProjectInfo } from './ProjectInfo';
+import { TYPES } from './symbols';
+import { ContinuousRunManager, RunHandler } from './TestExecution';
 import { TestTree } from './TestTree';
-import { TYPES } from './types';
 
 export class WorkspaceFolderContext {
     constructor(private readonly container: Container) {}
@@ -29,20 +29,20 @@ export class WorkspaceFolderContext {
         return this.container.get(Configuration);
     }
 
-    get project(): Project {
-        return this.container.get(Project);
+    get project(): ProjectInfo {
+        return this.container.get(ProjectInfo);
     }
 
     get tree(): TestTree {
         return this.container.get(TestTree);
     }
 
-    get watchManager(): TestWatchManager {
-        return this.container.get(TestWatchManager);
+    get watchManager(): ContinuousRunManager {
+        return this.container.get(ContinuousRunManager);
     }
 
-    get runHandler(): TestRunHandler {
-        return this.container.get(TestRunHandler);
+    get runHandler(): RunHandler {
+        return this.container.get(RunHandler);
     }
 
     attach(ctrl: TestController, multiRoot: boolean): void {

@@ -10,8 +10,8 @@ import {
 import { inject, injectable } from 'inversify';
 import type { OutputChannel, TestItem, TestRun } from 'vscode';
 import { Configuration } from '../Configuration';
+import { TYPES } from '../symbols';
 import { TestTree } from '../TestTree/TestTree';
-import { TYPES } from '../types';
 import { DatasetObserver } from './DatasetObserver';
 import { DebugOutputObserver } from './DebugOutputObserver';
 import { ErrorDialogObserver } from './ErrorDialogObserver';

@@ -9,19 +9,19 @@ import {
     type Uri,
     window,
 } from 'vscode';
+import { TYPES } from '../symbols';
 import { TestTree } from '../TestTree';
-import { TYPES } from '../types';
-import { TestRunHandler } from './TestRunHandler';
+import { RunHandler } from './RunHandler';
 
 @injectable()
-export class TestWatchManager {
+export class ContinuousRunManager {
     private watchAllProfile: TestRunProfile | undefined;
     private isWatchingAll = false;
     private watchingTests = new Map<TestItem, TestRunProfile | undefined>();
     private pendingRun = Promise.resolve();
 
     constructor(
-        @inject(TestRunHandler) private handler: TestRunHandler,
+        @inject(RunHandler) private handler: RunHandler,
         @inject(TestTree) private testTree: TestTree,
         @inject(TYPES.FileChangedEmitter) private fileChangedEmitter: EventEmitter<Uri>,
     ) {}

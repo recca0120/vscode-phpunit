@@ -10,7 +10,7 @@ import { generateXML, pestProject, phpUnitProject } from '@vscode-phpunit/phpuni
 import { beforeEach, describe, expect, it } from 'vitest';
 import { type TestController, type TestItem, tests } from 'vscode';
 import { toTree } from '../../test-support/testItems';
-import { icon, TestHierarchyBuilder } from './TestHierarchyBuilder';
+import { icon, TestItemBuilder } from './TestItemBuilder';
 
 type TestFile = {
     testsuite: { name: string; path: string };
@@ -51,7 +51,7 @@ const testsuitesXml = (testFiles: TestFile[]) => {
         .join('');
 };
 
-describe('TestHierarchyBuilder', () => {
+describe('TestItemBuilder', () => {
     let ctrl: TestController;
 
     const givenTestFiles = (testFiles: TestFile[], configurationFile: string) => {
@@ -62,7 +62,7 @@ describe('TestHierarchyBuilder', () => {
 
         const astParser = new ChainAstParser([new TreeSitterAstParser(), new PhpParserAstParser()]);
         const testParser = new TestParser(phpUnitXml, astParser);
-        const builder = new TestHierarchyBuilder(ctrl, ctrl.items, phpUnitXml);
+        const builder = new TestItemBuilder(ctrl, ctrl.items, phpUnitXml);
         for (const { testsuite, file, code } of testFiles) {
             const result = testParser.parse(code, file, testsuite.name);
             if (result) {
@@ -198,7 +198,7 @@ class GroupTest extends TestCase
                 methodName: name,
                 file: pestProject('tests/OrderTest.php'),
             });
-            const builder = new TestHierarchyBuilder(ctrl);
+            const builder = new TestItemBuilder(ctrl);
 
             builder.build([method('first')]);
             builder.build([method('second')]);
@@ -224,7 +224,7 @@ class GroupTest extends TestCase
         });
 
         it('tags a test with its own testsuite, which its children do not take over', () => {
-            new TestHierarchyBuilder(ctrl).build([
+            new TestItemBuilder(ctrl).build([
                 {
                     type: TestType.class,
                     id: 'Tests\\SuiteTest',

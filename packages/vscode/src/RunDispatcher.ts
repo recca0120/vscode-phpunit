@@ -4,7 +4,7 @@ import type { WorkspaceFolderContext } from './WorkspaceFolderContext';
 import { WorkspaceFolderManager } from './WorkspaceFolderManager';
 
 @injectable()
-export class TestRunDispatcher {
+export class RunDispatcher {
     constructor(@inject(WorkspaceFolderManager) private folderManager: WorkspaceFolderManager) {}
 
     async dispatch(request: TestRunRequest, cancellation: CancellationToken): Promise<void> {

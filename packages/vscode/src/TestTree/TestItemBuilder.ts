@@ -30,7 +30,7 @@ const tagsOf = (node: TestNode): TestTag[] => {
     ].map((tag) => new TestTag(tag));
 };
 
-export class TestHierarchyBuilder {
+export class TestItemBuilder {
     private testData = new Map<TestItem, TestDefinition>();
 
     constructor(

@@ -1,6 +1,6 @@
 import { type TestDefinition, TestType } from '@vscode-phpunit/phpunit';
 import type { TestItem } from 'vscode';
-import { GROUP_TAG_PREFIX } from './TestHierarchyBuilder';
+import { GROUP_TAG_PREFIX } from './TestItemBuilder';
 
 type Entry = { item: TestItem; definition: TestDefinition };
 

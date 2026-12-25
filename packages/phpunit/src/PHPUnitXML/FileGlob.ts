@@ -4,7 +4,7 @@ import { URI } from 'vscode-uri';
 import { toPosixPath } from '../utils';
 import type { TestSuite } from './PHPUnitXML';
 
-export class TestGlobPattern {
+export class FileGlob {
     private readonly relativePath: string;
 
     constructor(
@@ -12,7 +12,7 @@ export class TestGlobPattern {
         private testPath: string,
         private items: string[] = [],
     ) {
-        this.relativePath = TestGlobPattern.normalizePath(relative(this.root, this.testPath));
+        this.relativePath = FileGlob.normalizePath(relative(this.root, this.testPath));
     }
 
     private static normalizePath(...paths: string[]) {
@@ -25,7 +25,7 @@ export class TestGlobPattern {
             args.push(`**/*${extension}`);
         }
 
-        this.items.push(TestGlobPattern.normalizePath(...args));
+        this.items.push(FileGlob.normalizePath(...args));
     }
 
     matches(path: string): boolean {

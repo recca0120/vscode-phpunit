@@ -4,7 +4,7 @@ import type { TestItem, TestItemCollection, TestRun, TestRunRequest } from 'vsco
 import { TestTree } from '../TestTree';
 
 @injectable()
-export class TestQueueBuilder {
+export class RunQueueBuilder {
     constructor(@inject(TestTree) private testTree: TestTree) {}
 
     async build(

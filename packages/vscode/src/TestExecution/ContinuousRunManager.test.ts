@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CancellationTokenSource, EventEmitter, TestRunRequest, Uri, window } from 'vscode';
-import type { TestRunHandler } from '../TestExecution';
+import type { RunHandler } from '../TestExecution';
 import type { TestTree } from '../TestTree';
-import { TestWatchManager } from './TestWatchManager';
+import { ContinuousRunManager } from './ContinuousRunManager';
 
 function createMockHandler() {
-    return { startTestRun: vi.fn().mockResolvedValue(undefined) } satisfies Partial<TestRunHandler>;
+    return { startTestRun: vi.fn().mockResolvedValue(undefined) } satisfies Partial<RunHandler>;
 }
 
 function createMockTestTree() {
@@ -14,17 +14,17 @@ function createMockTestTree() {
     } satisfies Partial<TestTree> as unknown as TestTree;
 }
 
-describe('TestWatchManager', () => {
+describe('ContinuousRunManager', () => {
     let handler: ReturnType<typeof createMockHandler>;
     let testTree: TestTree;
     let emitter: EventEmitter<Uri>;
-    let manager: TestWatchManager;
+    let manager: ContinuousRunManager;
 
     beforeEach(() => {
         handler = createMockHandler();
         testTree = createMockTestTree();
         emitter = new EventEmitter<Uri>();
-        manager = new TestWatchManager(handler as unknown as TestRunHandler, testTree, emitter);
+        manager = new ContinuousRunManager(handler as unknown as RunHandler, testTree, emitter);
         manager.setupFileChangeListener();
     });
 

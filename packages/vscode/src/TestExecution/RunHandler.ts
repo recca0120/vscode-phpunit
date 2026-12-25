@@ -16,14 +16,14 @@ import {
 import { Configuration } from '../Configuration';
 import { PHPUnitClient, ServerStoppedError } from '../LanguageClient/PHPUnitClient';
 import { ObserverFactory } from '../Observers';
+import { TYPES } from '../symbols';
 import { TestTree } from '../TestTree';
-import { TYPES } from '../types';
 import { DebugSessionManager } from './DebugSessionManager';
 import { FileCoverageAdapter } from './FileCoverageAdapter';
-import { TestQueueBuilder } from './TestQueueBuilder';
+import { RunQueueBuilder } from './RunQueueBuilder';
 
 @injectable()
-export class TestRunHandler {
+export class RunHandler {
     private previousRequest: TestRunRequest | undefined;
     private lastRunAt = 0;
 
@@ -33,7 +33,7 @@ export class TestRunHandler {
         @inject(TYPES.WorkspaceFolder) private workspaceFolder: WorkspaceFolder,
         @inject(TestTree) private testTree: TestTree,
         @inject(ObserverFactory) private observerFactory: ObserverFactory,
-        @inject(TestQueueBuilder) private testQueueBuilder: TestQueueBuilder,
+        @inject(RunQueueBuilder) private runQueueBuilder: RunQueueBuilder,
         @inject(DebugSessionManager) private debugSession: DebugSessionManager,
         @inject(PHPUnitClient) private client: PHPUnitClient,
     ) {}
@@ -109,8 +109,8 @@ export class TestRunHandler {
         const testRun = this.ctrl.createTestRun(request);
         const items = include ?? request.include;
         const queue = items
-            ? await this.testQueueBuilder.build(items, request, undefined, testRun)
-            : await this.testQueueBuilder.buildFromCollection(this.ctrl.items, request, testRun);
+            ? await this.runQueueBuilder.build(items, request, undefined, testRun)
+            : await this.runQueueBuilder.buildFromCollection(this.ctrl.items, request, testRun);
         const knownTestIds = [...queue.keys()].map(({ id }) => id);
 
         const observers = new RunObservers();

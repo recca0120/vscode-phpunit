@@ -10,7 +10,7 @@ import { activateExtension } from '../test-support/harness';
 import { expectSpawned } from '../test-support/process';
 import { stubs } from '../test-support/support';
 import { findItem } from '../test-support/testItems';
-import { icon } from './TestTree/TestHierarchyBuilder';
+import { icon } from './TestTree/TestItemBuilder';
 
 let context: ExtensionContext;
 

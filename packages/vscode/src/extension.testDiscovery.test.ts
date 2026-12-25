@@ -7,7 +7,7 @@ import { openWorkspace } from '../fakes/openWorkspace';
 import { activateExtension } from '../test-support/harness';
 import { stubs } from '../test-support/support';
 import { childIds, childLabels, countItems, findItem } from '../test-support/testItems';
-import { icon } from './TestTree/TestHierarchyBuilder';
+import { icon } from './TestTree/TestItemBuilder';
 
 describe.each(stubs.phpUnit)('PHPUnit $name ($phpUnitVersion)', ({ root, binary, args }) => {
     let context: ExtensionContext;

@@ -1,13 +1,13 @@
 import {
     type ComposerAutoload,
     type ConfigurationFilesPattern,
+    FileGlob,
     type PHPUnitXML,
-    TestGlobPattern,
 } from '@vscode-phpunit/phpunit';
 import { URI } from 'vscode-uri';
 import type { FilePattern } from './protocol';
 
-const toFilePattern = (pattern: TestGlobPattern): FilePattern => {
+const toFilePattern = (pattern: FileGlob): FilePattern => {
     const { uri, pattern: glob } = pattern.toRelativePattern();
 
     return { baseUri: uri.toString(), pattern: glob };
@@ -15,9 +15,9 @@ const toFilePattern = (pattern: TestGlobPattern): FilePattern => {
 
 export class ProjectFiles {
     private constructor(
-        private readonly tests: TestGlobPattern,
-        private readonly excluded: TestGlobPattern,
-        private readonly sources: TestGlobPattern,
+        private readonly tests: FileGlob,
+        private readonly excluded: FileGlob,
+        private readonly sources: FileGlob,
         private readonly configuration: ConfigurationFilesPattern,
     ) {}
 
@@ -66,6 +66,6 @@ export class ProjectFiles {
     isConfiguration({ fsPath }: URI): boolean {
         const { base, pattern } = this.configuration;
 
-        return new TestGlobPattern(base, base, [pattern]).matches(fsPath);
+        return new FileGlob(base, base, [pattern]).matches(fsPath);
     }
 }

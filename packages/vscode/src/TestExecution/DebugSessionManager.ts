@@ -1,7 +1,7 @@
 import { inject, injectable } from 'inversify';
 import type { DebugSession, WorkspaceFolder } from 'vscode';
 import { debug } from 'vscode';
-import { TYPES } from '../types';
+import { TYPES } from '../symbols';
 
 type Xdebug = { isEnabled(): boolean; port?: number };
 

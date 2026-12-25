@@ -17,7 +17,7 @@ const REPORTED_EVENTS = [
     ...Object.values(TeamcityEvent),
 ];
 
-export class TestRun {
+export class RunExecutor {
     constructor(
         private readonly command: TestCommand,
         private readonly observer: TestRunnerObserver,

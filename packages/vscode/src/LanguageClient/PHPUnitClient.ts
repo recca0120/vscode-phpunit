@@ -39,8 +39,8 @@ import {
     State,
     TransportKind,
 } from 'vscode-languageclient/node';
+import { leaveUnsetBinaryOut } from './leaveUnsetBinaryOut';
 import { TypingPause } from './TypingPause';
-import { leaveUnsetBinaryOut } from './unsetBinary';
 
 const toRelativePattern = ({ baseUri, pattern }: FilePattern) =>
     new RelativePattern(Uri.parse(baseUri), pattern);

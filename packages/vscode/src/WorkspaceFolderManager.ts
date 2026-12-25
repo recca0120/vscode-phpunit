@@ -12,8 +12,8 @@ import {
     workspace,
 } from 'vscode';
 import { PHPUnitClient } from './LanguageClient/PHPUnitClient';
-import type { ChildContainerFactory } from './types';
-import { TYPES } from './types';
+import type { ChildContainerFactory } from './symbols';
+import { TYPES } from './symbols';
 import { WorkspaceFolderContext } from './WorkspaceFolderContext';
 
 @injectable()

@@ -1,4 +1,4 @@
+export * from './ContinuousRunManager';
 export * from './DebugSessionManager';
-export * from './TestQueueBuilder';
-export * from './TestRunHandler';
-export * from './TestWatchManager';
+export * from './RunHandler';
+export * from './RunQueueBuilder';

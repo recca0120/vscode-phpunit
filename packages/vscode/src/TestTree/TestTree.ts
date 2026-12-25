@@ -16,9 +16,9 @@ import type {
     Uri,
 } from 'vscode';
 import type { URI } from 'vscode-uri';
-import { Project } from '../Project';
-import { TYPES } from '../types';
-import { TestHierarchyBuilder } from './TestHierarchyBuilder';
+import { ProjectInfo } from '../ProjectInfo';
+import { TYPES } from '../symbols';
+import { TestItemBuilder } from './TestItemBuilder';
 import { TestItemRegistry } from './TestItemRegistry';
 import { icon } from './TestItemText';
 
@@ -43,7 +43,7 @@ export class TestTree {
 
     constructor(
         @inject(TYPES.TestController) private ctrl: TestController,
-        @inject(Project) private project: TestSuites,
+        @inject(ProjectInfo) private project: TestSuites,
     ) {}
 
     get rootItems(): TestItemCollection {
@@ -227,7 +227,7 @@ export class TestTree {
     }
 
     private showTests(file: string, tests: TestDefinition[]) {
-        const builder = new TestHierarchyBuilder(this.ctrl, this.rootItems, this.project);
+        const builder = new TestItemBuilder(this.ctrl, this.rootItems, this.project);
         for (const [testItem, testDef] of builder.build(tests)) {
             this.registry.register(file, testItem, testDef);
         }

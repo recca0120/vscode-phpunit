@@ -13,12 +13,12 @@ import { type TestController, TestRunRequest, tests } from 'vscode';
 import { URI } from 'vscode-uri';
 import { AnalyzedTestTree } from '../../test-support/AnalyzedTestTree';
 import { childrenOf } from '../../test-support/testItems';
-import { TestQueueBuilder } from './TestQueueBuilder';
+import { RunQueueBuilder } from './RunQueueBuilder';
 
-describe('TestQueueBuilder', () => {
+describe('RunQueueBuilder', () => {
     let ctrl: TestController;
     let testTree: AnalyzedTestTree;
-    let builder: TestQueueBuilder;
+    let builder: RunQueueBuilder;
     const phpUnitXML = new PHPUnitXML();
 
     beforeEach(() => {
@@ -35,7 +35,7 @@ describe('TestQueueBuilder', () => {
         const astParser = new ChainAstParser([new TreeSitterAstParser(), new PhpParserAstParser()]);
         const testParser = new TestParser(phpUnitXML, astParser);
         testTree = new AnalyzedTestTree(ctrl, phpUnitXML, new TestIndex(phpUnitXML, testParser));
-        builder = new TestQueueBuilder(testTree);
+        builder = new RunQueueBuilder(testTree);
     });
 
     it('should enqueue test items during build when testRun is provided', async () => {

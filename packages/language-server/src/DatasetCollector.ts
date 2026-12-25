@@ -5,7 +5,7 @@ import type {
     TestStarted,
 } from '@vscode-phpunit/phpunit';
 
-export class DataSetObserver implements TestRunnerObserver {
+export class DatasetCollector implements TestRunnerObserver {
     constructor(
         private readonly index: TestIndex,
         private readonly announce: (parentId: string, test: TestDefinition) => void,
