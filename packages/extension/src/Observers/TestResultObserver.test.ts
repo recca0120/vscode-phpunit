@@ -8,7 +8,6 @@ import type {
     TestSuiteStarted,
 } from '@vscode-phpunit/phpunit';
 import {
-    AliasMap,
     finalizeResult,
     RemotePathMapper,
     TestOutputParser,
@@ -44,8 +43,8 @@ function createTestFailed(overrides: Partial<TestFailed> = {}): TestFailed {
     };
 }
 
-function buildTestItemById(items: TestItem[]): AliasMap<TestItem> {
-    return new AliasMap(items.map((item) => [item.id, item]));
+function buildTestItemById(items: TestItem[]): Map<string, TestItem> {
+    return new Map(items.map((item) => [item.id, item]));
 }
 
 function createTestDefinition(overrides: Partial<TestDefinition> = {}): TestDefinition {
@@ -318,51 +317,7 @@ describe('TestResultObserver', () => {
         expect(message.stackTrace).toBeUndefined();
     });
 
-    it('should find parent item via truncated alias when Pest v3 truncates testSuiteStarted name', () => {
-        const parentItem = ctrl.createTestItem(
-            'tests/Unit/SampleTests.php::`something` \u2192 it should detect OK but does not',
-            'it should detect OK but does not',
-            Uri.file('/project/tests/SampleTests.php'),
-        );
-        const obs = new TestResultObserver(
-            queue,
-            testRun,
-            buildTestItemById([testItem, parentItem]),
-        );
-
-        obs.testSuiteStarted({
-            event: 'testSuiteStarted' as unknown as TeamcityEvent,
-            id: 'tests/Unit/SampleTests.php::`something` \u2192 it should detect OK but does n',
-            flowId: 1,
-            name: '`something` \u2192 it should detect OK but does n',
-        } as unknown as TestSuiteStarted);
-
-        expect(testRun.started).toHaveBeenCalledWith(parentItem);
-    });
-
-    it('should mark parent passed via truncated alias when Pest v3 truncates testSuiteFinished name', () => {
-        const parentItem = ctrl.createTestItem(
-            'tests/Unit/SampleTests.php::`something` \u2192 it should detect OK but does not',
-            'it should detect OK but does not',
-            Uri.file('/project/tests/SampleTests.php'),
-        );
-        const obs = new TestResultObserver(
-            queue,
-            testRun,
-            buildTestItemById([testItem, parentItem]),
-        );
-
-        obs.testSuiteFinished({
-            event: 'testSuiteFinished' as unknown as TeamcityEvent,
-            id: 'tests/Unit/SampleTests.php::`something` \u2192 it should detect OK but does n',
-            flowId: 1,
-            name: '`something` \u2192 it should detect OK but does n',
-        } as unknown as TestSuiteFinished);
-
-        expect(testRun.passed).toHaveBeenCalledWith(parentItem);
-    });
-
-    it('should not match arch test item when runtime id differs from truncated alias', () => {
+    it('should not match arch test item when the reported id has no trailing space', () => {
         const parentItem = ctrl.createTestItem(
             'tests/Unit/ArchTest.php::preset  \u2192 php ',
             'preset  \u2192 php ',

@@ -1,5 +1,4 @@
 import {
-    AliasMap,
     type IConfiguration,
     type PresetName,
     Printer,
@@ -31,7 +30,7 @@ export class ObserverFactory {
     ) {}
 
     create(queue: Map<TestDefinition, TestItem>, testRun: TestRun): TestRunnerObserver[] {
-        const testItemById = new AliasMap<TestItem>(
+        const testItemById = new Map<string, TestItem>(
             [...queue.values()].map((item) => [item.id, item]),
         );
         const format = resolveFormat(
