@@ -94,6 +94,7 @@ export interface RecordedTestRun {
     skipped: number;
     skippedIds: string[];
     messages: Map<string, string>;
+    failureLocations: Map<string, { file: string; line: number }>;
     ended: boolean;
     request: vscode.TestRunRequest;
     run: vscode.TestRun;
@@ -114,13 +115,14 @@ export function recordTestRuns(ctrl: vscode.TestController) {
             skipped: 0,
             skippedIds: [],
             messages: new Map(),
+            failureLocations: new Map(),
             ended: false,
             request: args[0],
             run,
             coverage: [],
         };
         runs.push(recorded);
-        const rememberMessage = (
+        const rememberFailure = (
             item: vscode.TestItem,
             message: vscode.TestMessage | readonly vscode.TestMessage[],
         ) => {
@@ -130,6 +132,13 @@ export function recordTestRuns(ctrl: vscode.TestController) {
                 .join('\n');
             if (text) {
                 recorded.messages.set(item.id, text);
+            }
+            const [{ location }] = [message].flat() as vscode.TestMessage[];
+            if (location) {
+                recorded.failureLocations.set(item.id, {
+                    file: location.uri.toString(),
+                    line: location.range.start.line,
+                });
             }
         };
         const { passed, failed, errored, skipped, end, addCoverage } = run;
@@ -141,13 +150,13 @@ export function recordTestRuns(ctrl: vscode.TestController) {
         run.failed = (...a) => {
             recorded.failed++;
             recorded.failedIds.push(a[0].id);
-            rememberMessage(a[0], a[1]);
+            rememberFailure(a[0], a[1]);
             failed.apply(run, a);
         };
         run.errored = (...a) => {
             recorded.failed++;
             recorded.erroredIds.push(a[0].id);
-            rememberMessage(a[0], a[1]);
+            rememberFailure(a[0], a[1]);
             errored.apply(run, a);
         };
         run.addCoverage = (fileCoverage) => {
