@@ -25,7 +25,7 @@
 
 ### packages/language-server
 
-以 `@vscode-phpunit/phpunit` 為基礎的語言伺服器。它分析每個 workspace 資料夾的測試、在檔案變更時保持更新、執行與取消測試，並讀取涵蓋率。它不能 import `vscode`，之後其他編輯器才能使用。Extension 每個視窗啟動一個伺服器，兩者之間的訊息定義在 `src/protocol.ts`。
+以 `@vscode-phpunit/phpunit` 為基礎的語言伺服器。它分析每個 workspace 資料夾的測試、在檔案變更時保持更新、執行與取消測試，並讀取涵蓋率。它不能 import `vscode`，之後其他編輯器才能使用。Extension 每個視窗啟動一個伺服器，兩者之間的訊息定義在 `src/protocol.ts`，說明在它的 [README](packages/language-server/README.zh-TW.md)。
 
 - **建置**：由 extension 打包至 `dist/server.js`
 - **測試**：Vitest，只測 extension 驗收測試沒有涵蓋的部分

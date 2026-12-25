@@ -25,7 +25,7 @@ Core library that parses PHPUnit/Pest test files (via tree-sitter WASM, with php
 
 ### packages/language-server
 
-Language server built on `@vscode-phpunit/phpunit`. It analyzes the tests of each workspace folder, keeps them up to date while files change, runs and cancels them, and reads the coverage. It must not import `vscode`, so that other editors can use it later. The extension starts one server per window; the messages between them are defined in `src/protocol.ts`.
+Language server built on `@vscode-phpunit/phpunit`. It analyzes the tests of each workspace folder, keeps them up to date while files change, runs and cancels them, and reads the coverage. It must not import `vscode`, so that other editors can use it later. The extension starts one server per window; the messages between them are defined in `src/protocol.ts` and described in its [README](packages/language-server/README.md).
 
 - **Build**: bundled by the extension to `dist/server.js`
 - **Test**: Vitest, for what the acceptance tests of the extension do not cover

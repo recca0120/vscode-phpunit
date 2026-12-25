@@ -4,7 +4,7 @@
 
 Core library for parsing and running [PHPUnit](https://phpunit.de/) and [Pest](https://pestphp.com/) tests.
 
-Used by the [PHPUnit & Pest Test Explorer](https://marketplace.visualstudio.com/items?itemName=recca0120.vscode-phpunit) VS Code extension.
+Used by the [language server](../language-server) and the [PHPUnit & Pest Test Explorer](https://marketplace.visualstudio.com/items?itemName=recca0120.vscode-phpunit) VS Code extension. It knows nothing about LSP or VS Code itself.
 
 ## Features
 
@@ -15,7 +15,7 @@ Used by the [PHPUnit & Pest Test Explorer](https://marketplace.visualstudio.com/
 - **Test command** — construct PHPUnit/Pest command lines with filter encoding, Xdebug support, and path mapping; `forTests` splits a run into one command per test, each with its own clover file in coverage mode
 - **Test output parsing** — parse Teamcity-formatted output into structured test results; each failure carries a `category` (error, failure or risky), the `location` of the failing line and the rest of the `stackTrace`; `requiredPestBinary` reads the binary Pest asks for when run with the PHPUnit one
 - **Formatted output** — configurable Printer with format-string presets (`progress`, `collision`, `pretty`) and ANSI color support
-- **Test index** — `TestIndex` tracks the test files, class inheritance and traits; `notRunByOnly` tells which tests Pest's `->only()` keeps from running
+- **Test index** — `TestIndex` tracks the test files, class inheritance and traits, and analyzes only files whose text changed when everything is listed again; `notRunByOnly` tells which tests Pest's `->only()` keeps from running
 - **Test hierarchy** — `buildTestHierarchy` arranges the definitions into plain `TestNode` trees (testsuite / namespace / class / method / dataset)
 - **Coverage** — parse Clover XML coverage reports, including the coverage of each method
 - **Binary detection** — auto-detect `vendor/bin/phpunit` or `vendor/bin/pest` from `composer.json`
@@ -37,61 +37,23 @@ Import only from `@vscode-phpunit/phpunit`. Whatever `src/index.ts` does not exp
 ## Architecture
 
 ```
-                        ┌──────────────┐
-                        │  PHP Source   │
-                        └──────┬───────┘
-                               │
-                        ┌──────▼───────┐
-                        │  AstParser   │
-                        │ (TreeSitter  │
-                        │  / PhpParser)│
-                        └──────┬───────┘
-                               │ AstNode
-                        ┌──────▼───────┐
-                        │  Interpreter │
-                        │  (PHPUnit +  │
-                        │   Pest)      │
-                        └──────┬───────┘
-                               │ FileInfo
-               ┌───────────────┼───────────────┐
-               │               │               │
-        ┌──────▼───────┐         ┌──────▼───────┐
-        │ TestExtractor │         │   TestIndex  │
-        │ → TestDef[]   │         │ (file change │
-        └──────┬───────┘         │  tracking +  │
-               │                 │  inheritance)│
-               │                 └──────────────┘
-        ┌──────▼──────────────────┐
-        │    TestDefinition[]    │
-        │  (tree: namespace →    │
-        │   class → method →     │
-        │   dataset)             │
-        └────────────┬───────────┘
-                     │
-          ┌──────────┼──────────┐
-          │                     │
-   ┌──────▼───────┐     ┌──────▼───────┐
-   │ RunCommand│     │ TestHierarchy│
-   │ .forTests()   │     │ build…()     │
-   │ → command line│     │ → TestNode[] │
-   └──────┬───────┘     └──────────────┘
-          │
-   ┌──────▼───────┐
-   │  Runner   │──── events ────┐
-   │  (spawn proc) │                │
-   └──────┬───────┘         ┌──────▼───────┐
-          │ stdout          │  Observers   │
-   ┌──────▼───────┐         └──────┬───────┘
-   │ Output       │                │
-   │ Parser       │         ┌──────▼───────┐
-   │ (Teamcity)   │         │   Printer    │
-   └──────────────┘         │ (format +    │
-                            │  ANSI color) │
-                            └──────┬───────┘
-                            ┌──────▼───────┐
-                            │ OutputWriter │
-                            │ (destination)│
-                            └──────────────┘
+Finding tests
+
+PHP file
+ └─ AstParser               tree-sitter, or php-parser as the fallback
+     └─ Interpreter         reads classes, attributes, data providers and Pest calls
+         └─ TestParser      TestDefinition[] of one file
+             └─ TestIndex   every file, with inherited tests, traits and external providers
+                 └─ buildTestHierarchy   TestNode[] to display
+
+Running tests
+
+TestDefinition[]
+ └─ RunCommand              one command line per test
+     └─ Runner              starts the processes
+         └─ OutputParser    Teamcity output → results
+             ├─ Fixers      one per runner version and output quirk
+             └─ RunObserver receives every event, e.g. to print it with Printer
 ```
 
 ## Usage

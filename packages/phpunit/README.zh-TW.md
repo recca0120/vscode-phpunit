@@ -4,7 +4,7 @@
 
 解析與執行 [PHPUnit](https://phpunit.de/) 和 [Pest](https://pestphp.com/) 測試的核心函式庫。
 
-供 [PHPUnit & Pest Test Explorer](https://marketplace.visualstudio.com/items?itemName=recca0120.vscode-phpunit) VS Code 擴充套件使用。
+供[語言伺服器](../language-server)與 VS Code 擴充套件 [PHPUnit & Pest Test Explorer](https://marketplace.visualstudio.com/items?itemName=recca0120.vscode-phpunit) 使用。它本身不知道 LSP 和 VS Code 的存在。
 
 ## 功能
 
@@ -15,7 +15,7 @@
 - **指令建構** — 建構 PHPUnit/Pest 命令列，支援 filter encoding、Xdebug、路徑映射；`forTests` 把一次執行拆成每個測試一個命令，coverage 模式下各有自己的 clover 檔
 - **測試輸出解析** — 將 Teamcity 格式輸出解析為結構化測試結果；每個失敗結果都帶有 `category`（error、failure 或 risky）、失敗那一行的 `location` 與其餘的 `stackTrace`；`requiredPestBinary` 在 Pest 拒絕 PHPUnit binary 時讀出它要求的 binary
 - **格式化輸出** — 可設定的 Printer，提供格式字串 preset（`progress`、`collision`、`pretty`）與 ANSI 色彩支援
-- **測試索引** — `TestIndex` 追蹤測試檔、類別繼承與 trait；`notRunByOnly` 回答 Pest 的 `->only()` 讓哪些測試不會執行
+- **測試索引** — `TestIndex` 追蹤測試檔、類別繼承與 trait，重新列出全部測試時只分析內容有變的檔案；`notRunByOnly` 回答 Pest 的 `->only()` 讓哪些測試不會執行
 - **測試階層** — `buildTestHierarchy` 把定義排成純資料的 `TestNode` 樹（testsuite / namespace / class / method / dataset）
 - **Coverage** — 解析 Clover XML 覆蓋率報告，包含每個方法的覆蓋率
 - **執行檔偵測** — 從 `composer.json` 自動偵測 `vendor/bin/phpunit` 或 `vendor/bin/pest`
@@ -37,60 +37,23 @@
 ## 架構
 
 ```
-                        ┌──────────────┐
-                        │  PHP 原始碼   │
-                        └──────┬───────┘
-                               │
-                        ┌──────▼───────┐
-                        │  AstParser   │
-                        │ (TreeSitter  │
-                        │  / PhpParser)│
-                        └──────┬───────┘
-                               │ AstNode
-                        ┌──────▼───────┐
-                        │  Interpreter │
-                        │  (PHPUnit +  │
-                        │   Pest)      │
-                        └──────┬───────┘
-                               │ FileInfo
-               ┌───────────────┼───────────────┐
-               │               │               │
-        ┌──────▼───────┐         ┌──────▼───────┐
-        │ TestExtractor │         │   TestIndex  │
-        │ → TestDef[]   │         │ (檔案變更追蹤 │
-        └──────┬───────┘         │  + 繼承解析)  │
-               │                 └──────────────┘
-        ┌──────▼──────────────────┐
-        │    TestDefinition[]    │
-        │  (樹狀結構: namespace → │
-        │   class → method →     │
-        │   dataset)             │
-        └────────────┬───────────┘
-                     │
-          ┌──────────┼──────────┐
-          │                     │
-   ┌──────▼───────┐     ┌──────▼───────┐
-   │ RunCommand│     │ TestHierarchy│
-   │ .forTests()   │     │ build…()     │
-   │ → 命令列      │     │ → TestNode[] │
-   └──────┬───────┘     └──────────────┘
-          │
-   ┌──────▼───────┐
-   │  Runner   │──── 事件 ─────┐
-   │  (子程序執行)  │                │
-   └──────┬───────┘         ┌──────▼───────┐
-          │ stdout          │  Observers   │
-   ┌──────▼───────┐         └──────┬───────┘
-   │ Output       │                │
-   │ Parser       │         ┌──────▼───────┐
-   │ (Teamcity)   │         │   Printer    │
-   └──────────────┘         │ (格式化 +    │
-                            │  ANSI 色彩)  │
-                            └──────┬───────┘
-                            ┌──────▼───────┐
-                            │ OutputWriter │
-                            │ (輸出目標)    │
-                            └──────────────┘
+找出測試
+
+PHP 檔案
+ └─ AstParser               tree-sitter，php-parser 作為備援
+     └─ Interpreter         讀取類別、attribute、data provider 與 Pest 呼叫
+         └─ TestParser      單一檔案的 TestDefinition[]
+             └─ TestIndex   所有檔案，包含繼承的測試、trait 與外部 provider
+                 └─ buildTestHierarchy   用來顯示的 TestNode[]
+
+執行測試
+
+TestDefinition[]
+ └─ RunCommand              每個測試一個命令
+     └─ Runner              啟動程序
+         └─ OutputParser    Teamcity 輸出 → 結果
+             ├─ Fixers      每個執行器版本與輸出問題各一個
+             └─ RunObserver 收到每個事件，例如用 Printer 印出來
 ```
 
 ## 使用方式
