@@ -4,8 +4,8 @@
         "module": "CommonJS",
         "moduleResolution": "bundler",
         "outDir": "out",
-        "types": ["node", "mocha"]
+        "types": ["node", "mocha", "vscode"]
     },
-    "include": ["src/**/*.ts", "tests/**/*.ts", "vscode.d.ts", "vscode.proposed.*.d.ts"],
+    "include": ["src/**/*.ts", "tests/**/*.ts"],
     "exclude": ["src/**/*.test.ts"]
 }
