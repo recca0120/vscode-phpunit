@@ -1,5 +1,5 @@
 {
-    "name": "@vscode-phpunit/language-server",
+    "name": "phpunit-language-server",
     "version": "0.1.0",
     "private": true,
     "description": "Language server for PHPUnit and Pest",

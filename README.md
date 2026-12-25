@@ -13,8 +13,8 @@ Monorepo for the **PHPUnit & Pest Test Explorer** VS Code extension.
 | Package | Description |
 |---|---|
 | [`packages/phpunit`](packages/phpunit) | `@vscode-phpunit/phpunit` — PHPUnit/Pest parser, runner, and tree-sitter utilities. Built with **tsup** (ESM). |
-| [`packages/language-server`](packages/language-server) | `@vscode-phpunit/language-server` — language server that finds, runs and debugs the tests of a project. Depends on `@vscode-phpunit/phpunit`. |
-| [`packages/extension`](packages/extension) | VS Code extension — Test Explorer integration for PHPUnit & Pest. Bundled with **esbuild**. Shows what the language server reports. |
+| [`packages/language-server`](packages/language-server) | `phpunit-language-server` — language server that finds, runs and debugs the tests of a project. Depends on `@vscode-phpunit/phpunit`. |
+| [`packages/vscode`](packages/vscode) | VS Code extension — Test Explorer integration for PHPUnit & Pest. Bundled with **esbuild**. Shows what the language server reports. |
 
 ### packages/phpunit
 
@@ -30,7 +30,7 @@ Language server built on `@vscode-phpunit/phpunit`. It analyzes the tests of eac
 - **Build**: bundled by the extension to `dist/server.js`
 - **Test**: Vitest, for what the acceptance tests of the extension do not cover
 
-### packages/extension
+### packages/vscode
 
 VS Code extension that integrates with the native Test Explorer UI. It chooses the tests to run and shows them and their results; analyzing and running happen in the language server.
 
@@ -73,7 +73,7 @@ pnpm typecheck
 pnpm package
 
 # Produce .vsix file
-cd packages/extension && pnpm exec vsce package --no-dependencies
+cd packages/vscode && pnpm exec vsce package --no-dependencies
 ```
 
 ### Debugging the Extension

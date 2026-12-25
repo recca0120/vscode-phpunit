@@ -12,81 +12,6 @@ importers:
         specifier: ^2.2.3
         version: 2.2.3
 
-  packages/extension:
-    devDependencies:
-      '@biomejs/biome':
-        specifier: 2.6.9
-        version: 2.6.9
-      '@types/mocha':
-        specifier: ^10.0.10
-        version: 10.0.10
-      '@types/node':
-        specifier: ^26.6.11
-        version: 26.6.11
-      '@types/vscode':
-        specifier: ~1.93.0
-        version: 1.93.0
-      '@vitest/coverage-v8':
-        specifier: ^5.1.2
-        version: 5.1.2(vitest@5.1.2)
-      '@vscode-phpunit/language-server':
-        specifier: workspace:*
-        version: link:../language-server
-      '@vscode-phpunit/phpunit':
-        specifier: workspace:*
-        version: link:../phpunit
-      '@vscode/test-cli':
-        specifier: ^0.0.15
-        version: 0.0.15
-      '@vscode/test-electron':
-        specifier: ^3.1.0
-        version: 3.1.0
-      '@vscode/tree-sitter-wasm':
-        specifier: ^0.3.1
-        version: 0.3.1
-      '@vscode/vsce':
-        specifier: ^4.1.1
-        version: 4.1.1
-      esbuild:
-        specifier: ^0.28.2
-        version: 0.28.2
-      fast-xml-parser:
-        specifier: ^5.12.1
-        version: 5.12.1
-      glob:
-        specifier: ^14.0.6
-        version: 14.0.6
-      inversify:
-        specifier: ^8.3.0
-        version: 8.3.0(reflect-metadata@0.2.2)
-      minimatch:
-        specifier: ^11.0.9
-        version: 11.0.9
-      mocha:
-        specifier: ^12.0.3
-        version: 12.0.3
-      php-parser:
-        specifier: ^3.7.0
-        version: 3.7.0
-      reflect-metadata:
-        specifier: ^0.2.2
-        version: 0.2.2
-      strip-ansi:
-        specifier: ^7.2.0
-        version: 7.2.0
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@7.3.1(@types/node@26.6.11))
-      vscode-languageclient:
-        specifier: ^12.0.0
-        version: 12.0.0
-      vscode-uri:
-        specifier: ^3.2.0
-        version: 3.2.0
-
   packages/language-server:
     dependencies:
       '@vscode-phpunit/phpunit':
@@ -160,6 +85,81 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@7.3.1(@types/node@26.6.11))
+
+  packages/vscode:
+    devDependencies:
+      '@biomejs/biome':
+        specifier: 2.6.9
+        version: 2.6.9
+      '@types/mocha':
+        specifier: ^10.0.10
+        version: 10.0.10
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
+      '@types/vscode':
+        specifier: ~1.93.0
+        version: 1.93.0
+      '@vitest/coverage-v8':
+        specifier: ^5.1.2
+        version: 5.1.2(vitest@5.1.2)
+      '@vscode-phpunit/phpunit':
+        specifier: workspace:*
+        version: link:../phpunit
+      '@vscode/test-cli':
+        specifier: ^0.0.15
+        version: 0.0.15
+      '@vscode/test-electron':
+        specifier: ^3.1.0
+        version: 3.1.0
+      '@vscode/tree-sitter-wasm':
+        specifier: ^0.3.1
+        version: 0.3.1
+      '@vscode/vsce':
+        specifier: ^4.1.1
+        version: 4.1.1
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+      fast-xml-parser:
+        specifier: ^5.12.1
+        version: 5.12.1
+      glob:
+        specifier: ^14.0.6
+        version: 14.0.6
+      inversify:
+        specifier: ^8.3.0
+        version: 8.3.0(reflect-metadata@0.2.2)
+      minimatch:
+        specifier: ^11.0.9
+        version: 11.0.9
+      mocha:
+        specifier: ^12.0.3
+        version: 12.0.3
+      php-parser:
+        specifier: ^3.7.0
+        version: 3.7.0
+      phpunit-language-server:
+        specifier: workspace:*
+        version: link:../language-server
+      reflect-metadata:
+        specifier: ^0.2.2
+        version: 0.2.2
+      strip-ansi:
+        specifier: ^7.2.0
+        version: 7.2.0
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@7.3.1(@types/node@26.6.11))
+      vscode-languageclient:
+        specifier: ^12.0.0
+        version: 12.0.0
+      vscode-uri:
+        specifier: ^3.2.0
+        version: 3.2.0
 
 packages:
 

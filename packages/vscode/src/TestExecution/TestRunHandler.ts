@@ -1,6 +1,6 @@
-import type { RunParams } from '@vscode-phpunit/language-server/protocol';
 import { type TestDefinition, TestRunner, TestRunnerEvent } from '@vscode-phpunit/phpunit';
 import { inject, injectable } from 'inversify';
+import type { RunParams } from 'phpunit-language-server/protocol';
 import {
     type CancellationToken,
     CancellationTokenSource,

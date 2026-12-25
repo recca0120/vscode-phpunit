@@ -18,7 +18,7 @@ import {
     RunRequest,
     type RunResult,
     type TestsParams,
-} from '@vscode-phpunit/language-server/protocol';
+} from 'phpunit-language-server/protocol';
 import {
     type CancellationToken,
     type Disposable,

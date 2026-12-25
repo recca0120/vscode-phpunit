@@ -1,5 +1,5 @@
-import type { ProjectParams } from '@vscode-phpunit/language-server/protocol';
 import type { TestSuites } from '@vscode-phpunit/phpunit';
+import type { ProjectParams } from 'phpunit-language-server/protocol';
 
 export class Project implements TestSuites {
     private suites: ProjectParams['testSuites'] = [];

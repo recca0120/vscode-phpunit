@@ -1,5 +1,5 @@
-import type { ProjectParams, TestsParams } from '@vscode-phpunit/language-server/protocol';
 import type { Container } from 'inversify';
+import type { ProjectParams, TestsParams } from 'phpunit-language-server/protocol';
 import {
     type EventEmitter,
     type TestController,

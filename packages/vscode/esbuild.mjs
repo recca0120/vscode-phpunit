@@ -34,7 +34,7 @@ const esbuildProblemMatcherPlugin = {
 const ctx = await esbuild.context({
     entryPoints: {
         extension: 'src/extension.ts',
-        server: '@vscode-phpunit/language-server',
+        server: 'phpunit-language-server',
     },
     bundle: true,
     format: 'cjs',

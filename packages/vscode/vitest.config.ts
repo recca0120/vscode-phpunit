@@ -8,7 +8,7 @@ export default defineConfig({
                 __dirname,
                 '../phpunit/test-support/testing.ts',
             ),
-            '@vscode-phpunit/language-server/testing': resolve(
+            'phpunit-language-server/testing': resolve(
                 __dirname,
                 '../language-server/test-support/inMemoryServer.ts',
             ),

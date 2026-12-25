@@ -13,8 +13,8 @@
 | 套件 | 說明 |
 |---|---|
 | [`packages/phpunit`](packages/phpunit) | `@vscode-phpunit/phpunit` — PHPUnit/Pest 解析器、執行工具與 tree-sitter 工具。使用 **tsup** 建置（ESM）。 |
-| [`packages/language-server`](packages/language-server) | `@vscode-phpunit/language-server` — 語言伺服器，負責找出、執行與偵錯專案的測試。依賴 `@vscode-phpunit/phpunit`。 |
-| [`packages/extension`](packages/extension) | VS Code 擴充套件 — PHPUnit & Pest 的 Test Explorer 整合。使用 **esbuild** 打包。顯示語言伺服器回報的內容。 |
+| [`packages/language-server`](packages/language-server) | `phpunit-language-server` — 語言伺服器，負責找出、執行與偵錯專案的測試。依賴 `@vscode-phpunit/phpunit`。 |
+| [`packages/vscode`](packages/vscode) | VS Code 擴充套件 — PHPUnit & Pest 的 Test Explorer 整合。使用 **esbuild** 打包。顯示語言伺服器回報的內容。 |
 
 ### packages/phpunit
 
@@ -30,7 +30,7 @@
 - **建置**：由 extension 打包至 `dist/server.js`
 - **測試**：Vitest，只測 extension 驗收測試沒有涵蓋的部分
 
-### packages/extension
+### packages/vscode
 
 VS Code 擴充套件，整合原生 Test Explorer UI。它負責選擇要執行的測試，並顯示測試與結果；分析與執行都在語言伺服器。
 
@@ -73,7 +73,7 @@ pnpm typecheck
 pnpm package
 
 # 產出 .vsix 檔案
-cd packages/extension && pnpm exec vsce package --no-dependencies
+cd packages/vscode && pnpm exec vsce package --no-dependencies
 ```
 
 ### 偵錯擴充套件

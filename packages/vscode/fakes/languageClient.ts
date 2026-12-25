@@ -1,4 +1,4 @@
-import { type InMemoryServer, startInMemoryServer } from '@vscode-phpunit/language-server/testing';
+import { type InMemoryServer, startInMemoryServer } from 'phpunit-language-server/testing';
 import { vi } from 'vitest';
 import { BaseLanguageClient, type LanguageClientOptions, RAL, State } from 'vscode-languageclient';
 

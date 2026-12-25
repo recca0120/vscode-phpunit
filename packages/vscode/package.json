@@ -196,7 +196,7 @@
         "@types/node": "^26.6.11",
         "@types/vscode": "~1.93.0",
         "@vitest/coverage-v8": "^5.1.2",
-        "@vscode-phpunit/language-server": "workspace:*",
+        "phpunit-language-server": "workspace:*",
         "@vscode-phpunit/phpunit": "workspace:*",
         "@vscode/test-cli": "^0.0.15",
         "@vscode/test-electron": "^3.1.0",
