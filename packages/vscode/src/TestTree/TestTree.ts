@@ -1,11 +1,9 @@
 import { isDeepStrictEqual } from 'node:util';
 import {
     type IndexChange,
-    type IndexedFile,
-    PHPUnitXML,
     type TestDefinition,
-    TestIndex,
     type TestStarted,
+    type TestSuites,
     TestType,
 } from '@vscode-phpunit/phpunit';
 import { inject, injectable } from 'inversify';
@@ -18,10 +16,13 @@ import type {
     Uri,
 } from 'vscode';
 import type { URI } from 'vscode-uri';
+import { ProjectInfo } from '../ProjectInfo';
 import { TYPES } from '../symbols';
 import { ItemBuilder } from './ItemBuilder';
 import { ItemRegistry } from './ItemRegistry';
 import { icon } from './ItemText';
+
+type TestsChange = Pick<IndexChange, 'parsed'> & { deleted: { uri: URI }[] };
 
 const pathOf = (item: TestItem): string[] => [...(item.parent ? pathOf(item.parent) : []), item.id];
 
@@ -37,12 +38,12 @@ const registryKey = (item: TestItem): string => item.uri?.toString() ?? item.id;
 export class TestTree {
     private readonly registry = new ItemRegistry();
     private readonly shownTests = new Map<string, TestDefinition[]>();
+    private readonly newDatasets = new Set<TestItem>();
     private folderItem?: TestItem;
 
     constructor(
         @inject(TYPES.TestController) private ctrl: TestController,
-        @inject(PHPUnitXML) private phpUnitXML: PHPUnitXML,
-        @inject(TestIndex) private testIndex: TestIndex,
+        @inject(ProjectInfo) private project: TestSuites,
     ) {}
 
     get rootItems(): TestItemCollection {
@@ -97,19 +98,24 @@ export class TestTree {
         return this.registry.definitionOf(testItem.id);
     }
 
-    addDatasetChild(result: TestStarted): TestItem | undefined {
-        const resolved = this.testIndex.addDatasetChild(result);
-        if (!resolved) {
-            return undefined;
+    addDataset(parentId: string, test: TestDefinition): TestItem | undefined {
+        const dataset = this.registry.itemOf(test.id) ?? this.createDatasetItem(parentId, test);
+        if (dataset) {
+            this.newDatasets.add(dataset);
         }
-        return this.createDatasetItem(resolved.parentId, resolved.childDef);
+
+        return dataset;
     }
 
-    rememberReportedName(result: TestStarted): void {
-        const definition = this.registry.definitionOf(result.id);
-        if (definition?.type === TestType.dataset) {
-            definition.reportedName = result.name;
+    takeNewDataset({ id }: TestStarted): TestItem | undefined {
+        const dataset = [...this.newDatasets].find(
+            (item) => item.id === id || item.parent?.id === id,
+        );
+        if (dataset) {
+            this.newDatasets.delete(dataset);
         }
+
+        return dataset;
     }
 
     itemsInFile(uri: URI): TestItem[] {
@@ -153,41 +159,37 @@ export class TestTree {
         return this.registry.itemsInGroup(group);
     }
 
-    has(uri: URI) {
-        return this.testIndex.has(uri);
-    }
-
-    files() {
-        return this.testIndex.files();
-    }
-
-    async add(uri: URI) {
-        this.applyIndexChange(uri, await this.testIndex.add(uri));
-    }
-
-    async update(uri: URI) {
-        const result = await this.testIndex.update(uri);
-        this.applyIndexChange(uri, result);
-        return result;
-    }
-
-    async remove(uri: URI) {
-        const change = await this.testIndex.remove(uri);
-        this.applyIndexChange(uri, change);
-        return change.deleted.find((file) => file.uri.toString() === uri.toString());
+    show(changed: URI, result: TestsChange) {
+        for (const { uri, tests } of result.parsed) {
+            if (uri.toString() === changed.toString() || !this.isShown(uri, tests)) {
+                this.handleTestsParsed(uri, tests);
+            }
+            this.ctrl.invalidateTestResults(this.itemsInFile(uri));
+        }
+        for (const { uri } of result.deleted) {
+            this.handleFileDeleted(uri);
+        }
     }
 
     clear() {
-        this.handleReset();
-        this.testIndex.clear();
+        this.shownTests.clear();
+        this.newDatasets.clear();
+        const workspaceDefs = this.registry.entriesOfType(TestType.workspace);
+
+        const keepIds = new Set(workspaceDefs.map(([item]) => item.id));
+        for (const [id] of this.rootItems) {
+            if (!keepIds.has(id)) {
+                this.rootItems.delete(id);
+            }
+        }
+        this.registry.clear();
+
+        for (const [testItem, testDef] of workspaceDefs) {
+            this.registry.register(registryKey(testItem), testItem, testDef);
+        }
     }
 
     private createDatasetItem(parentId: string, childDef: TestDefinition): TestItem | undefined {
-        const existing = this.registry.itemOf(childDef.id);
-        if (existing) {
-            return existing;
-        }
-
         const parentItem = this.registry.itemOf(parentId);
         if (!parentItem) {
             return undefined;
@@ -207,18 +209,6 @@ export class TestTree {
         return childItem;
     }
 
-    private applyIndexChange(changed: URI, result: IndexChange) {
-        for (const { uri, tests } of result.parsed) {
-            if (uri.toString() === changed.toString() || !this.isShown(uri, tests)) {
-                this.handleTestsParsed(uri, tests);
-            }
-            this.ctrl.invalidateTestResults(this.itemsInFile(uri));
-        }
-        for (const file of result.deleted) {
-            this.handleFileDeleted(file);
-        }
-    }
-
     private isShown(uri: URI, tests: TestDefinition[]): boolean {
         return isDeepStrictEqual(this.shownTests.get(uri.toString()), tests);
     }
@@ -228,12 +218,12 @@ export class TestTree {
         this.showTests(uri.toString(), tests);
     }
 
-    private handleFileDeleted(file: IndexedFile<TestDefinition>) {
-        this.hideTests(file.uri, (testItem) => this.removeWithEmptyParents(testItem));
+    private handleFileDeleted(uri: URI) {
+        this.hideTests(uri, (testItem) => this.removeWithEmptyParents(testItem));
     }
 
     private showTests(file: string, tests: TestDefinition[]) {
-        const builder = new ItemBuilder(this.ctrl, this.rootItems, this.phpUnitXML);
+        const builder = new ItemBuilder(this.ctrl, this.rootItems, this.project);
         for (const [testItem, testDef] of builder.build(tests)) {
             this.registry.register(file, testItem, testDef);
         }
@@ -252,23 +242,6 @@ export class TestTree {
         const filesWithSameTests = new Set(hidden.flatMap(({ id }) => this.registry.filesOf(id)));
         for (const other of filesWithSameTests) {
             this.showTests(other, this.shownTests.get(other) ?? []);
-        }
-    }
-
-    private handleReset() {
-        this.shownTests.clear();
-        const workspaceDefs = this.registry.entriesOfType(TestType.workspace);
-
-        const keepIds = new Set(workspaceDefs.map(([item]) => item.id));
-        for (const [id] of this.rootItems) {
-            if (!keepIds.has(id)) {
-                this.rootItems.delete(id);
-            }
-        }
-        this.registry.clear();
-
-        for (const [testItem, testDef] of workspaceDefs) {
-            this.registry.register(registryKey(testItem), testItem, testDef);
         }
     }
 

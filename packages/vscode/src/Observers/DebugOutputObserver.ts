@@ -1,5 +1,4 @@
 import type {
-    IConfiguration,
     ProcessCommand,
     RunObserver,
     TestFailed,
@@ -9,13 +8,14 @@ import type {
 } from '@vscode-phpunit/phpunit';
 import stripAnsi from 'strip-ansi';
 import type { OutputChannel, TestItem } from 'vscode';
+import type { Configuration } from '../Configuration';
 
 export class DebugOutputObserver implements RunObserver {
     private hasClearedCurrentRequest = false;
 
     constructor(
         private writer: OutputChannel,
-        private configuration: IConfiguration,
+        private configuration: Pick<Configuration, 'get'>,
         private testItemById: Map<string, TestItem>,
     ) {}
 

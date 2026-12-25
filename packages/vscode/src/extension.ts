@@ -1,5 +1,4 @@
 import 'reflect-metadata';
-import { initTreeSitter } from '@vscode-phpunit/phpunit';
 import {
     type CancellationToken,
     commands,
@@ -19,27 +18,24 @@ import {
 } from 'vscode';
 import { CommandRegistry } from './Commands';
 import { createParentContainer } from './container';
-import { OpenDocumentWatcher } from './OpenDocumentWatcher';
+import { PHPUnitClient } from './LanguageClient/PHPUnitClient';
 import { PHPUnitLinkProvider } from './Output/PHPUnitLinkProvider';
 import { FileCoverageAdapter } from './Run/FileCoverageAdapter';
 import { RunDispatcher } from './RunDispatcher';
 import { WorkspaceFolderManager } from './WorkspaceFolderManager';
 
 export async function activate(context: ExtensionContext) {
-    initTreeSitter().catch(() => {
-        // tree-sitter init failed; TestParser will use php-parser fallback
-    });
-
     const ctrl = tests.createTestController('phpunit', 'PHPUnit');
     const outputChannel = window.createOutputChannel('PHPUnit Debug', 'phpunit');
     const parentContainer = createParentContainer(ctrl, outputChannel);
     const folderManager = parentContainer.get(WorkspaceFolderManager);
 
-    await folderManager.initialize();
+    const languageClient = parentContainer.get(PHPUnitClient);
+    context.subscriptions.push(languageClient);
 
-    setupControllerHandlers(ctrl, folderManager, context);
+    await folderManager.initialize().catch(() => {});
 
-    context.subscriptions.push(await parentContainer.get(OpenDocumentWatcher).startWatching());
+    setupControllerHandlers(ctrl, folderManager);
 
     context.subscriptions.push(folderManager.registerFolderChangeListener());
 
@@ -55,50 +51,26 @@ export async function activate(context: ExtensionContext) {
         testController: ctrl,
         testRunProfile,
         onDidReload: folderManager.onDidReload,
+        languageClient,
     };
 }
 
 function setupControllerHandlers(
     ctrl: TestController,
     folderManager: WorkspaceFolderManager,
-    context: ExtensionContext,
 ): void {
-    let activeWatchers: Disposable[] = [];
-
     ctrl.refreshHandler = () => folderManager.reloadAll();
 
     ctrl.resolveHandler = async (item) => {
         if (!item) {
-            await folderManager.enqueue(async () => {
-                for (const watcher of activeWatchers) {
-                    watcher.dispose();
-                }
-                activeWatchers = [];
-
-                await folderManager.reload();
-
-                activeWatchers = await Promise.all(
-                    folderManager
-                        .contexts()
-                        .map((folderContext) => folderContext.watcher.startWatching()),
-                );
-            });
+            await folderManager.reloadAll();
             return;
         }
 
         if (item.uri) {
-            await folderManager.contextAt(item.uri)?.tree.add(item.uri);
+            await folderManager.listFile(item.uri);
         }
     };
-
-    context.subscriptions.push({
-        dispose: () => {
-            for (const watcher of activeWatchers) {
-                watcher.dispose();
-            }
-            activeWatchers = [];
-        },
-    });
 }
 
 function createRunProfiles(ctrl: TestController, dispatcher: RunDispatcher) {
@@ -169,13 +141,11 @@ function registerDisposables(
     phpDebugListener: Disposable,
 ) {
     const linkProvider = new PHPUnitLinkProvider(() =>
-        folderManager.contexts().map((folderContext) => folderContext.phpUnitXML),
+        folderManager.contexts().map((folderContext) => folderContext.project),
     );
 
+    context.subscriptions.push(ctrl, outputChannel, folderManager);
     context.subscriptions.push(
-        ctrl,
-        outputChannel,
-        folderManager,
         phpDebugListener,
         workspace.onDidChangeConfiguration((event) => {
             if (event.affectsConfiguration('phpunit')) {

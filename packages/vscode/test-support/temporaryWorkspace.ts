@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { Uri } from 'vscode';
 import { fireFileEvent } from '../fakes/fileSystemWatchers';
+import { everyMessageIsHandled } from '../fakes/languageClient';
 
 export const createTemporaryDirectory = async () =>
     Uri.file(await realpath(await mkdtemp(join(tmpdir(), 'vscode-phpunit-')))).fsPath;
@@ -18,16 +19,19 @@ export const temporaryFiles = (root: () => string) => {
     const createFile = async (file: string, content: string) => {
         await writeFiles({ [file]: content });
         fireFileEvent('create', join(root(), file));
+        await everyMessageIsHandled();
     };
 
     const changeFile = async (file: string, content: string) => {
         await writeFile(join(root(), file), content);
         fireFileEvent('change', join(root(), file));
+        await everyMessageIsHandled();
     };
 
     const deleteFile = async (file: string) => {
         await unlink(join(root(), file));
         fireFileEvent('delete', join(root(), file));
+        await everyMessageIsHandled();
     };
 
     return { writeFiles, createFile, changeFile, deleteFile };

@@ -30,14 +30,17 @@ describe('TestTree', () => {
     const workspaceFolder = { index: 0, name: 'phpunit', uri: Uri.file(root) };
     let ctrl: TestController;
 
-    const givenTestTree = (text: string, configurationFile = phpUnitProject('phpunit.xml')) => {
+    const givenTestTree = (text: string) => {
         const phpUnitXML = new PHPUnitXML();
-        phpUnitXML.load(generateXML(text), configurationFile);
+        phpUnitXML.load(generateXML(text), phpUnitProject('phpunit.xml'));
 
         const astParser = new ChainAstParser([new TreeSitterAstParser(), new PhpParserAstParser()]);
         const testParser = new TestParser(phpUnitXML, astParser);
 
-        return new TestTree(ctrl, phpUnitXML, new TestIndex(phpUnitXML, testParser));
+        return {
+            testTree: new TestTree(ctrl, phpUnitXML),
+            testIndex: new TestIndex(phpUnitXML, testParser),
+        };
     };
 
     beforeEach(() => {
@@ -48,15 +51,16 @@ describe('TestTree', () => {
     describe('tree structure', () => {
         describe('single testsuite', () => {
             it('re-parse replaces children, not accumulates', async () => {
-                const testTree = givenTestTree(`
+                const { testTree, testIndex } = givenTestTree(`
                     <testsuites>
                         <testsuite name="default">
                             <directory>tests</directory>
                         </testsuite>
                     </testsuites>`);
 
-                await testTree.add(URI.file(phpUnitProject('tests/AssertionsTest.php')));
-                await testTree.update(URI.file(phpUnitProject('tests/AssertionsTest.php')));
+                const assertionsTest = URI.file(phpUnitProject('tests/AssertionsTest.php'));
+                testTree.show(assertionsTest, await testIndex.add(assertionsTest));
+                testTree.show(assertionsTest, await testIndex.update(assertionsTest));
 
                 const ns = ctrl.items.get('namespace:Tests') as TestItem;
                 expect(ns).toBeDefined();
@@ -67,7 +71,7 @@ describe('TestTree', () => {
             });
 
             it('with folder root (multi-workspace)', async () => {
-                const testTree = givenTestTree(`
+                const { testTree, testIndex } = givenTestTree(`
                     <testsuites>
                         <testsuite name="default">
                             <directory>tests</directory>
@@ -77,7 +81,8 @@ describe('TestTree', () => {
                 const folderItem = testTree.createFolderRoot(workspaceFolder);
                 ctrl.items.add(folderItem);
 
-                await testTree.add(URI.file(phpUnitProject('tests/AssertionsTest.php')));
+                const assertionsTest = URI.file(phpUnitProject('tests/AssertionsTest.php'));
+                testTree.show(assertionsTest, await testIndex.add(assertionsTest));
 
                 expect(toTree(ctrl.items)).toEqual([
                     {
@@ -100,7 +105,7 @@ describe('TestTree', () => {
 
         describe('multi-testsuite', () => {
             it('update keeps the tree of the other testsuite intact', async () => {
-                const testTree = givenTestTree(`
+                const { testTree, testIndex } = givenTestTree(`
                     <testsuites>
                         <testsuite name="Unit">
                             <directory>tests/Unit</directory>
@@ -110,10 +115,12 @@ describe('TestTree', () => {
                         </testsuite>
                     </testsuites>`);
 
-                await testTree.add(URI.file(phpUnitProject('tests/Feature/ExampleTest.php')));
-                await testTree.add(URI.file(phpUnitProject('tests/Unit/ExampleTest.php')));
+                const featureExample = URI.file(phpUnitProject('tests/Feature/ExampleTest.php'));
+                testTree.show(featureExample, await testIndex.add(featureExample));
+                const unitExample = URI.file(phpUnitProject('tests/Unit/ExampleTest.php'));
+                testTree.show(unitExample, await testIndex.add(unitExample));
 
-                await testTree.update(URI.file(phpUnitProject('tests/Unit/ExampleTest.php')));
+                testTree.show(unitExample, await testIndex.update(unitExample));
 
                 expect(collectIds(ctrl.items)).toEqual(['testsuite:Feature', 'testsuite:Unit']);
 
@@ -124,7 +131,7 @@ describe('TestTree', () => {
             });
 
             it('remove cleans up empty parents', async () => {
-                const testTree = givenTestTree(`
+                const { testTree, testIndex } = givenTestTree(`
                     <testsuites>
                         <testsuite name="Unit">
                             <directory>tests/Unit</directory>
@@ -134,10 +141,12 @@ describe('TestTree', () => {
                         </testsuite>
                     </testsuites>`);
 
-                await testTree.add(URI.file(phpUnitProject('tests/Feature/ExampleTest.php')));
-                await testTree.add(URI.file(phpUnitProject('tests/Unit/ExampleTest.php')));
+                const featureExample = URI.file(phpUnitProject('tests/Feature/ExampleTest.php'));
+                testTree.show(featureExample, await testIndex.add(featureExample));
+                const unitExample = URI.file(phpUnitProject('tests/Unit/ExampleTest.php'));
+                testTree.show(unitExample, await testIndex.add(unitExample));
 
-                await testTree.remove(URI.file(phpUnitProject('tests/Unit/ExampleTest.php')));
+                testTree.show(unitExample, await testIndex.remove(unitExample));
                 expect(collectIds(ctrl.items)).toEqual(['testsuite:Feature']);
 
                 expect(
@@ -148,7 +157,7 @@ describe('TestTree', () => {
             });
 
             it('full lifecycle: scrambled add → update → remove', async () => {
-                const testTree = givenTestTree(`
+                const { testTree, testIndex } = givenTestTree(`
                     <testsuites>
                         <testsuite name="Unit">
                             <directory>tests/Unit</directory>
@@ -167,10 +176,10 @@ describe('TestTree', () => {
                     phpUnitProject('tests/Feature/SubFolder/ExampleTest.php'),
                 );
 
-                await testTree.add(featureSubFolder);
-                await testTree.add(unitExample);
-                await testTree.add(featureExample);
-                await testTree.add(unitSubFolder);
+                testTree.show(featureSubFolder, await testIndex.add(featureSubFolder));
+                testTree.show(unitExample, await testIndex.add(unitExample));
+                testTree.show(featureExample, await testIndex.add(featureExample));
+                testTree.show(unitSubFolder, await testIndex.add(unitSubFolder));
 
                 expect(collectIds(ctrl.items)).toEqual(['testsuite:Feature', 'testsuite:Unit']);
                 expect(
@@ -180,20 +189,20 @@ describe('TestTree', () => {
                     ctrl.items.get('testsuite:Feature')?.children.get('namespace:Tests'),
                 ).toBeUndefined();
 
-                await testTree.update(unitExample);
+                testTree.show(unitExample, await testIndex.update(unitExample));
                 expect(collectIds(ctrl.items)).toEqual(['testsuite:Feature', 'testsuite:Unit']);
                 expect(ctrl.items.get('testsuite:Feature')?.children.size).toBe(2);
 
-                await testTree.remove(featureExample);
+                testTree.show(featureExample, await testIndex.remove(featureExample));
                 expect(collectIds(ctrl.items)).toEqual(['testsuite:Feature', 'testsuite:Unit']);
 
-                await testTree.remove(featureSubFolder);
+                testTree.show(featureSubFolder, await testIndex.remove(featureSubFolder));
                 expect(collectIds(ctrl.items)).toEqual(['testsuite:Unit']);
             });
         });
 
         it('remove of a folder removes all tests under that folder', async () => {
-            const testTree = givenTestTree(`
+            const { testTree, testIndex } = givenTestTree(`
                 <testsuites>
                     <testsuite name="Unit">
                         <directory>tests/Unit</directory>
@@ -203,19 +212,23 @@ describe('TestTree', () => {
                     </testsuite>
                 </testsuites>`);
 
-            await testTree.add(URI.file(phpUnitProject('tests/Unit/ExampleTest.php')));
-            await testTree.add(URI.file(phpUnitProject('tests/Unit/SubFolder/ExampleTest.php')));
-            await testTree.add(URI.file(phpUnitProject('tests/Feature/ExampleTest.php')));
+            const unitExample = URI.file(phpUnitProject('tests/Unit/ExampleTest.php'));
+            testTree.show(unitExample, await testIndex.add(unitExample));
+            const unitSubFolder = URI.file(phpUnitProject('tests/Unit/SubFolder/ExampleTest.php'));
+            testTree.show(unitSubFolder, await testIndex.add(unitSubFolder));
+            const featureExample = URI.file(phpUnitProject('tests/Feature/ExampleTest.php'));
+            testTree.show(featureExample, await testIndex.add(featureExample));
 
             expect(collectIds(ctrl.items)).toEqual(['testsuite:Feature', 'testsuite:Unit']);
 
-            await testTree.remove(URI.file(phpUnitProject('tests/Unit')));
+            const unitFolder = URI.file(phpUnitProject('tests/Unit'));
+            testTree.show(unitFolder, await testIndex.remove(unitFolder));
 
             expect(collectIds(ctrl.items)).toEqual(['testsuite:Feature']);
         });
 
         it('file outside all testsuite directories should not appear in tree', async () => {
-            const testTree = givenTestTree(`
+            const { testTree, testIndex } = givenTestTree(`
                 <testsuites>
                     <testsuite name="Unit">
                         <directory>tests/Unit</directory>
@@ -225,9 +238,12 @@ describe('TestTree', () => {
                     </testsuite>
                 </testsuites>`);
 
-            await testTree.add(URI.file(phpUnitProject('tests/Unit/ExampleTest.php')));
-            await testTree.add(URI.file(phpUnitProject('tests/Feature/ExampleTest.php')));
-            await testTree.add(URI.file(phpUnitProject('tests/AssertionsTest.php')));
+            const unitExample = URI.file(phpUnitProject('tests/Unit/ExampleTest.php'));
+            testTree.show(unitExample, await testIndex.add(unitExample));
+            const featureExample = URI.file(phpUnitProject('tests/Feature/ExampleTest.php'));
+            testTree.show(featureExample, await testIndex.add(featureExample));
+            const assertionsTest = URI.file(phpUnitProject('tests/AssertionsTest.php'));
+            testTree.show(assertionsTest, await testIndex.add(assertionsTest));
 
             expect(collectIds(ctrl.items)).toEqual(['testsuite:Feature', 'testsuite:Unit']);
             expect(ctrl.items.get('namespace:Tests')).toBeUndefined();
@@ -244,14 +260,15 @@ describe('TestTree', () => {
             }) as unknown as TestStarted;
 
         it('creates dataset child with correct TestDefinition in index', async () => {
-            const testTree = givenTestTree(`
+            const { testTree, testIndex } = givenTestTree(`
                 <testsuites>
                     <testsuite name="default">
                         <directory>tests</directory>
                     </testsuite>
                 </testsuites>`);
 
-            await testTree.add(URI.file(phpUnitProject('tests/AssertionsTest.php')));
+            const assertionsTest = URI.file(phpUnitProject('tests/AssertionsTest.php'));
+            testTree.show(assertionsTest, await testIndex.add(assertionsTest));
 
             const ns = ctrl.items.get('namespace:Tests') as TestItem;
             const classItem = ns.children.get('Assertions (Tests\\Assertions)') as TestItem;
@@ -260,9 +277,10 @@ describe('TestTree', () => {
             ) as TestItem;
             expect(methodItem).toBeDefined();
 
-            const childItem = testTree.addDatasetChild(
+            const added = testIndex.addDatasetChild(
                 makeTestStarted(methodItem.id, 'addition_provider with data set #0'),
             );
+            const childItem = added && testTree.addDataset(added.parentId, added.childDef);
             expect(childItem).toBeDefined();
 
             expect(methodItem.children.get(childItem?.id ?? '')).toBe(childItem);
@@ -275,14 +293,15 @@ describe('TestTree', () => {
         });
 
         it('skips on repeated calls when child already exists', async () => {
-            const testTree = givenTestTree(`
+            const { testTree, testIndex } = givenTestTree(`
                 <testsuites>
                     <testsuite name="default">
                         <directory>tests</directory>
                     </testsuite>
                 </testsuites>`);
 
-            await testTree.add(URI.file(phpUnitProject('tests/AssertionsTest.php')));
+            const assertionsTest = URI.file(phpUnitProject('tests/AssertionsTest.php'));
+            testTree.show(assertionsTest, await testIndex.add(assertionsTest));
 
             const ns = ctrl.items.get('namespace:Tests') as TestItem;
             const classItem = ns.children.get('Assertions (Tests\\Assertions)') as TestItem;
@@ -291,10 +310,12 @@ describe('TestTree', () => {
             ) as TestItem;
 
             const result = makeTestStarted(methodItem.id, 'addition_provider with data set #0');
-            const child1 = testTree.addDatasetChild(result);
+            const added1 = testIndex.addDatasetChild(result);
+            const child1 = added1 && testTree.addDataset(added1.parentId, added1.childDef);
             expect(child1).toBeDefined();
 
-            const child2 = testTree.addDatasetChild(result);
+            const added2 = testIndex.addDatasetChild(result);
+            const child2 = added2 && testTree.addDataset(added2.parentId, added2.childDef);
             expect(child2).toBeUndefined();
 
             expect(methodItem.children.get(child1?.id ?? '')).toBe(child1);
@@ -303,15 +324,17 @@ describe('TestTree', () => {
 
     describe('index operations', () => {
         it('find groups and tests by group', async () => {
-            const testTree = givenTestTree(`
+            const { testTree, testIndex } = givenTestTree(`
                 <testsuites>
                     <testsuite name="default">
                         <directory>tests</directory>
                     </testsuite>
                 </testsuites>`);
 
-            await testTree.add(URI.file(phpUnitProject('tests/AssertionsTest.php')));
-            await testTree.add(URI.file(phpUnitProject('tests/AttributeTest.php')));
+            const assertionsTest = URI.file(phpUnitProject('tests/AssertionsTest.php'));
+            testTree.show(assertionsTest, await testIndex.add(assertionsTest));
+            const attributeTest = URI.file(phpUnitProject('tests/AttributeTest.php'));
+            testTree.show(attributeTest, await testIndex.add(attributeTest));
 
             expect(testTree.groups()).toEqual(['integration']);
             expect(testTree.itemsInGroup('integration')).toEqual(
@@ -327,14 +350,15 @@ describe('TestTree', () => {
         });
 
         it('itemsOf should return matching items by id lookup', async () => {
-            const testTree = givenTestTree(`
+            const { testTree, testIndex } = givenTestTree(`
                 <testsuites>
                     <testsuite name="default">
                         <directory>tests</directory>
                     </testsuite>
                 </testsuites>`);
 
-            await testTree.add(URI.file(phpUnitProject('tests/AssertionsTest.php')));
+            const assertionsTest = URI.file(phpUnitProject('tests/AssertionsTest.php'));
+            testTree.show(assertionsTest, await testIndex.add(assertionsTest));
 
             const testItem = {
                 id: 'Assertions (Tests\\Assertions)::Passed',
@@ -347,14 +371,15 @@ describe('TestTree', () => {
         });
 
         it('itemsOf should return undefined for no match', async () => {
-            const testTree = givenTestTree(`
+            const { testTree, testIndex } = givenTestTree(`
                 <testsuites>
                     <testsuite name="default">
                         <directory>tests</directory>
                     </testsuite>
                 </testsuites>`);
 
-            await testTree.add(URI.file(phpUnitProject('tests/AssertionsTest.php')));
+            const assertionsTest = URI.file(phpUnitProject('tests/AssertionsTest.php'));
+            testTree.show(assertionsTest, await testIndex.add(assertionsTest));
 
             const request = new TestRunRequest([
                 { id: 'nonexistent' } as import('vscode').TestItem,
@@ -363,7 +388,7 @@ describe('TestTree', () => {
         });
 
         it('itemsOf should return undefined when no request', () => {
-            const testTree = givenTestTree(`
+            const { testTree } = givenTestTree(`
                 <testsuites>
                     <testsuite name="default">
                         <directory>tests</directory>
@@ -375,29 +400,31 @@ describe('TestTree', () => {
         });
 
         it('group index should update when tests are re-parsed', async () => {
-            const testTree = givenTestTree(`
+            const { testTree, testIndex } = givenTestTree(`
                 <testsuites>
                     <testsuite name="default">
                         <directory>tests</directory>
                     </testsuite>
                 </testsuites>`);
 
-            await testTree.add(URI.file(phpUnitProject('tests/AttributeTest.php')));
+            const attributeTest = URI.file(phpUnitProject('tests/AttributeTest.php'));
+            testTree.show(attributeTest, await testIndex.add(attributeTest));
             expect(testTree.groups()).toEqual(['integration']);
 
-            await testTree.add(URI.file(phpUnitProject('tests/AttributeTest.php')));
+            testTree.show(attributeTest, await testIndex.add(attributeTest));
             expect(testTree.groups()).toEqual(['integration']);
         });
 
         it('group index should be empty after clear', async () => {
-            const testTree = givenTestTree(`
+            const { testTree, testIndex } = givenTestTree(`
                 <testsuites>
                     <testsuite name="default">
                         <directory>tests</directory>
                     </testsuite>
                 </testsuites>`);
 
-            await testTree.add(URI.file(phpUnitProject('tests/AttributeTest.php')));
+            const attributeTest = URI.file(phpUnitProject('tests/AttributeTest.php'));
+            testTree.show(attributeTest, await testIndex.add(attributeTest));
             expect(testTree.groups()).toEqual(['integration']);
 
             testTree.clear();
@@ -405,7 +432,7 @@ describe('TestTree', () => {
         });
 
         it('workspace folder definition should survive clear', async () => {
-            const testTree = givenTestTree(`
+            const { testTree, testIndex } = givenTestTree(`
                 <testsuites>
                     <testsuite name="default">
                         <directory>tests</directory>
@@ -415,7 +442,8 @@ describe('TestTree', () => {
             const folderItem = testTree.createFolderRoot(workspaceFolder);
             ctrl.items.add(folderItem);
 
-            await testTree.add(URI.file(phpUnitProject('tests/AssertionsTest.php')));
+            const assertionsTest = URI.file(phpUnitProject('tests/AssertionsTest.php'));
+            testTree.show(assertionsTest, await testIndex.add(assertionsTest));
 
             expect(testTree.definitionOf(folderItem)).toBeDefined();
             expect(testTree.definitionOf(folderItem)?.type).toBe(TestType.workspace);
@@ -427,7 +455,7 @@ describe('TestTree', () => {
         });
 
         it('remove should clean up index', async () => {
-            const testTree = givenTestTree(`
+            const { testTree, testIndex } = givenTestTree(`
                 <testsuites>
                     <testsuite name="default">
                         <directory>tests</directory>
@@ -435,20 +463,19 @@ describe('TestTree', () => {
                 </testsuites>`);
 
             const file = URI.file(phpUnitProject('tests/AssertionsTest.php'));
-            await testTree.add(file);
+            testTree.show(file, await testIndex.add(file));
 
             const itemsBefore = testTree.itemsInFile(file);
             expect(itemsBefore.length).toBeGreaterThan(0);
             expect(testTree.definitionOf(itemsBefore[0])).toBeDefined();
 
-            await testTree.remove(file);
+            testTree.show(file, await testIndex.remove(file));
 
             expect(testTree.itemsInFile(file)).toEqual([]);
-            expect(testTree.has(file)).toBeFalsy();
         });
 
         it('update in multi-testsuite keeps index for both suites', async () => {
-            const testTree = givenTestTree(`
+            const { testTree, testIndex } = givenTestTree(`
                 <testsuites>
                     <testsuite name="Unit">
                         <directory>tests/Unit</directory>
@@ -458,10 +485,12 @@ describe('TestTree', () => {
                     </testsuite>
                 </testsuites>`);
 
-            await testTree.add(URI.file(phpUnitProject('tests/Feature/ExampleTest.php')));
-            await testTree.add(URI.file(phpUnitProject('tests/Unit/ExampleTest.php')));
+            const featureExample = URI.file(phpUnitProject('tests/Feature/ExampleTest.php'));
+            testTree.show(featureExample, await testIndex.add(featureExample));
+            const unitExample = URI.file(phpUnitProject('tests/Unit/ExampleTest.php'));
+            testTree.show(unitExample, await testIndex.add(unitExample));
 
-            await testTree.update(URI.file(phpUnitProject('tests/Unit/ExampleTest.php')));
+            testTree.show(unitExample, await testIndex.update(unitExample));
 
             expect(
                 testTree.definitionOf(ctrl.items.get('testsuite:Unit') as TestItem),
@@ -472,7 +501,7 @@ describe('TestTree', () => {
         });
 
         it('multi-testsuite — all fixture files discovered', async () => {
-            const testTree = givenTestTree(`
+            const { testTree, testIndex } = givenTestTree(`
                 <testsuites>
                     <testsuite name="Feature">
                         <directory>tests/Feature</directory>
@@ -489,7 +518,7 @@ describe('TestTree', () => {
             const files = await workspace.findFiles(includePattern, excludePattern);
 
             for (const file of files) {
-                await testTree.add(file);
+                testTree.show(file, await testIndex.add(file));
             }
 
             for (const [, item] of ctrl.items) {
@@ -498,7 +527,7 @@ describe('TestTree', () => {
         });
 
         it('clear should remove testsuite and namespace nodes from tree (#390)', async () => {
-            const testTree = givenTestTree(`
+            const { testTree, testIndex } = givenTestTree(`
                 <testsuites>
                     <testsuite name="Unit">
                         <directory>tests/Unit</directory>
@@ -508,8 +537,10 @@ describe('TestTree', () => {
                     </testsuite>
                 </testsuites>`);
 
-            await testTree.add(URI.file(phpUnitProject('tests/Unit/ExampleTest.php')));
-            await testTree.add(URI.file(phpUnitProject('tests/Feature/ExampleTest.php')));
+            const unitExample = URI.file(phpUnitProject('tests/Unit/ExampleTest.php'));
+            testTree.show(unitExample, await testIndex.add(unitExample));
+            const featureExample = URI.file(phpUnitProject('tests/Feature/ExampleTest.php'));
+            testTree.show(featureExample, await testIndex.add(featureExample));
 
             expect(ctrl.items.size).toBeGreaterThan(0);
 
@@ -519,7 +550,7 @@ describe('TestTree', () => {
         });
 
         it('add test — all fixture files discovered', async () => {
-            const testTree = givenTestTree(`
+            const { testTree, testIndex } = givenTestTree(`
                 <testsuites>
                     <testsuite name="default">
                         <directory>tests</directory>
@@ -533,7 +564,7 @@ describe('TestTree', () => {
             const files = await workspace.findFiles(includePattern, excludePattern);
 
             for (const file of files) {
-                await testTree.add(file);
+                testTree.show(file, await testIndex.add(file));
             }
 
             const skips = [

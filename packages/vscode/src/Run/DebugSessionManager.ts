@@ -1,4 +1,3 @@
-import type { XdebugDebug } from '@vscode-phpunit/phpunit';
 import { inject, injectable } from 'inversify';
 import type { DebugSession, WorkspaceFolder } from 'vscode';
 import { debug } from 'vscode';
@@ -8,14 +7,8 @@ import { TYPES } from '../symbols';
 export class DebugSessionManager {
     constructor(@inject(TYPES.WorkspaceFolder) private workspaceFolder: WorkspaceFolder) {}
 
-    async wrap<T>(
-        xdebug: XdebugDebug | undefined,
-        fn: () => Promise<T>,
-        launchName?: string,
-    ): Promise<T> {
-        const session = xdebug?.isEnabled()
-            ? await this.startDebugging(xdebug, launchName)
-            : undefined;
+    async wrap<T>(port: number | undefined, fn: () => Promise<T>, launchName?: string): Promise<T> {
+        const session = await this.startDebugging(port, launchName);
 
         try {
             return await fn();
@@ -27,7 +20,7 @@ export class DebugSessionManager {
     }
 
     private async startDebugging(
-        xdebug: XdebugDebug,
+        port: number | undefined,
         launchName?: string,
     ): Promise<DebugSession | undefined> {
         let session: DebugSession | undefined;
@@ -44,7 +37,7 @@ export class DebugSessionManager {
                     type: 'php',
                     request: 'launch',
                     name: 'PHPUnit',
-                    port: xdebug.port,
+                    port,
                 },
             );
         } finally {

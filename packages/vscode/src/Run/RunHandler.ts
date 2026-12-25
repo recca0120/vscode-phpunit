@@ -1,25 +1,20 @@
-import {
-    Mode,
-    PHPUnitXML,
-    RunCommand,
-    Runner,
-    RunnerEvent,
-    type RunnerProcess,
-    type TestDefinition,
-} from '@vscode-phpunit/phpunit';
+import { RunnerEvent, RunObservers, type TestDefinition } from '@vscode-phpunit/phpunit';
 import { inject, injectable } from 'inversify';
+import type { RunParams } from 'phpunit-language-server/protocol';
 import {
     type CancellationToken,
-    type Disposable,
+    CancellationTokenSource,
+    l10n,
     type TestController,
     type TestItem,
-    type TestRun,
     TestRunProfileKind,
     type TestRunRequest,
     type WorkspaceFolder,
+    window,
     workspace,
 } from 'vscode';
 import { Configuration } from '../Configuration';
+import { PHPUnitClient, ServerStoppedError } from '../LanguageClient/PHPUnitClient';
 import { ObserverFactory } from '../Observers';
 import { TYPES } from '../symbols';
 import { TestTree } from '../TestTree';
@@ -35,12 +30,12 @@ export class RunHandler {
     constructor(
         @inject(TYPES.TestController) private ctrl: TestController,
         @inject(Configuration) private config: Configuration,
-        @inject(PHPUnitXML) private phpUnitXML: PHPUnitXML,
         @inject(TYPES.WorkspaceFolder) private workspaceFolder: WorkspaceFolder,
         @inject(TestTree) private testTree: TestTree,
         @inject(ObserverFactory) private observerFactory: ObserverFactory,
         @inject(RunQueueBuilder) private runQueueBuilder: RunQueueBuilder,
         @inject(DebugSessionManager) private debugSession: DebugSessionManager,
+        @inject(PHPUnitClient) private client: PHPUnitClient,
     ) {}
 
     getPreviousRequest() {
@@ -54,24 +49,15 @@ export class RunHandler {
     async start(
         request: TestRunRequest,
         include?: readonly TestItem[],
-        cancellation?: CancellationToken,
+        cancellation: CancellationToken = new CancellationTokenSource().token,
     ) {
-        const launch = this.launchConfiguration();
-        const command = await RunCommand.create(this.config, {
-            cwd: this.phpUnitXML.root(),
-            folder: this.workspaceFolder.uri.fsPath,
-            mode: this.modeOf(request.profile?.kind),
-            launch: launch && { port: launch.port },
-        });
-
-        await this.debugSession.wrap(
-            command.debug(),
-            async () => {
-                const testRun = this.ctrl.createTestRun(request);
-                await this.runTestQueue(command, testRun, request, include, cancellation);
-            },
-            launch?.name,
-        );
+        if (request.profile?.kind === TestRunProfileKind.Debug) {
+            await this.debug(request, include, cancellation);
+        } else {
+            const mode =
+                request.profile?.kind === TestRunProfileKind.Coverage ? 'coverage' : undefined;
+            await this.runQueue({ mode }, request, include, cancellation);
+        }
 
         if (request.continuous) {
             return;
@@ -79,6 +65,25 @@ export class RunHandler {
 
         this.previousRequest = request;
         this.lastRunAt = Date.now();
+    }
+
+    private async debug(
+        request: TestRunRequest,
+        include: readonly TestItem[] | undefined,
+        cancellation: CancellationToken,
+    ) {
+        const launch = this.launchConfiguration();
+        const port = await this.client.debugPort(
+            this.workspaceFolder.uri,
+            launch && { port: launch.port },
+        );
+
+        await this.debugSession.wrap(
+            port,
+            () =>
+                this.runQueue({ mode: 'debug', launch: { port } }, request, include, cancellation),
+            launch?.name,
+        );
     }
 
     private launchConfiguration(): { name: string; port?: number } | undefined {
@@ -95,24 +100,13 @@ export class RunHandler {
         return configurations.find((configuration) => configuration.name === name) ?? { name };
     }
 
-    private modeOf(profileKind?: TestRunProfileKind): Mode | undefined {
-        switch (profileKind) {
-            case TestRunProfileKind.Debug:
-                return Mode.debug;
-            case TestRunProfileKind.Coverage:
-                return Mode.coverage;
-            default:
-                return undefined;
-        }
-    }
-
-    private async runTestQueue(
-        command: RunCommand,
-        testRun: TestRun,
+    private async runQueue(
+        options: Pick<RunParams, 'mode' | 'launch'>,
         request: TestRunRequest,
-        include?: readonly TestItem[],
-        cancellation?: CancellationToken,
+        include: readonly TestItem[] | undefined,
+        cancellation: CancellationToken,
     ) {
+        const testRun = this.ctrl.createTestRun(request);
         const items = include ?? request.include;
         const queue = await this.runQueueBuilder.build(
             items ?? [...this.ctrl.items].map(([, item]) => item),
@@ -120,63 +114,49 @@ export class RunHandler {
             undefined,
             testRun,
         );
+        const knownTestIds = [...queue.keys()].map(({ id }) => id);
 
-        const runner = new Runner([...queue.keys()].map(({ id }) => id));
-        for (const observer of this.observerFactory.create(queue, testRun)) {
-            runner.observe(observer);
+        const observers = new RunObservers();
+        const notRunByOnly = new Set<string>();
+        for (const observer of this.observerFactory.create(queue, testRun, notRunByOnly)) {
+            observers.observe(observer);
         }
-        runner.emit(RunnerEvent.start, undefined);
+        observers.emit(RunnerEvent.start, undefined);
 
-        let cancellationListener: Disposable | undefined;
         try {
-            const processes = await this.createProcesses(runner, command, items);
-            cancellationListener = cancellation?.onCancellationRequested(() => {
-                for (const process of processes) {
-                    process.abort();
-                }
-            });
-
-            await this.runProcesses(processes, cancellation);
-            if (cancellation?.isCancellationRequested) {
-                runner.emit(RunnerEvent.abort, undefined);
+            const result = await this.client.run(
+                this.workspaceFolder.uri,
+                { ...options, tests: this.definitionsOf(items), knownTestIds },
+                ({ event, result }) => observers.emit(event, result as never),
+                cancellation,
+            );
+            if (cancellation.isCancellationRequested) {
+                observers.emit(RunnerEvent.abort, undefined);
             }
-            await this.collectCoverage(processes, testRun);
+            for (const id of result.notRunByOnly) {
+                notRunByOnly.add(id);
+            }
+            for (const data of result.coverage) {
+                testRun.addCoverage(new FileCoverageAdapter(data));
+            }
+        } catch (error) {
+            if (!(error instanceof ServerStoppedError)) {
+                throw error;
+            }
+            observers.emit(RunnerEvent.abort, undefined);
+            window.showErrorMessage(
+                l10n.t(
+                    'PHPUnit: The language server stopped during the run. Tests without a result are shown as skipped.',
+                ),
+            );
         } finally {
-            cancellationListener?.dispose();
-            runner.emit(RunnerEvent.done, undefined);
+            observers.emit(RunnerEvent.done, undefined);
         }
     }
 
-    private async collectCoverage(processes: RunnerProcess[], testRun: TestRun) {
-        const coverages = await Promise.all(processes.map((process) => process.readCoverage()));
-        for (const data of coverages.flat()) {
-            testRun.addCoverage(new FileCoverageAdapter(data));
-        }
-    }
-
-    private async runProcesses(
-        processes: RunnerProcess[],
-        cancellation?: CancellationToken,
-    ): Promise<void> {
-        for (const process of processes) {
-            if (cancellation?.isCancellationRequested) {
-                break;
-            }
-
-            await process.run();
-        }
-    }
-
-    private async createProcesses(
-        runner: Runner,
-        command: RunCommand,
-        include: readonly TestItem[] | undefined,
-    ) {
-        const definitions = include
+    private definitionsOf(items: readonly TestItem[] | undefined): TestDefinition[] | undefined {
+        return items
             ?.map((testItem) => this.testTree.definitionOf(testItem))
             .filter((testDef): testDef is TestDefinition => testDef !== undefined);
-        const commands = await command.forTests(definitions);
-
-        return commands.map((configured) => runner.run(configured));
     }
 }

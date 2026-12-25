@@ -1,5 +1,4 @@
 import {
-    notRunByOnly,
     type RunObserver,
     TeamcityEvent,
     type TestDefinition,
@@ -31,8 +30,7 @@ export class ResultObserver implements RunObserver {
         private queue: Map<TestDefinition, TestItem>,
         private testRun: TestRun,
         private testItemById: Map<string, TestItem>,
-        private testsNotRunByOnly: (queued: TestDefinition[]) => TestDefinition[] = (queued) =>
-            notRunByOnly(queued),
+        private notRunByOnly: ReadonlySet<string> = new Set(),
     ) {}
 
     abort(): void {
@@ -155,10 +153,8 @@ export class ResultObserver implements RunObserver {
     }
 
     private skipTestsNotRunByOnly(): void {
-        const notRun = new Set(this.testsNotRunByOnly([...this.queue.keys()]));
-
-        for (const [testDef, testItem] of this.queue) {
-            if (!notRun.has(testDef) || this.reportedIds.has(testItem.id)) {
+        for (const testItem of this.queue.values()) {
+            if (!this.notRunByOnly.has(testItem.id) || this.reportedIds.has(testItem.id)) {
                 continue;
             }
 

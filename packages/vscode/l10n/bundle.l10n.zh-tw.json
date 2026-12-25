@@ -16,5 +16,6 @@
     "Run Tests": "執行測試",
     "Debug Tests": "偵錯測試",
     "Run with Coverage": "執行測試並顯示涵蓋率",
-    "Skipped: a test in this run is marked with ->only(), so this test did not run.": "已略過：這次執行中有測試標記了 ->only()，所以這個測試沒有執行。"
+    "Skipped: a test in this run is marked with ->only(), so this test did not run.": "已略過：這次執行中有測試標記了 ->only()，所以這個測試沒有執行。",
+    "PHPUnit: The language server stopped during the run. Tests without a result are shown as skipped.": "PHPUnit：語言伺服器在執行途中停止，沒有結果的測試顯示為已略過。"
 }

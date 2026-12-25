@@ -1,10 +1,17 @@
-import { PHPUnitXML } from '@vscode-phpunit/phpunit';
 import type { Container } from 'inversify';
-import type { EventEmitter, TestController, Uri, WorkspaceFolder } from 'vscode';
+import type { ProjectParams, TestsParams } from 'phpunit-language-server/protocol';
+import {
+    type EventEmitter,
+    type TestController,
+    type Uri,
+    type WorkspaceFolder,
+    window,
+} from 'vscode';
+import { URI } from 'vscode-uri';
 import { Configuration } from './Configuration';
+import { ProjectInfo } from './ProjectInfo';
 import { ContinuousRunManager, RunHandler } from './Run';
 import { TYPES } from './symbols';
-import { TestFileDiscovery, TestFileWatcher } from './TestDiscovery';
 import { TestTree } from './TestTree';
 
 export class WorkspaceFolderContext {
@@ -22,20 +29,12 @@ export class WorkspaceFolderContext {
         return this.container.get(Configuration);
     }
 
-    get phpUnitXML(): PHPUnitXML {
-        return this.container.get(PHPUnitXML);
+    get project(): ProjectInfo {
+        return this.container.get(ProjectInfo);
     }
 
     get tree(): TestTree {
         return this.container.get(TestTree);
-    }
-
-    get discovery(): TestFileDiscovery {
-        return this.container.get(TestFileDiscovery);
-    }
-
-    get watcher(): TestFileWatcher {
-        return this.container.get(TestFileWatcher);
     }
 
     get continuousRunManager(): ContinuousRunManager {
@@ -58,8 +57,26 @@ export class WorkspaceFolderContext {
         this.tree.removeFolderRoot();
     }
 
+    showProject(project: ProjectParams): void {
+        this.project.update(project);
+        this.tree.clear();
+        if (!this.tree.markError(project.error) && project.error) {
+            window.showErrorMessage(`PHPUnit: ${project.error}`);
+        }
+    }
+
+    showTests({ uri, saved, parsed, deleted }: TestsParams): void {
+        const changed = URI.parse(uri);
+        this.tree.show(changed, {
+            parsed: parsed.map((file) => ({ uri: URI.parse(file.uri), tests: file.tests })),
+            deleted: deleted.map((file) => ({ uri: URI.parse(file) })),
+        });
+        if (saved) {
+            this.fileChanged.fire(changed);
+        }
+    }
+
     dispose(): void {
-        this.watcher.dispose();
         this.tree.clear();
         this.fileChanged.dispose();
     }

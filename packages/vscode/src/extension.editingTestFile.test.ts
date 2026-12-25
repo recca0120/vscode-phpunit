@@ -93,6 +93,21 @@ describe('editing a test file', () => {
         await vi.waitFor(() => expect(allIds(items)).toEqual(['A', 'A::It works', 'A::Typed']));
     });
 
+    it('keeps what was typed after a save that is noticed late', async () => {
+        const extension = await activateExtension(context);
+        await extension.resolve();
+        const { items } = extension.controller;
+        await editTextDocument(join(tmp, 'tests/ATest.php'), typedTest);
+        await vi.waitFor(() => expect(allIds(items)).toEqual(['A', 'A::It works', 'A::Typed']));
+
+        fireFileEvent('change', join(tmp, 'tests/ATest.php'));
+        await writeFile(join(tmp, 'tests/BTest.php'), savedTest.replace('ATest', 'BTest'));
+        fireFileEvent('create', join(tmp, 'tests/BTest.php'));
+        await vi.waitFor(() => expect(allIds(items)).toContain('B::It works'));
+
+        expect(allIds(items)).toEqual(['A', 'A::It works', 'A::Typed', 'B', 'B::It works']);
+    });
+
     it('parses the editor text only once typing pauses', async () => {
         const extension = await activateExtension(context);
         await extension.resolve();

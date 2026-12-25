@@ -440,7 +440,12 @@ describe('ResultObserver', () => {
             localQueue.set(createTestDefinition({ file, annotations: {} }), otherItem);
 
             const testItemById = buildTestItemById([onlyItem, otherItem]);
-            const obs = new ResultObserver(localQueue, testRun, testItemById);
+            const obs = new ResultObserver(
+                localQueue,
+                testRun,
+                testItemById,
+                new Set([otherItem.id]),
+            );
 
             return { obs, onlyItem, otherItem };
         }

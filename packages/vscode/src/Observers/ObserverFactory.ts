@@ -1,12 +1,10 @@
 import {
-    type IConfiguration,
     type PresetName,
     Printer,
     type PrinterFormat,
     type RunObserver,
     resolveFormat,
     type TestDefinition,
-    TestIndex,
 } from '@vscode-phpunit/phpunit';
 import { inject, injectable } from 'inversify';
 import type { OutputChannel, TestItem, TestRun } from 'vscode';
@@ -25,11 +23,14 @@ export class ObserverFactory {
     constructor(
         @inject(TestTree) private testTree: TestTree,
         @inject(TYPES.OutputChannel) private outputChannel: OutputChannel,
-        @inject(Configuration) private configuration: IConfiguration,
-        @inject(TestIndex) private testIndex: TestIndex,
+        @inject(Configuration) private configuration: Configuration,
     ) {}
 
-    create(queue: Map<TestDefinition, TestItem>, testRun: TestRun): RunObserver[] {
+    create(
+        queue: Map<TestDefinition, TestItem>,
+        testRun: TestRun,
+        notRunByOnly: ReadonlySet<string>,
+    ): RunObserver[] {
         const testItemById = new Map<string, TestItem>(
             [...queue.values()].map((item) => [item.id, item]),
         );
@@ -40,9 +41,7 @@ export class ObserverFactory {
 
         return [
             new DatasetObserver(this.testTree, testItemById),
-            new ResultObserver(queue, testRun, testItemById, (queued) =>
-                this.testIndex.notRunByOnly(queued),
-            ),
+            new ResultObserver(queue, testRun, testItemById, notRunByOnly),
             new DebugOutputObserver(this.outputChannel, this.configuration, testItemById),
             new PrinterObserver(new RunWriter(testRun, testItemById), new Printer(format)),
             new ErrorDialogObserver(this.configuration, this.outputChannel),

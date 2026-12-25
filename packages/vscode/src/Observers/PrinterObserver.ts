@@ -105,7 +105,7 @@ export class PrinterObserver implements RunObserver {
     private isIdentifiable(
         result: TestResult,
     ): result is TestResult & TestResultIdentify & { location?: TestFailed['location'] } {
-        return 'id' in result && 'file' in result;
+        return 'id' in result;
     }
 
     private toLocation(

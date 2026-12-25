@@ -1,11 +1,4 @@
-import {
-    BinaryDetector,
-    ComposerAutoload,
-    createDefaultAstParser,
-    PHPUnitXML,
-    TestIndex,
-    TestParser,
-} from '@vscode-phpunit/phpunit';
+import { join } from 'node:path';
 import { Container } from 'inversify';
 import {
     EventEmitter,
@@ -16,12 +9,12 @@ import {
     workspace,
 } from 'vscode';
 import { Configuration } from './Configuration';
+import { PHPUnitClient } from './LanguageClient/PHPUnitClient';
 import { ObserverFactory } from './Observers';
-import { OpenDocumentWatcher } from './OpenDocumentWatcher';
+import { ProjectInfo } from './ProjectInfo';
 import { ContinuousRunManager, DebugSessionManager, RunHandler, RunQueueBuilder } from './Run';
 import { RunDispatcher } from './RunDispatcher';
 import { TYPES } from './symbols';
-import { readEditorText, TestFileDiscovery, TestFileWatcher } from './TestDiscovery';
 import { TestTree } from './TestTree';
 import { WorkspaceFolderManager } from './WorkspaceFolderManager';
 
@@ -33,13 +26,16 @@ export function createParentContainer(
 
     container.bind(TYPES.TestController).toConstantValue(ctrl);
     container.bind(TYPES.OutputChannel).toConstantValue(outputChannel);
+    container
+        .bind(PHPUnitClient)
+        .toDynamicValue(() => new PHPUnitClient(join(__dirname, 'server.js')))
+        .inSingletonScope();
 
     container
         .bind(TYPES.ChildContainerFactory)
         .toConstantValue((folder: WorkspaceFolder) => createChildContainer(container, folder));
 
     container.bind(WorkspaceFolderManager).toSelf().inSingletonScope();
-    container.bind(OpenDocumentWatcher).toSelf().inSingletonScope();
     container.bind(RunDispatcher).toSelf().inSingletonScope();
     return container;
 }
@@ -50,58 +46,20 @@ function createChildContainer(parent: Container, workspaceFolder: WorkspaceFolde
     child.bind(TYPES.WorkspaceFolder).toConstantValue(workspaceFolder);
     child.bind(TYPES.FileChangedEmitter).toConstantValue(new EventEmitter<Uri>());
 
-    child
-        .bind(PHPUnitXML)
-        .toDynamicValue(() => new PHPUnitXML())
-        .inSingletonScope();
-    child
-        .bind(BinaryDetector)
-        .toDynamicValue(() => new BinaryDetector(workspaceFolder.uri.fsPath))
-        .inSingletonScope();
+    child.bind(ProjectInfo).toConstantValue(new ProjectInfo(workspaceFolder.uri.fsPath));
+
     child
         .bind(Configuration)
         .toDynamicValue(
-            (ctx) =>
-                new Configuration(
-                    workspace.getConfiguration('phpunit', workspaceFolder.uri),
-                    ctx.get(BinaryDetector),
-                ),
+            () => new Configuration(workspace.getConfiguration('phpunit', workspaceFolder.uri)),
         )
-        .inSingletonScope();
-
-    child
-        .bind(TestParser)
-        .toDynamicValue((context) => {
-            const phpUnitXML = context.get(PHPUnitXML);
-            return new TestParser(phpUnitXML, createDefaultAstParser(), readEditorText);
-        })
         .inSingletonScope();
 
     child.bind(ObserverFactory).toSelf().inSingletonScope();
-    child
-        .bind(ComposerAutoload)
-        .toDynamicValue((context) => {
-            const phpUnitXML = context.get(PHPUnitXML);
-            return new ComposerAutoload(() => phpUnitXML.root());
-        })
-        .inSingletonScope();
-    child
-        .bind(TestIndex)
-        .toDynamicValue(
-            (context) =>
-                new TestIndex(
-                    context.get(PHPUnitXML),
-                    context.get(TestParser),
-                    context.get(ComposerAutoload),
-                ),
-        )
-        .inSingletonScope();
     child.bind(TestTree).toSelf().inSingletonScope();
     child.bind(RunQueueBuilder).toSelf().inSingletonScope();
     child.bind(DebugSessionManager).toSelf().inSingletonScope();
     child.bind(RunHandler).toSelf().inSingletonScope();
-    child.bind(TestFileDiscovery).toSelf().inSingletonScope();
-    child.bind(TestFileWatcher).toSelf().inSingletonScope();
     child.bind(ContinuousRunManager).toSelf().inSingletonScope();
     return child;
 }
