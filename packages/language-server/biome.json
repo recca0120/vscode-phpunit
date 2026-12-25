@@ -1,0 +1,22 @@
+{
+    "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+    "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+    "files": { "includes": ["**", "!**/coverage"] },
+    "formatter": { "indentStyle": "space", "indentWidth": 4, "lineWidth": 100 },
+    "javascript": {
+        "formatter": { "quoteStyle": "single", "trailingCommas": "all" }
+    },
+    "linter": {
+        "rules": {
+            "preset": "recommended",
+            "style": {
+                "noRestrictedImports": {
+                    "level": "error",
+                    "options": {
+                        "paths": { "vscode": "The language server must not depend on VS Code." }
+                    }
+                }
+            }
+        }
+    }
+}

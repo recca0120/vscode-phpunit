@@ -9,6 +9,7 @@ export default defineConfig({
                 '../phpunit/test-support/testing.ts',
             ),
             '@vscode-phpunit/phpunit': resolve(__dirname, '../phpunit/src/index.ts'),
+            'vscode-languageclient/node': resolve(__dirname, 'fakes/languageClient.ts'),
             vscode: resolve(__dirname, 'fakes/vscode/index.ts'),
         },
     },

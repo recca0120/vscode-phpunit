@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { join } from 'node:path';
 import { initTreeSitter } from '@vscode-phpunit/phpunit';
 import {
     type CancellationToken,
@@ -18,6 +19,7 @@ import {
 } from 'vscode';
 import { PHPUnitLinkProvider, TestCommandRegistry } from './Commands';
 import { createParentContainer } from './container';
+import { PHPUnitClient } from './LanguageClient/PHPUnitClient';
 import { OpenDocumentWatcher } from './OpenDocumentWatcher';
 import { FileCoverageAdapter } from './TestExecution/FileCoverageAdapter';
 import { TestRunDispatcher } from './TestRunDispatcher';
@@ -47,12 +49,16 @@ export async function activate(context: ExtensionContext) {
     const testCommandRegistry = new TestCommandRegistry(folderManager, testRunProfile);
     registerCommands(context, testCommandRegistry);
 
-    registerDisposables(context, ctrl, outputChannel, folderManager);
+    const languageClient = new PHPUnitClient(join(__dirname, 'server.js'));
+    languageClient.start().catch(() => {});
+
+    registerDisposables(context, ctrl, outputChannel, folderManager, languageClient);
 
     return {
         testController: ctrl,
         testRunProfile,
         onDidReload: folderManager.onDidReload,
+        languageClient,
     };
 }
 
@@ -174,6 +180,7 @@ function registerDisposables(
     ctrl: TestController,
     outputChannel: OutputChannel,
     folderManager: WorkspaceFolderManager,
+    languageClient: PHPUnitClient,
 ) {
     const linkProvider = new PHPUnitLinkProvider(() =>
         folderManager.contexts().map((folderContext) => folderContext.phpUnitXML),
@@ -183,6 +190,7 @@ function registerDisposables(
         ctrl,
         outputChannel,
         folderManager,
+        languageClient,
         workspace.onDidChangeConfiguration((event) => {
             if (event.affectsConfiguration('phpunit')) {
                 for (const folderContext of folderManager) {

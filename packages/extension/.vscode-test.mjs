@@ -539,6 +539,17 @@ if (pestStubs.length > 0) {
     });
 }
 
+configs.push({
+    label: 'server',
+    files: 'out/tests/suite-server/**/*.test.js',
+    mocha: mochaOpts,
+    launchArgs: [
+        join(fixturesPath, 'phpunit-stub'),
+        '--disable-extensions',
+        ...userDataDirArgs('server'),
+    ],
+});
+
 if (process.env.E2E_DOCKER_IMAGE && phpUnitStubs.length > 0) {
     const stub = phpUnitStubs.at(-1);
     const container = 'vscode-phpunit-e2e';

@@ -11,10 +11,24 @@
     },
     "linter": {
         "rules": {
-            "preset": "recommended"
+            "preset": "recommended",
+            "style": {
+                "noRestrictedImports": {
+                    "level": "error",
+                    "options": {
+                        "paths": {
+                            "vscode-languageclient/node": "Only LanguageClient talks to the language server."
+                        }
+                    }
+                }
+            }
         }
     },
     "overrides": [
+        {
+            "includes": ["src/LanguageClient/**", "src/**/*.test.ts"],
+            "linter": { "rules": { "style": { "noRestrictedImports": "off" } } }
+        },
         {
             "includes": ["**/*.test.ts", "**/tests/**"],
             "linter": {
