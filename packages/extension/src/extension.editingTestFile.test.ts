@@ -5,9 +5,15 @@ import { initTreeSitter } from '@vscode-phpunit/phpunit';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type ExtensionContext, Uri } from 'vscode';
 import { createExtensionContext } from '../fakes/extensionContext';
+import { fireFileEvent } from '../fakes/fileSystemWatchers';
 import { openWorkspace } from '../fakes/openWorkspace';
 import { createTextDocument } from '../fakes/textDocument';
-import { changeTextDocument, editTextDocument } from '../fakes/vscodeEvents';
+import {
+    changeTextDocument,
+    closeTextDocument,
+    editTextDocument,
+    openTextDocument,
+} from '../fakes/vscodeEvents';
 import { activateExtension } from '../test-support/harness';
 import { allIds } from '../test-support/testItems';
 
@@ -137,5 +143,58 @@ describe('editing a test file', () => {
         await everyParseIsDone();
 
         expect(allIds(items)).toEqual(['A', 'A::It works', 'B', 'B::It works']);
+    });
+
+    it('lists the saved tests again when the file is closed without saving', async () => {
+        const { items, everyParseIsDone } = await givenPausedTyping();
+        const file = join(tmp, 'tests/ATest.php');
+        const document = createTextDocument(savedTest, Uri.file(file));
+        await openTextDocument(document);
+        await editTextDocument(file, typedTest);
+        await vi.advanceTimersByTimeAsync(300);
+        await vi.waitFor(() => expect(allIds(items)).toContain('A::Typed'));
+
+        await editTextDocument(file, typedTest.replace('test_typed', 'test_typed_later'));
+        await closeTextDocument(document);
+        await everyParseIsDone();
+
+        expect(allIds(items)).toEqual(['A', 'A::It works', 'B', 'B::It works']);
+    });
+
+    it('lists the saved tests again when the file is closed after typing paused', async () => {
+        const { items, everyParseIsDone } = await givenPausedTyping();
+        const file = join(tmp, 'tests/ATest.php');
+        const document = createTextDocument(savedTest, Uri.file(file));
+        await openTextDocument(document);
+        await editTextDocument(file, typedTest);
+        await vi.advanceTimersByTimeAsync(300);
+        await vi.waitFor(() => expect(allIds(items)).toContain('A::Typed'));
+
+        await closeTextDocument(document);
+        await everyParseIsDone();
+
+        expect(allIds(items)).toEqual(['A', 'A::It works', 'B', 'B::It works']);
+    });
+
+    it('lists the unsaved tests of a file that was open before the extension started', async () => {
+        const file = join(tmp, 'tests/ATest.php');
+        await editTextDocument(file, typedTest);
+
+        const { controller, resolve } = await activateExtension(context);
+        await resolve();
+
+        expect(allIds(controller.items)).toEqual(['A', 'A::It works', 'A::Typed']);
+    });
+
+    it('does not list a deleted file again when its last typed text arrives late', async () => {
+        const { items, everyParseIsDone } = await givenPausedTyping();
+        const file = join(tmp, 'tests/ATest.php');
+
+        await editTextDocument(file, typedTest);
+        await rm(file);
+        fireFileEvent('delete', file);
+        await everyParseIsDone();
+
+        expect(allIds(items)).toEqual(['B', 'B::It works']);
     });
 });
