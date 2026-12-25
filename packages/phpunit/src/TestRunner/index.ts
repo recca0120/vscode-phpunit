@@ -1,5 +1,6 @@
 export * from './finalizeResult';
 export type { ProcessCommand } from './ProcessCommand';
+export { RunObservers } from './RunObservers';
 export * from './StartupProblem';
 export * from './TestRunner';
 export { type EventResultMap, TestRunnerEvent } from './TestRunnerEvent';

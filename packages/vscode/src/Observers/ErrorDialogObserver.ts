@@ -1,16 +1,16 @@
 import {
-    type IConfiguration,
     requiredPestBinary,
     StartupProblem,
     type TestRunnerObserver,
 } from '@vscode-phpunit/phpunit';
 import stripAnsi from 'strip-ansi';
 import { l10n, type OutputChannel, window } from 'vscode';
+import type { Configuration } from '../Configuration';
 import { StartupProblemDialog } from './StartupProblemDialog';
 
 export class ErrorDialogObserver implements TestRunnerObserver {
     constructor(
-        private configuration: IConfiguration,
+        private configuration: Pick<Configuration, 'update'>,
         private outputChannel?: OutputChannel,
     ) {}
 

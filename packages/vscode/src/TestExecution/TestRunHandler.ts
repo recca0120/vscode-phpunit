@@ -1,4 +1,4 @@
-import { type TestDefinition, TestRunner, TestRunnerEvent } from '@vscode-phpunit/phpunit';
+import { RunObservers, type TestDefinition, TestRunnerEvent } from '@vscode-phpunit/phpunit';
 import { inject, injectable } from 'inversify';
 import type { RunParams } from 'phpunit-language-server/protocol';
 import {
@@ -113,22 +113,22 @@ export class TestRunHandler {
             : await this.testQueueBuilder.buildFromCollection(this.ctrl.items, request, testRun);
         const knownTestIds = [...queue.keys()].map(({ id }) => id);
 
-        const runner = new TestRunner();
+        const observers = new RunObservers();
         const notRunByOnly = new Set<string>();
         for (const observer of this.observerFactory.create(queue, testRun, notRunByOnly)) {
-            runner.observe(observer);
+            observers.observe(observer);
         }
-        runner.emit(TestRunnerEvent.start, undefined);
+        observers.emit(TestRunnerEvent.start, undefined);
 
         try {
             const result = await this.client.run(
                 this.workspaceFolder.uri,
                 { ...options, tests: this.definitionsOf(items), knownTestIds },
-                ({ event, result }) => runner.emit(event, result as never),
+                ({ event, result }) => observers.emit(event, result as never),
                 cancellation,
             );
             if (cancellation.isCancellationRequested) {
-                runner.emit(TestRunnerEvent.abort, undefined);
+                observers.emit(TestRunnerEvent.abort, undefined);
             }
             for (const id of result.notRunByOnly) {
                 notRunByOnly.add(id);
@@ -140,14 +140,14 @@ export class TestRunHandler {
             if (!(error instanceof ServerStoppedError)) {
                 throw error;
             }
-            runner.emit(TestRunnerEvent.abort, undefined);
+            observers.emit(TestRunnerEvent.abort, undefined);
             window.showErrorMessage(
                 l10n.t(
                     'PHPUnit: The language server stopped during the run. Tests without a result are shown as skipped.',
                 ),
             );
         } finally {
-            runner.emit(TestRunnerEvent.done, undefined);
+            observers.emit(TestRunnerEvent.done, undefined);
         }
     }
 

@@ -1,6 +1,5 @@
 import {
     AliasMap,
-    type IConfiguration,
     type PresetName,
     Printer,
     type PrinterFormat,
@@ -25,7 +24,7 @@ export class ObserverFactory {
     constructor(
         @inject(TestTree) private testTree: TestTree,
         @inject(TYPES.OutputChannel) private outputChannel: OutputChannel,
-        @inject(Configuration) private configuration: IConfiguration,
+        @inject(Configuration) private configuration: Configuration,
     ) {}
 
     create(
