@@ -46,7 +46,7 @@ export class RunHandler {
         return this.lastRunAt;
     }
 
-    async startTestRun(
+    async start(
         request: TestRunRequest,
         include?: readonly TestItem[],
         cancellation: CancellationToken = new CancellationTokenSource().token,

@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CancellationTokenSource, EventEmitter, TestRunRequest, Uri, window } from 'vscode';
-import type { RunHandler } from '../TestExecution';
+import type { RunHandler } from '../Run';
 import type { TestTree } from '../TestTree';
 import { ContinuousRunManager } from './ContinuousRunManager';
 
 function createMockHandler() {
-    return { startTestRun: vi.fn().mockResolvedValue(undefined) } satisfies Partial<RunHandler>;
+    return { start: vi.fn().mockResolvedValue(undefined) } satisfies Partial<RunHandler>;
 }
 
 function createMockTestTree() {
@@ -28,9 +28,9 @@ describe('ContinuousRunManager', () => {
         manager.setupFileChangeListener();
     });
 
-    it('should catch errors from startTestRun and show error message', async () => {
+    it('should catch errors from start and show error message', async () => {
         const error = new Error('PHPUnit crashed');
-        handler.startTestRun.mockRejectedValueOnce(error);
+        handler.start.mockRejectedValueOnce(error);
 
         const cts = new CancellationTokenSource();
         manager.handleContinuousRun(
@@ -47,10 +47,10 @@ describe('ContinuousRunManager', () => {
         });
     });
 
-    it('should serialize concurrent startTestRun calls', async () => {
+    it('should serialize concurrent start calls', async () => {
         let resolveFirst!: () => void;
         const firstRun = new Promise<void>((r) => (resolveFirst = r));
-        handler.startTestRun.mockReturnValueOnce(firstRun).mockResolvedValueOnce(undefined);
+        handler.start.mockReturnValueOnce(firstRun).mockResolvedValueOnce(undefined);
 
         const cts = new CancellationTokenSource();
         manager.handleContinuousRun(
@@ -62,17 +62,17 @@ describe('ContinuousRunManager', () => {
         emitter.fire(uri);
 
         await vi.waitFor(() => {
-            expect(handler.startTestRun).toHaveBeenCalledTimes(1);
+            expect(handler.start).toHaveBeenCalledTimes(1);
         });
 
         emitter.fire(uri);
 
-        expect(handler.startTestRun).toHaveBeenCalledTimes(1);
+        expect(handler.start).toHaveBeenCalledTimes(1);
 
         resolveFirst();
 
         await vi.waitFor(() => {
-            expect(handler.startTestRun).toHaveBeenCalledTimes(2);
+            expect(handler.start).toHaveBeenCalledTimes(2);
         });
     });
 });

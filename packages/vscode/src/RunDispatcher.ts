@@ -20,7 +20,7 @@ export class RunDispatcher {
         if (!request.include) {
             await Promise.all(
                 folderContexts.map((folderContext) =>
-                    folderContext.runHandler.startTestRun(request, undefined, cancellation),
+                    folderContext.runHandler.start(request, undefined, cancellation),
                 ),
             );
             return;
@@ -28,7 +28,7 @@ export class RunDispatcher {
 
         await Promise.all(
             [...this.groupByFolder(request.include)].map(([folderContext, items]) =>
-                folderContext.runHandler.startTestRun(request, items, cancellation),
+                folderContext.runHandler.start(request, items, cancellation),
             ),
         );
     }

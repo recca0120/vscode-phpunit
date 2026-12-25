@@ -38,7 +38,7 @@ const registryKey = (item: TestItem): string => item.uri?.toString() ?? item.id;
 export class TestTree {
     private readonly registry = new TestItemRegistry();
     private readonly shownTests = new Map<string, TestDefinition[]>();
-    private readonly newDataSets = new Set<TestItem>();
+    private readonly newDatasets = new Set<TestItem>();
     private folderItem?: TestItem;
 
     constructor(
@@ -98,24 +98,24 @@ export class TestTree {
         return this.registry.definitionOf(testItem.id);
     }
 
-    addDataSet(parentId: string, test: TestDefinition): TestItem | undefined {
-        const dataSet = this.registry.itemOf(test.id) ?? this.createDatasetItem(parentId, test);
-        if (dataSet) {
-            this.newDataSets.add(dataSet);
+    addDataset(parentId: string, test: TestDefinition): TestItem | undefined {
+        const dataset = this.registry.itemOf(test.id) ?? this.createDatasetItem(parentId, test);
+        if (dataset) {
+            this.newDatasets.add(dataset);
         }
 
-        return dataSet;
+        return dataset;
     }
 
-    takeNewDataSet({ id }: TestStarted): TestItem | undefined {
-        const dataSet = [...this.newDataSets].find(
+    takeNewDataset({ id }: TestStarted): TestItem | undefined {
+        const dataset = [...this.newDatasets].find(
             (item) => item.id === id || item.parent?.id === id,
         );
-        if (dataSet) {
-            this.newDataSets.delete(dataSet);
+        if (dataset) {
+            this.newDatasets.delete(dataset);
         }
 
-        return dataSet;
+        return dataset;
     }
 
     itemsInFile(uri: URI): TestItem[] {
@@ -177,7 +177,7 @@ export class TestTree {
 
     clear() {
         this.shownTests.clear();
-        this.newDataSets.clear();
+        this.newDatasets.clear();
         const workspaceDefs = this.registry.entriesOfType(TestType.workspace);
 
         const keepIds = new Set(workspaceDefs.map(([item]) => item.id));

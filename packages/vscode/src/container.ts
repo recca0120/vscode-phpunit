@@ -12,14 +12,9 @@ import { Configuration } from './Configuration';
 import { PHPUnitClient } from './LanguageClient/PHPUnitClient';
 import { ObserverFactory } from './Observers';
 import { ProjectInfo } from './ProjectInfo';
+import { ContinuousRunManager, DebugSessionManager, RunHandler, RunQueueBuilder } from './Run';
 import { RunDispatcher } from './RunDispatcher';
 import { TYPES } from './symbols';
-import {
-    ContinuousRunManager,
-    DebugSessionManager,
-    RunHandler,
-    RunQueueBuilder,
-} from './TestExecution';
 import { TestTree } from './TestTree';
 import { WorkspaceFolderManager } from './WorkspaceFolderManager';
 

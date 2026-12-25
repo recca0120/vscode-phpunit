@@ -56,7 +56,7 @@ export class ContinuousRunManager {
             }
 
             this.pendingRun = this.pendingRun
-                .then(() => this.handler.startTestRun(request))
+                .then(() => this.handler.start(request))
                 .catch((err) => {
                     const message = err instanceof Error ? err.message : String(err);
                     window.showErrorMessage(

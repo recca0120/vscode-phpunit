@@ -34,7 +34,7 @@ export class WorkspaceFolderManager {
         );
         client.onDidChangeTests((tests) => this.contextOf(tests.folder)?.showTests(tests));
         client.onDidAddTest(({ folder, parentId, test }) =>
-            this.contextOf(folder)?.tree.addDataSet(parentId, test),
+            this.contextOf(folder)?.tree.addDataset(parentId, test),
         );
         client.onDidChangeLoading(({ folder, loading }) =>
             this.contextOf(folder)?.tree.markBusy(loading),

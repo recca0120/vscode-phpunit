@@ -10,8 +10,8 @@ import {
 import { URI } from 'vscode-uri';
 import { Configuration } from './Configuration';
 import { ProjectInfo } from './ProjectInfo';
+import { ContinuousRunManager, RunHandler } from './Run';
 import { TYPES } from './symbols';
-import { ContinuousRunManager, RunHandler } from './TestExecution';
 import { TestTree } from './TestTree';
 
 export class WorkspaceFolderContext {

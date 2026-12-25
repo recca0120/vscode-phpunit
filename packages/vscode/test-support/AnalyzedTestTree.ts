@@ -31,13 +31,13 @@ export class AnalyzedTestTree extends TestTree {
     addDatasetChild(result: TestStarted): TestItem | undefined {
         const added = this.analysis.addDatasetChild(result);
 
-        return added && this.addDataSet(added.parentId, added.childDef);
+        return added && this.addDataset(added.parentId, added.childDef);
     }
 
-    override takeNewDataSet(result: TestStarted): TestItem | undefined {
+    override takeNewDataset(result: TestStarted): TestItem | undefined {
         this.addDatasetChild(result);
 
-        return super.takeNewDataSet(result);
+        return super.takeNewDataset(result);
     }
 
     override clear() {

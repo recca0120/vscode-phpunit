@@ -18,8 +18,8 @@ import { CommandRegistry } from './Commands';
 import { createParentContainer } from './container';
 import { PHPUnitClient } from './LanguageClient/PHPUnitClient';
 import { PHPUnitLinkProvider } from './Output/PHPUnitLinkProvider';
+import { FileCoverageAdapter } from './Run/FileCoverageAdapter';
 import { RunDispatcher } from './RunDispatcher';
-import { FileCoverageAdapter } from './TestExecution/FileCoverageAdapter';
 import { WorkspaceFolderManager } from './WorkspaceFolderManager';
 
 export async function activate(context: ExtensionContext) {

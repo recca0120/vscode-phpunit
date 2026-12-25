@@ -99,10 +99,10 @@ export class Project {
     ): Promise<RunResult> {
         const command = await this.command(mode, launch);
 
-        const dataSets = new DatasetCollector(this.index, (parentId, test) =>
+        const datasets = new DatasetCollector(this.index, (parentId, test) =>
             this.editor.showAddedTest({ folder: this.folder, parentId, test }),
         );
-        const runExecutor = new RunExecutor(command, dataSets, (reported) =>
+        const runExecutor = new RunExecutor(command, datasets, (reported) =>
             this.editor.reportRun({ run, reported }),
         );
 
