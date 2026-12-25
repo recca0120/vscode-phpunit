@@ -161,6 +161,21 @@ describe('editing a test file', () => {
         expect(allIds(items)).toEqual(['A', 'A::It works', 'B', 'B::It works']);
     });
 
+    it('lists the saved tests again when the file is closed after typing paused', async () => {
+        const { items, everyParseIsDone } = await givenPausedTyping();
+        const file = join(tmp, 'tests/ATest.php');
+        const document = createTextDocument(savedTest, Uri.file(file));
+        await openTextDocument(document);
+        await editTextDocument(file, typedTest);
+        await vi.advanceTimersByTimeAsync(300);
+        await vi.waitFor(() => expect(allIds(items)).toContain('A::Typed'));
+
+        await closeTextDocument(document);
+        await everyParseIsDone();
+
+        expect(allIds(items)).toEqual(['A', 'A::It works', 'B', 'B::It works']);
+    });
+
     it('lists the unsaved tests of a file that was open before the extension started', async () => {
         const file = join(tmp, 'tests/ATest.php');
         await editTextDocument(file, typedTest);
