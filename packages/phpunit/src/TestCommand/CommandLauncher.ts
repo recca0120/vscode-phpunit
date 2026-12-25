@@ -1,5 +1,12 @@
 import { mapArgv, parseArgv } from '../Configuration/arguments';
-import { CMD_TEMPLATE, CMD_TEMPLATE_QUOTED } from '../constants';
+import {
+    CMD_TEMPLATE,
+    CMD_TEMPLATE_QUOTED,
+    STARTS_PHP,
+    VAR_PHP,
+    VAR_PHPUNIT,
+    VAR_PHPUNITARGS,
+} from '../constants';
 import type { PathResolver } from '../Path/PathResolver';
 import type { Arg, Invocation } from './Invocation';
 import type { SpawnSpec } from './SpawnSpec';
@@ -35,6 +42,17 @@ export function withCommandTemplate(template: string): string {
     }
 
     return `${template} ${runsInShell(template) ? CMD_TEMPLATE_QUOTED : CMD_TEMPLATE}`;
+}
+
+export function runsElsewhere(template: string): boolean {
+    const command = template.trim();
+    if (command === '' || STARTS_PHP.test(command)) {
+        return false;
+    }
+
+    return [VAR_PHP, VAR_PHPUNIT, VAR_PHPUNITARGS].every((name) =>
+        withCommandTemplate(command).includes(name),
+    );
 }
 
 export class TemplateCommandLauncher implements CommandLauncher {

@@ -9,6 +9,7 @@ import { OutputLineParser } from '../TestOutput/OutputLineParser';
 import { finalizeResult } from './finalizeResult';
 import type { ProcessCommand } from './ProcessCommand';
 import { canStopGroup, stopProcessTree } from './processTree';
+import { RemoteProcess } from './RemoteProcess';
 import { TestRunnerEvent } from './TestRunnerEvent';
 import type { TestRunnerEmitter } from './TestRunnerObserver';
 
@@ -23,7 +24,9 @@ export class TestRunnerProcess {
     private abortController: AbortController;
     private aborted = false;
     private closed = false;
+    private ended = false;
     private stopShellChildren?: () => void;
+    private readonly remote: RemoteProcess;
 
     constructor(
         private command: ProcessCommand,
@@ -33,6 +36,8 @@ export class TestRunnerProcess {
         ),
     ) {
         this.abortController = new AbortController();
+        this.remote = new RemoteProcess(command);
+        this.on('line', (line: string) => this.remote.readLine(line));
         if (events) {
             this.forwardTo(events);
         }
@@ -64,6 +69,7 @@ export class TestRunnerProcess {
                 }
             });
             this.child.on('close', () => resolve(true));
+            this.emitter.once('leave', () => resolve(true));
         });
     }
 
@@ -85,6 +91,33 @@ export class TestRunnerProcess {
     abort() {
         this.aborted = true;
         this.emitter.emit('abort');
+        if (!this.child || this.ended || !this.remote.isElsewhere()) {
+            this.stopLocal();
+            return;
+        }
+        if (this.remote.isIdentified()) {
+            this.stopRemote();
+            return;
+        }
+
+        this.leave();
+        this.remote.waitForId().then(() => this.stopRemote());
+    }
+
+    private leave() {
+        this.emitter.emit('close', null, this.output);
+        this.closed = true;
+        this.emitter.emit('leave');
+    }
+
+    private stopRemote() {
+        if (!this.ended) {
+            this.remote.stop();
+        }
+        this.stopLocal();
+    }
+
+    private stopLocal() {
         this.stopShellChildren?.();
         this.abortController.abort();
     }
@@ -116,6 +149,7 @@ export class TestRunnerProcess {
         this.child.stderr?.on('end', () => this.flushCompleteLines(this.stderrBuffer));
         this.child.on('error', (err: Error) => this.emitter.emit('error', err));
         this.child.on('close', (code) => {
+            this.ended = true;
             this.stopShellChildren = undefined;
             this.emitter.emit('close', code, this.output);
         });
@@ -158,6 +192,10 @@ export class TestRunnerProcess {
     }
 
     private forwardLine(events: TestRunnerEmitter, line: string) {
+        if (this.closed) {
+            return;
+        }
+
         for (const restored of this.testOutputParser.restoreLines(line)) {
             this.forwardResult(events, this.testOutputParser.parse(restored));
             events.emit(TestRunnerEvent.line, restored);

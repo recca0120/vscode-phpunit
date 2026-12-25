@@ -30,3 +30,5 @@ export const EOL = '\r\n';
 
 export const PHPUNIT_TESTCASE_FQN = 'PHPUnit\\Framework\\TestCase';
 export const PEST_PREFIX = 'P\\';
+
+export const STARTS_PHP = new RegExp(`^["']?${VAR_PHP.replace(/[${}]/g, '\\$&')}`);

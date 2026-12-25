@@ -1,9 +1,7 @@
 import { existsSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import type { IConfiguration } from '../Configuration';
-import { VAR_PHP } from '../constants';
-
-const STARTS_PHP = new RegExp(`^["']?${VAR_PHP.replace(/[${}]/g, '\\$&')}`);
+import { STARTS_PHP } from '../constants';
 
 export class WorkspaceFiles {
     constructor(
