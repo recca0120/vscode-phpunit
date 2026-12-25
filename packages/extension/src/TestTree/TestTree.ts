@@ -4,7 +4,6 @@ import {
     type IndexChange,
     notRunByOnly,
     type TestDefinition,
-    TestIndex,
     type TestStarted,
     type TestSuites,
     TestType,
@@ -27,8 +26,6 @@ import { icon } from './TestItemText';
 
 type TestsChange = Pick<IndexChange, 'parsed'> & { deleted: { uri: URI }[] };
 
-type TestAnalysis = Pick<TestIndex, 'add' | 'update' | 'remove' | 'clear'>;
-
 const pathOf = (item: TestItem): string[] => [...(item.parent ? pathOf(item.parent) : []), item.id];
 
 const isInside = (item: TestItem, ancestor: TestItem): boolean => {
@@ -49,7 +46,6 @@ export class TestTree {
     constructor(
         @inject(TYPES.TestController) private ctrl: TestController,
         @inject(Project) private project: TestSuites,
-        @inject(TestIndex) private analysis: TestAnalysis,
     ) {}
 
     get rootItems(): TestItemCollection {
@@ -173,10 +169,6 @@ export class TestTree {
         return this.shownTests.has(uri.toString());
     }
 
-    files(): URI[] {
-        return [...this.shownTests.keys()].map((file) => URI.parse(file));
-    }
-
     notRunByOnly(queued: TestDefinition[]): TestDefinition[] {
         return notRunByOnly(queued, (file) => this.shownTests.get(URI.file(file).toString()) ?? []);
     }
@@ -193,25 +185,21 @@ export class TestTree {
         }
     }
 
-    async add(uri: URI) {
-        this.show(uri, await this.analysis.add(uri));
-    }
-
-    async update(uri: URI) {
-        const result = await this.analysis.update(uri);
-        this.show(uri, result);
-        return result;
-    }
-
-    async remove(uri: URI) {
-        const change = await this.analysis.remove(uri);
-        this.show(uri, change);
-        return change.deleted.find((file) => file.uri.toString() === uri.toString());
-    }
-
     clear() {
-        this.handleReset();
-        this.analysis.clear();
+        this.shownTests.clear();
+        const workspaceDefs = this.registry.entriesOfType(TestType.workspace);
+
+        const keepIds = new Set(workspaceDefs.map(([item]) => item.id));
+        for (const [id] of this.rootItems) {
+            if (!keepIds.has(id)) {
+                this.rootItems.delete(id);
+            }
+        }
+        this.registry.clear();
+
+        for (const [testItem, testDef] of workspaceDefs) {
+            this.registry.register(registryKey(testItem), testItem, testDef);
+        }
     }
 
     private createDatasetItem(parentId: string, childDef: TestDefinition): TestItem | undefined {
@@ -267,23 +255,6 @@ export class TestTree {
         const filesWithSameTests = new Set(hidden.flatMap(({ id }) => this.registry.filesOf(id)));
         for (const other of filesWithSameTests) {
             this.showTests(other, this.shownTests.get(other) ?? []);
-        }
-    }
-
-    private handleReset() {
-        this.shownTests.clear();
-        const workspaceDefs = this.registry.entriesOfType(TestType.workspace);
-
-        const keepIds = new Set(workspaceDefs.map(([item]) => item.id));
-        for (const [id] of this.rootItems) {
-            if (!keepIds.has(id)) {
-                this.rootItems.delete(id);
-            }
-        }
-        this.registry.clear();
-
-        for (const [testItem, testDef] of workspaceDefs) {
-            this.registry.register(registryKey(testItem), testItem, testDef);
         }
     }
 

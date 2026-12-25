@@ -1,12 +1,9 @@
-import { BaseConfiguration, BinaryDetector } from '@vscode-phpunit/phpunit';
+import { BaseConfiguration } from '@vscode-phpunit/phpunit';
 import type { WorkspaceConfiguration } from 'vscode';
 
 export class Configuration extends BaseConfiguration {
-    constructor(
-        private workspaceConfiguration: WorkspaceConfiguration,
-        binaryDetector: BinaryDetector = new BinaryDetector(),
-    ) {
-        super(binaryDetector);
+    constructor(private workspaceConfiguration: WorkspaceConfiguration) {
+        super();
     }
 
     updateWorkspaceConfiguration(workspaceConfiguration: WorkspaceConfiguration) {

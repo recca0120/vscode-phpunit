@@ -24,9 +24,9 @@ import {
     workspace,
 } from 'vscode';
 import { URI } from 'vscode-uri';
+import { AnalyzedTestTree } from '../../test-support/AnalyzedTestTree';
 import { allIds, collectIds, filesOf, toTree } from '../../test-support/testItems';
 import { icon } from './TestHierarchyBuilder';
-import { TestTree } from './TestTree';
 
 describe('TestTree', () => {
     const root = phpUnitProject('');
@@ -40,7 +40,7 @@ describe('TestTree', () => {
         const astParser = new ChainAstParser([new TreeSitterAstParser(), new PhpParserAstParser()]);
         const testParser = new TestParser(phpUnitXML, astParser);
 
-        return new TestTree(ctrl, phpUnitXML, new TestIndex(phpUnitXML, testParser));
+        return new AnalyzedTestTree(ctrl, phpUnitXML, new TestIndex(phpUnitXML, testParser));
     };
 
     beforeEach(() => {

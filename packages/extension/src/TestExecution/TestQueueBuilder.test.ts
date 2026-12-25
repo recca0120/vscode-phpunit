@@ -11,13 +11,13 @@ import { generateXML, phpUnitProject } from '@vscode-phpunit/phpunit/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { type TestController, TestRunRequest, tests } from 'vscode';
 import { URI } from 'vscode-uri';
+import { AnalyzedTestTree } from '../../test-support/AnalyzedTestTree';
 import { childrenOf } from '../../test-support/testItems';
-import { TestTree } from '../TestTree';
 import { TestQueueBuilder } from './TestQueueBuilder';
 
 describe('TestQueueBuilder', () => {
     let ctrl: TestController;
-    let testTree: TestTree;
+    let testTree: AnalyzedTestTree;
     let builder: TestQueueBuilder;
     const phpUnitXML = new PHPUnitXML();
 
@@ -34,7 +34,7 @@ describe('TestQueueBuilder', () => {
         );
         const astParser = new ChainAstParser([new TreeSitterAstParser(), new PhpParserAstParser()]);
         const testParser = new TestParser(phpUnitXML, astParser);
-        testTree = new TestTree(ctrl, phpUnitXML, new TestIndex(phpUnitXML, testParser));
+        testTree = new AnalyzedTestTree(ctrl, phpUnitXML, new TestIndex(phpUnitXML, testParser));
         builder = new TestQueueBuilder(testTree);
     });
 

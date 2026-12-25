@@ -1,12 +1,4 @@
 import { join } from 'node:path';
-import {
-    BinaryDetector,
-    ComposerAutoload,
-    createDefaultAstParser,
-    PHPUnitXML,
-    TestIndex,
-    TestParser,
-} from '@vscode-phpunit/phpunit';
 import { Container } from 'inversify';
 import {
     EventEmitter,
@@ -62,51 +54,13 @@ function createChildContainer(parent: Container, workspaceFolder: WorkspaceFolde
     child.bind(Project).toConstantValue(new Project(workspaceFolder.uri.fsPath));
 
     child
-        .bind(PHPUnitXML)
-        .toDynamicValue(() => new PHPUnitXML())
-        .inSingletonScope();
-    child
-        .bind(BinaryDetector)
-        .toDynamicValue(() => new BinaryDetector(workspaceFolder.uri.fsPath))
-        .inSingletonScope();
-    child
         .bind(Configuration)
         .toDynamicValue(
-            (ctx) =>
-                new Configuration(
-                    workspace.getConfiguration('phpunit', workspaceFolder.uri),
-                    ctx.get(BinaryDetector),
-                ),
+            () => new Configuration(workspace.getConfiguration('phpunit', workspaceFolder.uri)),
         )
-        .inSingletonScope();
-
-    child
-        .bind(TestParser)
-        .toDynamicValue((context) => {
-            const phpUnitXML = context.get(PHPUnitXML);
-            return new TestParser(phpUnitXML, createDefaultAstParser());
-        })
         .inSingletonScope();
 
     child.bind(ObserverFactory).toSelf().inSingletonScope();
-    child
-        .bind(ComposerAutoload)
-        .toDynamicValue((context) => {
-            const phpUnitXML = context.get(PHPUnitXML);
-            return new ComposerAutoload(() => phpUnitXML.root());
-        })
-        .inSingletonScope();
-    child
-        .bind(TestIndex)
-        .toDynamicValue(
-            (context) =>
-                new TestIndex(
-                    context.get(PHPUnitXML),
-                    context.get(TestParser),
-                    context.get(ComposerAutoload),
-                ),
-        )
-        .inSingletonScope();
     child.bind(TestTree).toSelf().inSingletonScope();
     child.bind(TestQueueBuilder).toSelf().inSingletonScope();
     child.bind(DebugSessionManager).toSelf().inSingletonScope();
