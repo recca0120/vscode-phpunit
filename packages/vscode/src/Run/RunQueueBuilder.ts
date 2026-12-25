@@ -1,6 +1,6 @@
 import { type TestDefinition, TestType } from '@vscode-phpunit/phpunit';
 import { inject, injectable } from 'inversify';
-import type { TestItem, TestItemCollection, TestRun, TestRunRequest } from 'vscode';
+import type { TestItem, TestRun, TestRunRequest } from 'vscode';
 import { TestTree } from '../TestTree';
 
 @injectable()
@@ -43,18 +43,5 @@ export class RunQueueBuilder {
         }
 
         return queue;
-    }
-
-    buildFromCollection(
-        collection: TestItemCollection,
-        request: TestRunRequest,
-        testRun?: TestRun,
-    ): Promise<Map<TestDefinition, TestItem>> {
-        return this.build(
-            [...collection].map(([, item]) => item),
-            request,
-            undefined,
-            testRun,
-        );
     }
 }

@@ -92,16 +92,8 @@ const FACTORIES: Record<string, Factory> = {
 export class AttributeParser implements MetadataParser {
     constructor(private resolveFQN: ResolveFQN) {}
 
-    forClass(node: ClassNode): Metadata[] {
-        return this.parse(node.attrGroups);
-    }
-
-    forMethod(node: MethodNode): Metadata[] {
-        return this.parse(node.attrGroups);
-    }
-
-    private parse(groups: AstNodeAttrGroup[] = []): Metadata[] {
-        return groups
+    parse({ attrGroups = [] }: ClassNode | MethodNode): Metadata[] {
+        return attrGroups
             .flatMap((attrGroup) => attrGroup.attrs)
             .flatMap((attr) => {
                 const fqn = this.resolveFQN(attr.name);

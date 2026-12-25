@@ -79,7 +79,7 @@ export class RunHandler {
         );
 
         await this.debugSession.wrap(
-            { isEnabled: () => true, port },
+            port,
             () =>
                 this.runQueue({ mode: 'debug', launch: { port } }, request, include, cancellation),
             launch?.name,
@@ -108,9 +108,12 @@ export class RunHandler {
     ) {
         const testRun = this.ctrl.createTestRun(request);
         const items = include ?? request.include;
-        const queue = items
-            ? await this.runQueueBuilder.build(items, request, undefined, testRun)
-            : await this.runQueueBuilder.buildFromCollection(this.ctrl.items, request, testRun);
+        const queue = await this.runQueueBuilder.build(
+            items ?? [...this.ctrl.items].map(([, item]) => item),
+            request,
+            undefined,
+            testRun,
+        );
         const knownTestIds = [...queue.keys()].map(({ id }) => id);
 
         const observers = new RunObservers();

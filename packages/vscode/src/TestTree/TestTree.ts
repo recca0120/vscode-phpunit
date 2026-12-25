@@ -159,10 +159,6 @@ export class TestTree {
         return this.registry.itemsInGroup(group);
     }
 
-    has(uri: URI): boolean {
-        return this.shownTests.has(uri.toString());
-    }
-
     show(changed: URI, result: TestsChange) {
         for (const { uri, tests } of result.parsed) {
             if (uri.toString() === changed.toString() || !this.isShown(uri, tests)) {

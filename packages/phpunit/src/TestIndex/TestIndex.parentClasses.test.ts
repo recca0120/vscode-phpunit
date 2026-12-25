@@ -54,14 +54,16 @@ describe('parent classes outside the testsuites', () => {
         }
     };
 
-    const givenTestIndex = () => {
-        const phpUnitXML = new PHPUnitXML().load(
-            generateXML(`
+    const givenTestIndex = (
+        testsuites = `
             <testsuites>
                 <testsuite name="default">
                     <directory suffix=".php">tests</directory>
                 </testsuite>
-            </testsuites>`),
+            </testsuites>`,
+    ) => {
+        const phpUnitXML = new PHPUnitXML().load(
+            generateXML(testsuites),
             join(root, 'phpunit.xml'),
         );
 
@@ -72,6 +74,13 @@ describe('parent classes outside the testsuites', () => {
         tests.flatMap(({ children = [], methodName }) =>
             children.length > 0 ? methodNames(children) : [methodName ?? ''],
         );
+
+    const idsIn = (testIndex: TestIndex) => {
+        const idsOf = (tests: TestDefinition[]): string[] =>
+            tests.flatMap(({ id, children = [] }) => [id, ...idsOf(children)]);
+
+        return [...testIndex.files()].flatMap(({ tests }) => idsOf(tests));
+    };
 
     const methodsOf = (testIndex: TestIndex, file: string) =>
         methodNames(testIndex.find(uriOf(file))?.tests ?? []).sort();
@@ -263,5 +272,66 @@ require_once __DIR__.'/../support/BaseCase.php';`),
         await testIndex.update(uriOf('support/RootCase.php'));
 
         expect(methodsOf(testIndex, 'tests/BaseCase.php')).toEqual(['test_base', 'test_root']);
+    });
+
+    describe('a testsuite with a suffix', () => {
+        const writeProject = async (baseMethods: string[]) => {
+            await mkdir(join(root, 'tests/Support'), { recursive: true });
+            await mkdir(join(root, 'tests/Unit'), { recursive: true });
+            await writeFile(
+                join(root, 'composer.json'),
+                JSON.stringify({ 'autoload-dev': { 'psr-4': { 'Tests\\': 'tests/' } } }),
+            );
+            const writeBase = (methods: string[]) =>
+                writeFile(
+                    join(root, 'tests/Support/BaseCase.php'),
+                    `<?php
+
+namespace Tests\\Support;
+
+use PHPUnit\\Framework\\TestCase;
+
+abstract class BaseCase extends TestCase
+{
+${methods.map((name) => `    public function ${name}() {}`).join('\n')}
+}
+`,
+                );
+            await writeBase(baseMethods);
+            await writeFile(
+                join(root, 'tests/Unit/ChildTest.php'),
+                `<?php
+
+namespace Tests\\Unit;
+
+use Tests\\Support\\BaseCase;
+
+class ChildTest extends BaseCase
+{
+}
+`,
+            );
+            return { writeBase };
+        };
+
+        it('updates the subclass tests when the parent class changes', async () => {
+            const { writeBase } = await writeProject(['test_a']);
+            const testIndex = givenTestIndex(
+                `<testsuites>
+                    <testsuite name="Unit">
+                        <directory suffix="Test.php">tests/Unit</directory>
+                    </testsuite>
+                </testsuites>`,
+            );
+            await testIndex.add(URI.file(join(root, 'tests/Unit/ChildTest.php')));
+
+            await writeBase(['test_a', 'test_b']);
+            await testIndex.update(URI.file(join(root, 'tests/Support/BaseCase.php')));
+            expect(
+                idsIn(testIndex)
+                    .filter((id) => id.startsWith('Child (Tests\\Unit\\Child)::'))
+                    .sort(),
+            ).toEqual(['Child (Tests\\Unit\\Child)::A', 'Child (Tests\\Unit\\Child)::B']);
+        });
     });
 });

@@ -11,13 +11,14 @@ import { generateXML, phpUnitProject } from '@vscode-phpunit/phpunit/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { type TestController, TestRunRequest, tests } from 'vscode';
 import { URI } from 'vscode-uri';
-import { AnalyzedTestTree } from '../../test-support/AnalyzedTestTree';
 import { childrenOf } from '../../test-support/testItems';
+import { TestTree } from '../TestTree';
 import { RunQueueBuilder } from './RunQueueBuilder';
 
 describe('RunQueueBuilder', () => {
     let ctrl: TestController;
-    let testTree: AnalyzedTestTree;
+    let testTree: TestTree;
+    let testIndex: TestIndex;
     let builder: RunQueueBuilder;
     const phpUnitXML = new PHPUnitXML();
 
@@ -34,12 +35,14 @@ describe('RunQueueBuilder', () => {
         );
         const astParser = new ChainAstParser([new TreeSitterAstParser(), new PhpParserAstParser()]);
         const testParser = new TestParser(phpUnitXML, astParser);
-        testTree = new AnalyzedTestTree(ctrl, phpUnitXML, new TestIndex(phpUnitXML, testParser));
+        testTree = new TestTree(ctrl, phpUnitXML);
+        testIndex = new TestIndex(phpUnitXML, testParser);
         builder = new RunQueueBuilder(testTree);
     });
 
     it('should enqueue test items during build when testRun is provided', async () => {
-        await testTree.add(URI.file(phpUnitProject('tests/AssertionsTest.php')));
+        const assertionsTest = URI.file(phpUnitProject('tests/AssertionsTest.php'));
+        testTree.show(assertionsTest, await testIndex.add(assertionsTest));
 
         const testRun = ctrl.createTestRun(new TestRunRequest());
         const request = new TestRunRequest(childrenOf(ctrl.items));
@@ -53,7 +56,8 @@ describe('RunQueueBuilder', () => {
     });
 
     it('should work without testRun (backward compatible)', async () => {
-        await testTree.add(URI.file(phpUnitProject('tests/AssertionsTest.php')));
+        const assertionsTest = URI.file(phpUnitProject('tests/AssertionsTest.php'));
+        testTree.show(assertionsTest, await testIndex.add(assertionsTest));
 
         const request = new TestRunRequest(childrenOf(ctrl.items));
         const queue = await builder.build(request.include ?? [], request);
@@ -61,19 +65,22 @@ describe('RunQueueBuilder', () => {
         expect(queue.size).toBeGreaterThan(0);
     });
 
-    it('should enqueue via buildFromCollection', async () => {
-        await testTree.add(URI.file(phpUnitProject('tests/AssertionsTest.php')));
+    it('should enqueue the items of a collection', async () => {
+        const assertionsTest = URI.file(phpUnitProject('tests/AssertionsTest.php'));
+        testTree.show(assertionsTest, await testIndex.add(assertionsTest));
 
         const testRun = ctrl.createTestRun(new TestRunRequest());
         const request = new TestRunRequest();
-        const queue = await builder.buildFromCollection(ctrl.items, request, testRun);
+        const items = [...ctrl.items].map(([, item]) => item);
+        const queue = await builder.build(items, request, undefined, testRun);
 
         expect(queue.size).toBeGreaterThan(0);
         expect(testRun.enqueued).toHaveBeenCalledTimes(queue.size);
     });
 
     it('should enqueue dataset children when a method with datasets is queued', async () => {
-        await testTree.add(URI.file(phpUnitProject('tests/DataProviderAttributeTest.php')));
+        const dataProviderTest = URI.file(phpUnitProject('tests/DataProviderAttributeTest.php'));
+        testTree.show(dataProviderTest, await testIndex.add(dataProviderTest));
 
         let methodItem: import('vscode').TestItem | undefined;
         for (const [, ns] of ctrl.items) {
@@ -102,7 +109,8 @@ describe('RunQueueBuilder', () => {
     });
 
     it('should exclude items in request.exclude', async () => {
-        await testTree.add(URI.file(phpUnitProject('tests/AssertionsTest.php')));
+        const assertionsTest = URI.file(phpUnitProject('tests/AssertionsTest.php'));
+        testTree.show(assertionsTest, await testIndex.add(assertionsTest));
 
         const allItems = childrenOf(ctrl.items);
         const methods: import('vscode').TestItem[] = [];

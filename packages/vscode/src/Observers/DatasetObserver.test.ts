@@ -14,14 +14,22 @@ import { generateXML, pestProject, phpUnitProject } from '@vscode-phpunit/phpuni
 import { beforeEach, describe, expect, it } from 'vitest';
 import { type TestController, type TestItem, tests } from 'vscode';
 import { URI } from 'vscode-uri';
-import { AnalyzedTestTree } from '../../test-support/AnalyzedTestTree';
+import { TestTree } from '../TestTree';
 import { DatasetObserver } from './DatasetObserver';
+
+const addNewDataset = (testIndex: TestIndex, testTree: TestTree, result: TestStarted) => {
+    const added = testIndex.addDatasetChild(result);
+    if (added) {
+        testTree.addDataset(added.parentId, added.childDef);
+    }
+};
 
 describe('DatasetObserver', () => {
     let ctrl: TestController;
     let observer: DatasetObserver;
     let parentItem: TestItem;
-    let testTree: AnalyzedTestTree;
+    let testTree: TestTree;
+    let testIndex: TestIndex;
     let testItemById: Map<string, TestItem>;
 
     beforeEach(async () => {
@@ -40,9 +48,11 @@ describe('DatasetObserver', () => {
 
         const astParser = new ChainAstParser([new TreeSitterAstParser(), new PhpParserAstParser()]);
         const testParser = new TestParser(phpUnitXML, astParser);
-        testTree = new AnalyzedTestTree(ctrl, phpUnitXML, new TestIndex(phpUnitXML, testParser));
+        testTree = new TestTree(ctrl, phpUnitXML);
+        testIndex = new TestIndex(phpUnitXML, testParser);
 
-        await testTree.add(URI.file(phpUnitProject('tests/AssertionsTest.php')));
+        const assertionsTest = URI.file(phpUnitProject('tests/AssertionsTest.php'));
+        testTree.show(assertionsTest, await testIndex.add(assertionsTest));
 
         const ns = ctrl.items.get('namespace:Tests') as TestItem;
         const classItem = ns.children.get('Assertions (Tests\\Assertions)') as TestItem;
@@ -57,12 +67,14 @@ describe('DatasetObserver', () => {
     });
 
     it('should create child TestItem on testStarted with data set', () => {
-        observer.testStarted({
+        const result = {
             event: 'testStarted' as unknown as TeamcityEvent,
             id: parentItem.id,
             name: 'addition_provider with data set #0',
             flowId: 1,
-        } as unknown as TestStarted);
+        } as unknown as TestStarted;
+        addNewDataset(testIndex, testTree, result);
+        observer.testStarted(result);
 
         const childId = `${parentItem.id} with data set #0`;
         const child = parentItem.children.get(childId);
@@ -78,12 +90,14 @@ describe('DatasetObserver', () => {
     });
 
     it('should create child TestItem for named data set', () => {
-        observer.testStarted({
+        const result = {
             event: 'testStarted' as unknown as TeamcityEvent,
             id: parentItem.id,
             name: 'addition_provider with data set "adding zeros"',
             flowId: 1,
-        } as unknown as TestStarted);
+        } as unknown as TestStarted;
+        addNewDataset(testIndex, testTree, result);
+        observer.testStarted(result);
 
         const childId = `${parentItem.id} with data set "adding zeros"`;
         const child = parentItem.children.get(childId);
@@ -93,12 +107,14 @@ describe('DatasetObserver', () => {
     it('should not create child for non-dataset results', () => {
         const sizeBefore = parentItem.children.size;
 
-        observer.testStarted({
+        const result = {
             event: 'testStarted' as unknown as TeamcityEvent,
             id: parentItem.id,
             name: 'addition_provider',
             flowId: 1,
-        } as unknown as TestStarted);
+        } as unknown as TestStarted;
+        addNewDataset(testIndex, testTree, result);
+        observer.testStarted(result);
 
         expect(parentItem.children.size).toBe(sizeBefore);
     });
@@ -111,9 +127,11 @@ describe('DatasetObserver', () => {
             flowId: 1,
         } as unknown as TestStarted;
 
+        addNewDataset(testIndex, testTree, result);
         observer.testStarted(result);
         const child1 = parentItem.children.get(`${parentItem.id} with data set #0`);
 
+        addNewDataset(testIndex, testTree, result);
         observer.testStarted(result);
         const child2 = parentItem.children.get(`${parentItem.id} with data set #0`);
 
@@ -127,12 +145,14 @@ describe('DatasetObserver', () => {
         testItemById.set(childId, childItem);
 
         const sizeBefore = testItemById.size;
-        observer.testStarted({
+        const result = {
             event: 'testStarted' as unknown as TeamcityEvent,
             id: childId,
             name: 'addition_provider with data set #0',
             flowId: 1,
-        } as unknown as TestStarted);
+        } as unknown as TestStarted;
+        addNewDataset(testIndex, testTree, result);
+        observer.testStarted(result);
 
         expect(testItemById.size).toBe(sizeBefore);
     });
@@ -142,7 +162,8 @@ describe('DatasetObserver (Pest)', () => {
     let ctrl: TestController;
     let observer: DatasetObserver;
     let parentItem: TestItem;
-    let testTree: AnalyzedTestTree;
+    let testTree: TestTree;
+    let testIndex: TestIndex;
     let testItemById: Map<string, TestItem>;
 
     beforeEach(async () => {
@@ -161,9 +182,11 @@ describe('DatasetObserver (Pest)', () => {
 
         const astParser = new ChainAstParser([new TreeSitterAstParser(), new PhpParserAstParser()]);
         const testParser = new TestParser(phpUnitXML, astParser);
-        testTree = new AnalyzedTestTree(ctrl, phpUnitXML, new TestIndex(phpUnitXML, testParser));
+        testTree = new TestTree(ctrl, phpUnitXML);
+        testIndex = new TestIndex(phpUnitXML, testParser);
 
-        await testTree.add(URI.file(pestProject('tests/Unit/ExampleTest.php')));
+        const unitExample = URI.file(pestProject('tests/Unit/ExampleTest.php'));
+        testTree.show(unitExample, await testIndex.add(unitExample));
 
         const ns = ctrl.items.get('namespace:Tests') as TestItem;
         const unitNs = ns.children.get('namespace:Unit (Tests\\Unit)') as TestItem;
@@ -179,12 +202,14 @@ describe('DatasetObserver (Pest)', () => {
     });
 
     it('should create dataset child with correct id and label', () => {
-        observer.testStarted({
+        const result = {
             event: 'testStarted' as unknown as TeamcityEvent,
             id: parentItem.id,
             name: `it has user's email with data set "('enunomaduro@gmail.com')"`,
             flowId: 1,
-        } as unknown as TestStarted);
+        } as unknown as TestStarted;
+        addNewDataset(testIndex, testTree, result);
+        observer.testStarted(result);
 
         const childId =
             `tests/Unit/ExampleTest.php::it has user's email` +

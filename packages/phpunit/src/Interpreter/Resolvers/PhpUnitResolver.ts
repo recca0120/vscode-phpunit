@@ -46,7 +46,7 @@ export class PhpUnitResolver {
         const name = node.name;
         const fqn = scope.name ? `${scope.name}\\${name}` : name;
         const parentFQN = node.extendsName ? resolveFQN(node.extendsName) : undefined;
-        const classAnnotations = toAnnotations(metadata.forClass(node));
+        const classAnnotations = toAnnotations(metadata.parse(node));
 
         const traitUseNodes: TraitUseNode[] = [];
         const constants: ConstantDescriptor[] = [];
@@ -88,7 +88,7 @@ export class PhpUnitResolver {
         owner: ClassNode,
         parser: MetadataParser,
     ): MethodDescriptor {
-        const metadata = parser.forMethod(method);
+        const metadata = parser.parse(method);
         const annotations = toAnnotations(metadata);
         const labelsOf = (nodes: AstNode[]) => resolveLabels(nodes, owner.body, owner.name);
         const providers = findProviders(metadata, allMethodNodes);

@@ -44,29 +44,11 @@ describe('DebugSessionManager', () => {
 
         const error = new Error('test run failed');
         await expect(
-            manager.wrap(command.debug(), async () => {
+            manager.wrap(command.debug()?.port, async () => {
                 throw error;
             }),
         ).rejects.toThrow('test run failed');
 
         expect(debug.stopDebugging).toHaveBeenCalled();
-    });
-
-    it('should pass through when not in debug mode', async () => {
-        const command = await givenCommand({ mode: Mode.coverage });
-
-        const result = await manager.wrap(command.debug(), async () => 'passthru');
-
-        expect(result).toBe('passthru');
-        expect(debug.startDebugging).not.toHaveBeenCalled();
-    });
-
-    it('should pass through when no xdebug', async () => {
-        const command = await givenCommand();
-
-        const result = await manager.wrap(command.debug(), async () => 'passthru');
-
-        expect(result).toBe('passthru');
-        expect(debug.startDebugging).not.toHaveBeenCalled();
     });
 });
