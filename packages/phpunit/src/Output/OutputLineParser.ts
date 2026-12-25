@@ -52,19 +52,22 @@ export class OutputLineParser implements LineParser<TestResult | undefined> {
     }
 
     private parseDetails(teamcity: Teamcity): Partial<TestResult> {
-        if (!('details' in teamcity)) {
+        const isFault =
+            teamcity.event === TeamcityEvent.testFailed ||
+            teamcity.event === TeamcityEvent.testIgnored;
+        if (!isFault && !('details' in teamcity)) {
             return {};
         }
 
-        let message = teamcity.message;
-        const details = this.parseFileAndLine(teamcity.message);
+        let message = teamcity.message ?? '';
+        const details = this.parseFileAndLine(message);
         details.forEach(({ file, line }) => {
             message = message.replace(`${file}:${line}`, '');
         });
 
         return {
             message: message.trim(),
-            details: [...details, ...this.parseFileAndLine(teamcity.details)],
+            details: [...details, ...this.parseFileAndLine(teamcity.details ?? '')],
         };
     }
 
