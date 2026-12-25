@@ -3,16 +3,16 @@ import { toPosixPath } from '../../utils';
 import type { TestResultCache } from '../TestResultCache';
 import { TeamcityEvent, type TestResult } from '../types';
 
-const NORMALIZED_DATA_SET = /\swith\sdata\sset\s"(?:\(|dataset\s")/;
-const V1_DATA_SET =
+const NORMALIZED_DATASET = /\swith\sdata\sset\s"(?:\(|dataset\s")/;
+const V1_DATASET =
     /^(?<test>.+?\.php::.+?)\swith\s(?<data>(?:\((?:'|-?\d|true\b|false\b|null\b)|data\sset\s").*[)"\d])$/s;
 
-function toDataSetLabel(locationHint: string) {
-    if (NORMALIZED_DATA_SET.test(locationHint)) {
+function toDatasetLabel(locationHint: string) {
+    if (NORMALIZED_DATASET.test(locationHint)) {
         return locationHint;
     }
 
-    const matched = locationHint.match(V1_DATA_SET);
+    const matched = locationHint.match(V1_DATASET);
     if (!matched?.groups) {
         return locationHint;
     }
@@ -49,10 +49,10 @@ function matchFlowIdCandidate(tr: TestResultExt, candidate: TestResult): boolean
 export const PestV1Fixer = {
     normalizeLocationHint(locationHint: string, root?: string) {
         if (!isAbsolutePath(locationHint)) {
-            return toDataSetLabel(locationHint);
+            return toDatasetLabel(locationHint);
         }
 
-        return toDataSetLabel(
+        return toDatasetLabel(
             relativeToRoot(locationHint, root) ??
                 locationHint.substring(locationHint.lastIndexOf('tests/')),
         );

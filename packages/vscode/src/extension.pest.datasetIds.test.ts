@@ -27,10 +27,10 @@ const pestV1Runs = (() => {
 })();
 
 const ids = (items: TestItem[]) => items.map((item) => item.id).sort();
-const dataSetsOf = (items: TestItem[]) =>
+const datasetsOf = (items: TestItem[]) =>
     items.filter((item) => item.children.size === 0 && / with data set /.test(item.id));
 const parentsOf = (items: TestItem[]) => [
-    ...new Set(dataSetsOf(items).flatMap((item) => (item.parent ? [item.parent] : []))),
+    ...new Set(datasetsOf(items).flatMap((item) => (item.parent ? [item.parent] : []))),
 ];
 
 describe('data sets of tests with special names', () => {
@@ -74,11 +74,11 @@ describe('data sets of tests with special names', () => {
 
         it('passes the discovered data sets without adding others', async () => {
             const { discovered, items, passed } = await runAll();
-            const dataSets = ids(dataSetsOf(discovered));
+            const datasets = ids(datasetsOf(discovered));
 
-            expect(dataSets).toHaveLength(16);
+            expect(datasets).toHaveLength(16);
             expect(ids(items())).toEqual(ids(discovered));
-            expect(ids(passed)).toEqual(expect.arrayContaining(dataSets));
+            expect(ids(passed)).toEqual(expect.arrayContaining(datasets));
         });
     });
 
@@ -96,23 +96,23 @@ describe('data sets of tests with special names', () => {
 
         it('passes the discovered data sets without adding others', async () => {
             const { discovered, items, passed } = await runAll();
-            const dataSets = ids(dataSetsOf(discovered));
+            const datasets = ids(datasetsOf(discovered));
 
-            expect(dataSets).toHaveLength(8);
+            expect(datasets).toHaveLength(8);
             expect(ids(items())).toEqual(ids(discovered));
-            expect(ids(passed)).toEqual(expect.arrayContaining(dataSets));
+            expect(ids(passed)).toEqual(expect.arrayContaining(datasets));
         });
 
         it('runs a single data set after Pest has reported it', async () => {
             const { extension, discovered } = await runAll();
 
-            for (const dataSet of ids(dataSetsOf(discovered))) {
-                await extension.run(dataSet);
+            for (const dataset of ids(datasetsOf(discovered))) {
+                await extension.run(dataset);
 
                 const passed = (extension.testRuns().slice(-1)[0].passed as Mock).mock.calls.map(
                     ([item]) => item as TestItem,
                 );
-                expect(ids(passed)).toEqual([dataSet]);
+                expect(ids(passed)).toEqual([dataset]);
             }
         });
     });

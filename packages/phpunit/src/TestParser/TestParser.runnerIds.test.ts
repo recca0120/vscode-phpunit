@@ -60,7 +60,7 @@ describe('TestParser ids match the ids the real runner reports', () => {
             return { dir, file, reported };
         };
 
-        const expectDataSetIdsToMatchTheRunner = (className: string, providerBody: string) => {
+        const expectDatasetIdsToMatchTheRunner = (className: string, providerBody: string) => {
             const content = providerTestClass(className, providerBody);
             const { dir, file, reported } = runPhpUnit(className, content);
 
@@ -79,7 +79,7 @@ describe('TestParser ids match the ids the real runner reports', () => {
         };
 
         it('names data sets keyed with substr and negative arguments', { timeout: 60_000 }, () => {
-            expectDataSetIdsToMatchTheRunner(
+            expectDatasetIdsToMatchTheRunner(
                 'SubstrProviderTest',
                 `return [
             substr('hello', 1, -1) => [1],
@@ -92,7 +92,7 @@ describe('TestParser ids match the ids the real runner reports', () => {
         it('names data sets keyed with a class constant in a nested loop', {
             timeout: 60_000,
         }, () => {
-            expectDataSetIdsToMatchTheRunner(
+            expectDatasetIdsToMatchTheRunner(
                 'NestedLoopProviderTest',
                 `foreach ([1, 2] as $i) {
             foreach (self::CASES as $case) {
@@ -103,7 +103,7 @@ describe('TestParser ids match the ids the real runner reports', () => {
         });
 
         it('names data sets keyed with an element of the looped row', { timeout: 60_000 }, () => {
-            expectDataSetIdsToMatchTheRunner(
+            expectDatasetIdsToMatchTheRunner(
                 'RowElementProviderTest',
                 `foreach ([['a', 1], ['b', 2]] as $row) {
             yield $row[0] => [$row[1]];
@@ -112,7 +112,7 @@ describe('TestParser ids match the ids the real runner reports', () => {
         });
 
         it('names data sets keyed with a tab escape sequence', { timeout: 60_000 }, () => {
-            expectDataSetIdsToMatchTheRunner(
+            expectDatasetIdsToMatchTheRunner(
                 'EscapedKeyProviderTest',
                 'return ["tab\there" => [1]];',
             );

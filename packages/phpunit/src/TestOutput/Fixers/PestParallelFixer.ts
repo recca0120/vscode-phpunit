@@ -1,10 +1,10 @@
 import type { TestResult } from '../types';
 
 const EVALUATED_CODE =
-    /eval\(\)'d code::\\?P\\(?<className>[^:]+)(?:::(?<method>__pest_evaluable_.+?)(?<dataSet> with data set .+)?)?$/s;
+    /eval\(\)'d code::\\?P\\(?<className>[^:]+)(?:::(?<method>__pest_evaluable_.+?)(?<dataset> with data set .+)?)?$/s;
 const EVALUATED_NAME = /^__pest_evaluable_/;
 const DESCRIBE_SEPARATOR = '` → ';
-const DATA_SET = / with data set .+$/s;
+const DATASET = / with data set .+$/s;
 
 type KnownFile = { file: string; className: string; idByMethod: Map<string, string> };
 
@@ -28,7 +28,7 @@ export class PestParallelFixer {
 
     constructor(knownIds: Iterable<string> = []) {
         for (const id of knownIds) {
-            this.remember(id.replace(DATA_SET, ''));
+            this.remember(id.replace(DATASET, ''));
         }
     }
 
@@ -42,7 +42,7 @@ export class PestParallelFixer {
             return result;
         }
 
-        const { className, method, dataSet = '' } = evaluated;
+        const { className, method, dataset = '' } = evaluated;
         const known = this.findFile(className);
         if (!known) {
             return result;
@@ -53,7 +53,7 @@ export class PestParallelFixer {
 
         const id = known.idByMethod.get(method);
 
-        return id ? { ...result, id: `${id}${dataSet}`, file: known.file } : result;
+        return id ? { ...result, id: `${id}${dataset}`, file: known.file } : result;
     }
 
     restoreName(result?: TestResult): TestResult | undefined {

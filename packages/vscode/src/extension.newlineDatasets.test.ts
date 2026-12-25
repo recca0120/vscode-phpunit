@@ -35,19 +35,19 @@ describe.each(stubs.phpUnit)('PHPUnit $name ($phpUnitVersion)', ({ binary }) => 
             const extension = await activateExtension(context);
             await extension.resolve();
             const { items } = extension.controller;
-            const dataSets = [
+            const datasets = [
                 `${method} with data set "first\nsecond"`,
                 `${method} with data set "plain"`,
             ];
-            expect(childIds(items, method)).toEqual(dataSets);
+            expect(childIds(items, method)).toEqual(datasets);
 
             await extension.run();
 
-            expect(childIds(items, method)).toEqual(dataSets);
+            expect(childIds(items, method)).toEqual(datasets);
             const passed = (extension.testRuns()[0].passed as Mock).mock.calls.map(
                 ([item]) => (item as TestItem).id,
             );
-            expect(passed).toEqual(expect.arrayContaining(dataSets));
+            expect(passed).toEqual(expect.arrayContaining(datasets));
         });
     });
 });

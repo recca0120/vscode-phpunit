@@ -41,12 +41,12 @@ describe.each(stubs.phpUnit)('PHPUnit $name ($phpUnitVersion)', ({ binary }) => 
 
             await extension.run();
 
-            const dataSets = [`${method} with data set "ba"`, `${method} with data set "dc"`];
-            expect(childIds(items, method)).toEqual(dataSets);
+            const datasets = [`${method} with data set "ba"`, `${method} with data set "dc"`];
+            expect(childIds(items, method)).toEqual(datasets);
             const passed = (extension.testRuns()[0].passed as Mock).mock.calls.map(
                 ([item]) => (item as TestItem).id,
             );
-            expect(passed).toEqual(expect.arrayContaining(dataSets));
+            expect(passed).toEqual(expect.arrayContaining(datasets));
         });
     });
 });

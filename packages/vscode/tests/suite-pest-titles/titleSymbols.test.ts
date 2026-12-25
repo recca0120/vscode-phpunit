@@ -10,7 +10,7 @@ import {
 } from '../helper';
 
 const file = 'tests/Unit/TitleSymbolsTest.php';
-const withDataSets = `${file}::it adds 1+1, (really)?`;
+const withDatasets = `${file}::it adds 1+1, (really)?`;
 
 suite('running one Pest test whose title has regular expression symbols', () => {
     let api: ExtensionApi;
@@ -23,7 +23,7 @@ suite('running one Pest test whose title has regular expression symbols', () => 
         api = await activateExtension();
         await vscode.commands.executeCommand('phpunit.reload');
         await waitUntil(
-            () => collectTestItemIds(api.testController.items).includes(withDataSets),
+            () => collectTestItemIds(api.testController.items).includes(withDatasets),
             'the tests are listed',
             20_000,
         );
@@ -39,11 +39,11 @@ suite('running one Pest test whose title has regular expression symbols', () => 
     for (const [id, expected] of [
         [`${file}::it is it ready?`, [`${file}::it is it ready?`]],
         [
-            withDataSets,
+            withDatasets,
             [
-                withDataSets,
-                `${withDataSets} with data set "(1)"`,
-                `${withDataSets} with data set "(2)"`,
+                withDatasets,
+                `${withDatasets} with data set "(1)"`,
+                `${withDatasets} with data set "(2)"`,
             ],
         ],
         [`${file}::it splits a|b`, [`${file}::it splits a|b`]],

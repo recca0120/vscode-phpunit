@@ -10,7 +10,7 @@ import {
 } from '../helper';
 
 const file = 'modules/datasets/tests/DatasetNamesTest.php';
-const dataSets = [
+const datasets = [
     `${file}::it adds 1+1, (really)? with data set "(1)"`,
     `${file}::it adds 1+1, (really)? with data set "(2)"`,
     `${file}::it adds numbers with data set "dataset "one""`,
@@ -26,7 +26,7 @@ suite('Pest v1 data sets', () => {
     let api: ExtensionApi;
 
     const ids = () => collectTestItemIds(ctrl.items).sort();
-    const listed = () => dataSets.every((id) => ids().includes(id));
+    const listed = () => datasets.every((id) => ids().includes(id));
     const run = async (include?: vscode.TestItem[]) => {
         const { runs, restore } = recordTestRuns(ctrl);
         const cancellation = new vscode.CancellationTokenSource();
@@ -75,7 +75,7 @@ suite('Pest v1 data sets', () => {
         assert.deepStrictEqual(ids(), discovered);
         assert.deepStrictEqual(
             recorded.passedIds.filter((id) => id.includes(' with ')).sort(),
-            dataSets,
+            datasets,
         );
     });
 
