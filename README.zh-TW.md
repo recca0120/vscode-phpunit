@@ -13,20 +13,28 @@
 | 套件 | 說明 |
 |---|---|
 | [`packages/phpunit`](packages/phpunit) | `@vscode-phpunit/phpunit` — PHPUnit/Pest 解析器、執行工具與 tree-sitter 工具。使用 **tsup** 建置（ESM）。 |
-| [`packages/extension`](packages/extension) | VS Code 擴充套件 — PHPUnit & Pest 的 Test Explorer 整合。使用 **esbuild** 打包。依賴 `@vscode-phpunit/phpunit`。 |
+| [`packages/language-server`](packages/language-server) | `@vscode-phpunit/language-server` — 語言伺服器，負責找出、執行與偵錯專案的測試。依賴 `@vscode-phpunit/phpunit`。 |
+| [`packages/extension`](packages/extension) | VS Code 擴充套件 — PHPUnit & Pest 的 Test Explorer 整合。使用 **esbuild** 打包。顯示語言伺服器回報的內容。 |
 
 ### packages/phpunit
 
-核心函式庫，負責解析 PHPUnit/Pest 測試檔案（透過 tree-sitter WASM，php-parser 作為備援）、建構命令列、處理測試輸出。它不知道 VS Code 的存在，由 extension 把它組合進 Test Explorer。它沒有發佈到 npm：extension 直接從這個 workspace 以 `@vscode-phpunit/phpunit` 引用。
+核心函式庫，負責解析 PHPUnit/Pest 測試檔案（透過 tree-sitter WASM，php-parser 作為備援）、建構命令列、處理測試輸出。它不知道 LSP 和 VS Code 的存在。它沒有發佈到 npm：其他套件直接從這個 workspace 以 `@vscode-phpunit/phpunit` 引用。
 
 - **建置**：`tsup` 輸出 ESM 到 `dist/`，並複製 `tree-sitter.wasm` / `tree-sitter-php.wasm` 到 `dist/`。
 - **測試**：Vitest
 
+### packages/language-server
+
+以 `@vscode-phpunit/phpunit` 為基礎的語言伺服器。它分析每個 workspace 資料夾的測試、在檔案變更時保持更新、執行與取消測試，並讀取涵蓋率。它不能 import `vscode`，之後其他編輯器才能使用。Extension 每個視窗啟動一個伺服器，兩者之間的訊息定義在 `src/protocol.ts`。
+
+- **建置**：由 extension 打包至 `dist/server.js`
+- **測試**：Vitest，只測 extension 驗收測試沒有涵蓋的部分
+
 ### packages/extension
 
-VS Code 擴充套件，整合原生 Test Explorer UI。以 dev dependency 方式引用 `@vscode-phpunit/phpunit`；esbuild 將所有程式碼打包為單一 `dist/extension.js`。
+VS Code 擴充套件，整合原生 Test Explorer UI。它負責選擇要執行的測試，並顯示測試與結果；分析與執行都在語言伺服器。
 
-- **建置**：`esbuild` 打包至 `dist/extension.js`，並從 `node_modules/@vscode/tree-sitter-wasm/wasm/` 複製 WASM 檔到 `dist/`。
+- **建置**：`esbuild` 打包至 `dist/extension.js` 與 `dist/server.js`，並從 `node_modules/@vscode/tree-sitter-wasm/wasm/` 複製 WASM 檔到 `dist/`。
 - **測試**：Vitest — 單元測試，以及用假的 `vscode` 跑真實 PHPUnit/Pest 的驗收測試（`src/extension.*.test.ts`）— 加上在真實 VS Code 跑的 `@vscode/test-cli` e2e 測試（`tests/`）
 - **打包**：`@vscode/vsce` 產出 `.vsix`
 
