@@ -108,10 +108,10 @@ export class PhpUnitResolver {
             ...(isExternal &&
                 !annotations.dataset && {
                     dataProviders: providers.map((provider) =>
-                        'node' in provider ? { dataSets: labelsOf([provider.node]) } : provider,
+                        'node' in provider ? { datasets: labelsOf([provider.node]) } : provider,
                     ),
                 }),
-            dataSets: () => labelsOf([method]),
+            datasets: () => labelsOf([method]),
         };
     }
 }

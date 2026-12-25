@@ -57,7 +57,7 @@ export class ExternalProviders {
 
         for (const provider of providers) {
             const rows =
-                'dataSets' in provider ? provider.dataSets : await this.readRows(provider, file);
+                'datasets' in provider ? provider.datasets : await this.readRows(provider, file);
             if (!rows) {
                 nextNumber = undefined;
                 continue;
@@ -87,7 +87,7 @@ export class ExternalProviders {
         const cls = await this.findClass(classFQN, file);
         const method = cls?.methods.find(({ name }) => name === methodName);
         if (method) {
-            const labels = method.dataSets();
+            const labels = method.datasets();
             return labels.length > 0 ? labels : undefined;
         }
 
