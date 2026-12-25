@@ -10,7 +10,7 @@ import { TeamcityEvent, type TestFailed } from '../Output';
 import type { PathMappings } from '../Path';
 import { RemotePathMapper } from '../Path';
 import { RunCommand } from '../RunCommand';
-import { TestIdentifierFactory } from '../TestIdentifier/TestIdentifierFactory';
+import { TestNamingFactory } from '../TestNaming/TestNamingFactory';
 import { TestType } from '../types';
 import { semverLt } from '../utils';
 import { Runner } from './Runner';
@@ -67,7 +67,7 @@ const fakeSpawn = (contents: string[]) => {
 const resolveTestId = (rawId: string) => {
     const [classFQN, methodName] = rawId.split('::');
     const type = !methodName ? TestType.class : TestType.method;
-    return TestIdentifierFactory.create(classFQN).uniqueId({ type, classFQN, methodName });
+    return TestNamingFactory.create(classFQN).uniqueId({ type, classFQN, methodName });
 };
 
 const findResultCall = (id: string, event: TeamcityEvent) =>

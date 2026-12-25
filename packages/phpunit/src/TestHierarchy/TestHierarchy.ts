@@ -1,6 +1,6 @@
 import { datasetNaming } from '../Dataset/DatasetNaming';
 import type { PHPUnitXML } from '../PHPUnitXML/PHPUnitXML';
-import { TestIdentifierFactory } from '../TestIdentifier/TestIdentifierFactory';
+import { TestNamingFactory } from '../TestNaming/TestNamingFactory';
 import { type TestDefinition, TestType } from '../types';
 
 export type TestSuites = Pick<PHPUnitXML, 'testSuiteNames' | 'testSuiteDirectories'>;
@@ -118,7 +118,7 @@ const namespaceChildren = (
     siblings: TestNode[],
     skipParts: number,
 ): TestNode[] => {
-    const identifier = TestIdentifierFactory.create(test.classFQN ?? '');
+    const naming = TestNamingFactory.create(test.classFQN ?? '');
     const parts = (test.label?.split('\\') ?? []).filter((value) => !!value);
     const type = TestType.namespace;
 
@@ -132,9 +132,9 @@ const namespaceChildren = (
         children = branchNode(
             {
                 type,
-                id: identifier.uniqueId({ type, classFQN }),
+                id: naming.uniqueId({ type, classFQN }),
                 namespace: classFQN,
-                label: identifier.generateLabel({ type, classFQN: part }),
+                label: naming.generateLabel({ type, classFQN: part }),
             },
             children,
         ).children;

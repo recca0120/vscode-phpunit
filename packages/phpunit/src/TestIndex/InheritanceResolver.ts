@@ -1,5 +1,5 @@
 import { PHPUNIT_TESTCASE_FQN } from '../constants';
-import { TestIdentifierFactory } from '../TestIdentifier/TestIdentifierFactory';
+import { TestNamingFactory } from '../TestNaming/TestNamingFactory';
 import type { ClassInfo } from '../TestParser/ClassInfo';
 import { type TestDefinition, TestType } from '../types';
 import type { ClassRegistry } from './ClassRegistry';
@@ -100,6 +100,6 @@ export class InheritanceResolver {
             end: cls.end,
         };
 
-        return { ...moved, id: TestIdentifierFactory.create(cls.classFQN ?? '').uniqueId(moved) };
+        return { ...moved, id: TestNamingFactory.create(cls.classFQN ?? '').uniqueId(moved) };
     }
 }

@@ -7,11 +7,7 @@ function lastTestdox(annotations?: Record<string, unknown>): string | undefined 
     return testdox && testdox.length > 0 ? testdox[testdox.length - 1] : undefined;
 }
 
-export abstract class TestIdentifier {
-    static generateSearchText(input: string) {
-        return input.replace(/([[\]()*+?|^{}$!\\])/g, '\\$1').replace(/@/g, '[\\W]');
-    }
-
+export abstract class TestNaming {
     generateLabel(
         testDefinition: Pick<
             TestDefinition,

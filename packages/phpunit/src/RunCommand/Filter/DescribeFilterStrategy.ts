@@ -1,4 +1,4 @@
-import { TestIdentifier } from '../../TestIdentifier/TestIdentifier';
+import { escapeForFilter } from './escapeForFilter';
 import { FilterStrategy } from './FilterStrategy';
 
 export class DescribeFilterStrategy extends FilterStrategy {
@@ -23,6 +23,6 @@ export class DescribeFilterStrategy extends FilterStrategy {
 
     protected escapedMethodName() {
         const methodName = (this.testDefinition.methodName ?? '').trim();
-        return TestIdentifier.generateSearchText(methodName).replace(/\//g, '\\/');
+        return escapeForFilter(methodName).replace(/\//g, '\\/');
     }
 }

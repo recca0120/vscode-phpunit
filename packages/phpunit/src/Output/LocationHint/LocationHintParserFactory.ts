@@ -1,4 +1,4 @@
-import { isPest } from '../../TestIdentifier/isPest';
+import { isPest } from '../../TestNaming/isPest';
 import type { LocationHintParser } from './LocationHintParser';
 import { PestLocationHintParser } from './PestLocationHintParser';
 import { PHPUnitLocationHintParser } from './PHPUnitLocationHintParser';

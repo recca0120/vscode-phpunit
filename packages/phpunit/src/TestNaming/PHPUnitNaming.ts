@@ -1,8 +1,8 @@
 import { type TestDefinition, TestType } from '../types';
 import { capitalize, snakeCase, splitFQN, titleCase } from '../utils';
-import { TestIdentifier } from './TestIdentifier';
+import { TestNaming } from './TestNaming';
 
-export class PHPUnitTestIdentifier extends TestIdentifier {
+export class PHPUnitNaming extends TestNaming {
     uniqueId(
         testDefinition: Pick<TestDefinition, 'type' | 'classFQN' | 'methodName' | 'annotations'>,
     ): string {

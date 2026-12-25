@@ -1,4 +1,4 @@
-import { PestTestIdentifier } from '../../TestIdentifier/PestTestIdentifier';
+import { PestNaming } from '../../TestNaming/PestNaming';
 import { TestType } from '../../types';
 import { toPosixPath } from '../../utils';
 import { PestV1Fixer } from '../Fixers/PestV1Fixer';
@@ -8,7 +8,7 @@ import type { LocationHintParser } from './LocationHintParser';
 const isClassName = (name: string) => name.includes('\\') && !/^[A-Za-z]:\\/.test(name);
 
 export class PestLocationHintParser implements LocationHintParser {
-    constructor(private readonly testIdentifier = new PestTestIdentifier()) {}
+    constructor(private readonly naming = new PestNaming()) {}
 
     parse(locationHint: string, name: string, root?: string) {
         const matched = locationHint.match(
@@ -22,7 +22,7 @@ export class PestLocationHintParser implements LocationHintParser {
                     ? toPosixPath(raw)
                     : toPosixPath(raw.slice(0, sepIdx)) + raw.slice(sepIdx);
             const location = PestV1Fixer.normalizeLocationHint(normalized, root);
-            const id = this.testIdentifier.normalizeMethodName(
+            const id = this.naming.normalizeMethodName(
                 PestV2Fixer.decodeEvaluableId(location, name),
             );
             const file = location.split('::')[0];
@@ -34,13 +34,13 @@ export class PestLocationHintParser implements LocationHintParser {
             return { id, file };
         }
 
-        const methodName = this.testIdentifier.normalizeMethodName(matched.groups?.method ?? '');
+        const methodName = this.naming.normalizeMethodName(matched.groups?.method ?? '');
         if (!methodName) {
             return { id: name, file: '' };
         }
 
         const classFQN = matched.groups?.classFQN;
-        const id = this.testIdentifier.uniqueId({ type: TestType.method, classFQN, methodName });
+        const id = this.naming.uniqueId({ type: TestType.method, classFQN, methodName });
 
         return { id, file: '' };
     }

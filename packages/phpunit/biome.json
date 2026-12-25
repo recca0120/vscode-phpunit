@@ -45,7 +45,7 @@
             }
         },
         {
-            "includes": ["src/TestIdentifier/**"],
+            "includes": ["src/TestNaming/**"],
             "linter": {
                 "rules": {
                     "style": {
@@ -56,7 +56,7 @@
                                 "patterns": [
                                     {
                                         "group": ["**/Output", "**/Output/**"],
-                                        "message": "TestIdentifier holds id rules; reading runner output belongs to Output."
+                                        "message": "TestNaming holds id rules; reading runner output belongs to Output."
                                     }
                                 ]
                             }

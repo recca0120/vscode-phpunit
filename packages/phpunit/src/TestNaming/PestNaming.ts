@@ -1,9 +1,9 @@
 import { type TestDefinition, TestType } from '../types';
 import { fqnToPath, stripPestPrefix, uncapitalize } from '../utils';
 import { isPest } from './isPest';
-import { PHPUnitTestIdentifier } from './PHPUnitTestIdentifier';
+import { PHPUnitNaming } from './PHPUnitNaming';
 
-export class PestTestIdentifier extends PHPUnitTestIdentifier {
+export class PestNaming extends PHPUnitNaming {
     uniqueId(
         testDefinition: Pick<TestDefinition, 'type' | 'classFQN' | 'methodName' | 'annotations'>,
     ): string {
