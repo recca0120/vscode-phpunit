@@ -9,6 +9,7 @@ import {
     type WorkspaceFoldersChangeEvent,
     workspace,
 } from 'vscode';
+import { everyMessageIsHandled } from './languageClient';
 import { createTextDocument } from './textDocument';
 
 type Listener<E> = (event: E) => unknown;
@@ -25,6 +26,7 @@ const listenerOf =
 
 const fire = async <E>(event: unknown, payload: E) => {
     await listenerOf<E>(event)(payload);
+    await everyMessageIsHandled();
 };
 
 export const configurationListener = () =>

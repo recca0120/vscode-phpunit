@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import {
     BinaryDetector,
     ComposerAutoload,
@@ -16,9 +17,9 @@ import {
     workspace,
 } from 'vscode';
 import { Configuration } from './Configuration';
+import { PHPUnitClient } from './LanguageClient/PHPUnitClient';
 import { ObserverFactory } from './Observers';
-import { OpenDocumentWatcher } from './OpenDocumentWatcher';
-import { readEditorText, TestFileDiscovery, TestFileWatcher } from './TestDiscovery';
+import { Project } from './Project';
 import {
     DebugSessionManager,
     TestQueueBuilder,
@@ -38,13 +39,16 @@ export function createParentContainer(
 
     container.bind(TYPES.TestController).toConstantValue(ctrl);
     container.bind(TYPES.OutputChannel).toConstantValue(outputChannel);
+    container
+        .bind(PHPUnitClient)
+        .toDynamicValue(() => new PHPUnitClient(join(__dirname, 'server.js')))
+        .inSingletonScope();
 
     container
         .bind(TYPES.ChildContainerFactory)
         .toConstantValue((folder: WorkspaceFolder) => createChildContainer(container, folder));
 
     container.bind(WorkspaceFolderManager).toSelf().inSingletonScope();
-    container.bind(OpenDocumentWatcher).toSelf().inSingletonScope();
     container.bind(TestRunDispatcher).toSelf().inSingletonScope();
     return container;
 }
@@ -54,6 +58,8 @@ function createChildContainer(parent: Container, workspaceFolder: WorkspaceFolde
 
     child.bind(TYPES.WorkspaceFolder).toConstantValue(workspaceFolder);
     child.bind(TYPES.FileChangedEmitter).toConstantValue(new EventEmitter<Uri>());
+
+    child.bind(Project).toConstantValue(new Project(workspaceFolder.uri.fsPath));
 
     child
         .bind(PHPUnitXML)
@@ -78,7 +84,7 @@ function createChildContainer(parent: Container, workspaceFolder: WorkspaceFolde
         .bind(TestParser)
         .toDynamicValue((context) => {
             const phpUnitXML = context.get(PHPUnitXML);
-            return new TestParser(phpUnitXML, createDefaultAstParser(), readEditorText);
+            return new TestParser(phpUnitXML, createDefaultAstParser());
         })
         .inSingletonScope();
 
@@ -105,8 +111,6 @@ function createChildContainer(parent: Container, workspaceFolder: WorkspaceFolde
     child.bind(TestQueueBuilder).toSelf().inSingletonScope();
     child.bind(DebugSessionManager).toSelf().inSingletonScope();
     child.bind(TestRunHandler).toSelf().inSingletonScope();
-    child.bind(TestFileDiscovery).toSelf().inSingletonScope();
-    child.bind(TestFileWatcher).toSelf().inSingletonScope();
     child.bind(TestWatchManager).toSelf().inSingletonScope();
     return child;
 }

@@ -6,6 +6,8 @@ export const createTextDocument = (text: string, uri = Uri.file('/untitled.txt')
     return {
         uri,
         fileName: uri.fsPath,
+        languageId: uri.fsPath.endsWith('.php') ? 'php' : 'plaintext',
+        version: 1,
         lineCount: lines.length,
         getText: () => text,
         lineAt: (line: number) => ({

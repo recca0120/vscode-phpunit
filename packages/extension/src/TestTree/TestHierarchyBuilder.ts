@@ -1,8 +1,8 @@
 import {
     buildTestHierarchy,
-    type PHPUnitXML,
     type TestDefinition,
     type TestNode,
+    type TestSuites,
     TestType,
 } from '@vscode-phpunit/phpunit';
 import {
@@ -36,11 +36,11 @@ export class TestHierarchyBuilder {
     constructor(
         private ctrl: TestController,
         private rootItems: TestItemCollection = ctrl.items,
-        private phpUnitXML?: PHPUnitXML,
+        private testSuites?: TestSuites,
     ) {}
 
     build(tests: TestDefinition[]): Map<TestItem, TestDefinition> {
-        for (const node of buildTestHierarchy(tests, this.phpUnitXML)) {
+        for (const node of buildTestHierarchy(tests, this.testSuites)) {
             this.addNode(node, this.rootItems);
         }
         return this.testData;

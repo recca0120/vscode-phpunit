@@ -2,12 +2,11 @@ import { isDeepStrictEqual } from 'node:util';
 import {
     datasetNaming,
     type IndexChange,
-    type IndexedFile,
     notRunByOnly,
-    PHPUnitXML,
     type TestDefinition,
     TestIndex,
     type TestStarted,
+    type TestSuites,
     TestType,
 } from '@vscode-phpunit/phpunit';
 import { inject, injectable } from 'inversify';
@@ -20,10 +19,13 @@ import type {
     Uri,
 } from 'vscode';
 import { URI } from 'vscode-uri';
+import { Project } from '../Project';
 import { TYPES } from '../types';
 import { TestHierarchyBuilder } from './TestHierarchyBuilder';
 import { TestItemRegistry } from './TestItemRegistry';
 import { icon } from './TestItemText';
+
+type TestsChange = Pick<IndexChange, 'parsed'> & { deleted: { uri: URI }[] };
 
 type TestAnalysis = Pick<TestIndex, 'add' | 'update' | 'remove' | 'clear'>;
 
@@ -46,7 +48,7 @@ export class TestTree {
 
     constructor(
         @inject(TYPES.TestController) private ctrl: TestController,
-        @inject(PHPUnitXML) private phpUnitXML: PHPUnitXML,
+        @inject(Project) private project: TestSuites,
         @inject(TestIndex) private analysis: TestAnalysis,
     ) {}
 
@@ -179,19 +181,31 @@ export class TestTree {
         return notRunByOnly(queued, (file) => this.shownTests.get(URI.file(file).toString()) ?? []);
     }
 
+    show(changed: URI, result: TestsChange) {
+        for (const { uri, tests } of result.parsed) {
+            if (uri.toString() === changed.toString() || !this.isShown(uri, tests)) {
+                this.handleTestsParsed(uri, tests);
+            }
+            this.ctrl.invalidateTestResults(this.itemsInFile(uri));
+        }
+        for (const { uri } of result.deleted) {
+            this.handleFileDeleted(uri);
+        }
+    }
+
     async add(uri: URI) {
-        this.applyIndexChange(uri, await this.analysis.add(uri));
+        this.show(uri, await this.analysis.add(uri));
     }
 
     async update(uri: URI) {
         const result = await this.analysis.update(uri);
-        this.applyIndexChange(uri, result);
+        this.show(uri, result);
         return result;
     }
 
     async remove(uri: URI) {
         const change = await this.analysis.remove(uri);
-        this.applyIndexChange(uri, change);
+        this.show(uri, change);
         return change.deleted.find((file) => file.uri.toString() === uri.toString());
     }
 
@@ -220,18 +234,6 @@ export class TestTree {
         return childItem;
     }
 
-    private applyIndexChange(changed: URI, result: IndexChange) {
-        for (const { uri, tests } of result.parsed) {
-            if (uri.toString() === changed.toString() || !this.isShown(uri, tests)) {
-                this.handleTestsParsed(uri, tests);
-            }
-            this.ctrl.invalidateTestResults(this.itemsInFile(uri));
-        }
-        for (const file of result.deleted) {
-            this.handleFileDeleted(file);
-        }
-    }
-
     private isShown(uri: URI, tests: TestDefinition[]): boolean {
         return isDeepStrictEqual(this.shownTests.get(uri.toString()), tests);
     }
@@ -241,12 +243,12 @@ export class TestTree {
         this.showTests(uri.toString(), tests);
     }
 
-    private handleFileDeleted(file: IndexedFile<TestDefinition>) {
-        this.hideTests(file.uri, (testItem) => this.removeWithEmptyParents(testItem));
+    private handleFileDeleted(uri: URI) {
+        this.hideTests(uri, (testItem) => this.removeWithEmptyParents(testItem));
     }
 
     private showTests(file: string, tests: TestDefinition[]) {
-        const builder = new TestHierarchyBuilder(this.ctrl, this.rootItems, this.phpUnitXML);
+        const builder = new TestHierarchyBuilder(this.ctrl, this.rootItems, this.project);
         for (const [testItem, testDef] of builder.build(tests)) {
             this.registry.register(file, testItem, testDef);
         }

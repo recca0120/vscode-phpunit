@@ -1,6 +1,5 @@
 import {
     Mode,
-    PHPUnitXML,
     TestCommand,
     type TestDefinition,
     TestRunner,
@@ -21,6 +20,7 @@ import {
 } from 'vscode';
 import { Configuration } from '../Configuration';
 import { ObserverFactory } from '../Observers';
+import { Project } from '../Project';
 import { TestTree } from '../TestTree';
 import { TYPES } from '../types';
 import { DebugSessionManager } from './DebugSessionManager';
@@ -35,7 +35,7 @@ export class TestRunHandler {
     constructor(
         @inject(TYPES.TestController) private ctrl: TestController,
         @inject(Configuration) private config: Configuration,
-        @inject(PHPUnitXML) private phpUnitXML: PHPUnitXML,
+        @inject(Project) private project: Project,
         @inject(TYPES.WorkspaceFolder) private workspaceFolder: WorkspaceFolder,
         @inject(TestTree) private testTree: TestTree,
         @inject(ObserverFactory) private observerFactory: ObserverFactory,
@@ -58,7 +58,7 @@ export class TestRunHandler {
     ) {
         const launch = this.launchConfiguration();
         const command = await TestCommand.create(this.config, {
-            cwd: this.phpUnitXML.root(),
+            cwd: this.project.root(),
             folder: this.workspaceFolder.uri.fsPath,
             mode: this.modeOf(request.profile?.kind),
             launch: launch && { port: launch.port },

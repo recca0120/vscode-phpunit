@@ -1,17 +1,109 @@
-import type { Connection, InitializeResult } from 'vscode-languageserver/node';
+import { initTreeSitter } from '@vscode-phpunit/phpunit';
+import {
+    type Connection,
+    FileChangeType,
+    type FileEvent,
+    type InitializeParams,
+    type InitializeResult,
+    TextDocumentSyncKind,
+} from 'vscode-languageserver';
+import { URI } from 'vscode-uri';
+import { EditedDocuments } from './EditedDocuments';
+import { Editor } from './Editor';
+import { Projects } from './Projects';
+import { ListFilesRequest, ReloadRequest } from './protocol';
 
 export class LanguageServer {
-    constructor(private readonly connection: Connection) {}
+    private readonly documents = new EditedDocuments();
+    private readonly editor: Editor;
+    private readonly projects: Projects;
+
+    constructor(private readonly connection: Connection) {
+        this.editor = new Editor(connection);
+        this.projects = new Projects(this.editor, this.documents);
+    }
 
     start(): void {
-        this.connection.onInitialize(() => this.describe());
+        initTreeSitter().catch(() => {});
+        this.connection.onInitialize((params) => this.initialize(params));
+        this.connection.onInitialized(() => this.followFolders());
+        this.connection.onShutdown(() => this.projects.closeAll());
+        this.followDocuments();
+        this.connection.onDidChangeWatchedFiles(({ changes }) => this.followFiles(changes));
+        this.answerRequests();
         this.connection.listen();
     }
 
-    private describe(): InitializeResult {
+    private initialize({ workspaceFolders }: InitializeParams): InitializeResult {
+        for (const { uri } of workspaceFolders ?? []) {
+            this.projects.open(uri);
+        }
+
         return {
-            capabilities: {},
+            capabilities: {
+                textDocumentSync: { openClose: true, change: TextDocumentSyncKind.Full },
+                workspace: { workspaceFolders: { supported: true, changeNotifications: true } },
+            },
             serverInfo: { name: 'phpunit-language-server' },
         };
+    }
+
+    private followFolders(): void {
+        this.connection.workspace.onDidChangeWorkspaceFolders(({ added, removed }) => {
+            for (const { uri } of removed) {
+                this.projects.close(uri);
+            }
+            for (const { uri } of added) {
+                this.projects.open(uri);
+            }
+        });
+    }
+
+    private followDocuments(): void {
+        this.connection.onDidOpenTextDocument(({ textDocument: { uri } }) =>
+            this.run(this.projects.containing(uri)?.list([URI.parse(uri)])),
+        );
+        this.connection.onDidChangeTextDocument(({ textDocument: { uri }, contentChanges }) => {
+            const edited = URI.parse(uri);
+            for (const { text } of contentChanges) {
+                this.documents.edit(edited, text);
+            }
+            this.run(this.projects.containing(uri)?.edit(edited));
+        });
+        this.connection.onDidCloseTextDocument(({ textDocument: { uri } }) => {
+            const closed = URI.parse(uri);
+            if (this.documents.forget(closed)) {
+                this.run(this.projects.containing(uri)?.edit(closed));
+            }
+        });
+    }
+
+    private followFiles(events: FileEvent[]): void {
+        for (const { uri, type } of events) {
+            const file = URI.parse(uri);
+            this.documents.forget(file);
+            for (const project of this.projects) {
+                this.run(
+                    type === FileChangeType.Deleted ? project.delete(file) : project.save(file),
+                );
+            }
+        }
+    }
+
+    private answerRequests(): void {
+        this.connection.onRequest(ListFilesRequest, async ({ folder, uris }) => {
+            await this.projects.open(folder).list(uris.map((uri) => URI.parse(uri)));
+
+            return null;
+        });
+        this.connection.onRequest(ReloadRequest, async ({ folder }) => {
+            await this.projects.open(folder).reload();
+
+            return null;
+        });
+    }
+
+    private run(task: Promise<void> | undefined): void {
+        task?.catch((error) => this.editor.logError(error));
     }
 }

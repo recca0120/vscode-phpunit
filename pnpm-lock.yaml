@@ -89,9 +89,18 @@ importers:
 
   packages/language-server:
     dependencies:
+      '@vscode-phpunit/phpunit':
+        specifier: workspace:*
+        version: link:../phpunit
       vscode-languageserver:
         specifier: ^11.0.2
         version: 11.0.2
+      vscode-languageserver-protocol:
+        specifier: ^3.18.7
+        version: 3.18.7
+      vscode-uri:
+        specifier: ^3.2.0
+        version: 3.2.0
     devDependencies:
       '@biomejs/biome':
         specifier: 2.6.9

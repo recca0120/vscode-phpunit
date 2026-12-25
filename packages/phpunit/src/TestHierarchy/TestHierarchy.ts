@@ -3,6 +3,8 @@ import type { PHPUnitXML } from '../PHPUnitXML/PHPUnitXML';
 import { TestIdentifierFactory } from '../TestIdentifier/TestIdentifierFactory';
 import { type TestDefinition, TestType } from '../types';
 
+export type TestSuites = Pick<PHPUnitXML, 'testSuiteNames' | 'testSuiteDirectories'>;
+
 export type TestNode = {
     definition: TestDefinition;
     groups: string[];
@@ -11,9 +13,9 @@ export type TestNode = {
 
 export const buildTestHierarchy = (
     tests: TestDefinition[],
-    phpUnitXML?: PHPUnitXML,
+    testSuites?: TestSuites,
 ): TestNode[] => {
-    const multiSuite = (phpUnitXML?.testSuiteNames() ?? []).length > 1;
+    const multiSuite = (testSuites?.testSuiteNames() ?? []).length > 1;
     const roots: TestNode[] = [];
 
     const addNode = (test: TestDefinition, siblings: TestNode[]) => {
@@ -38,7 +40,7 @@ export const buildTestHierarchy = (
 
     const addNamespace = (test: TestDefinition, siblings: TestNode[]) => {
         const parent = multiSuite ? suiteChildren(test, siblings) : siblings;
-        const skipParts = multiSuite ? suiteNamespacePrefixLength(test, phpUnitXML) : 0;
+        const skipParts = multiSuite ? suiteNamespacePrefixLength(test, testSuites) : 0;
         const children = namespaceChildren(test, parent, skipParts);
 
         for (const child of test.children ?? []) {
@@ -141,14 +143,14 @@ const namespaceChildren = (
     return children;
 };
 
-const suiteNamespacePrefixLength = (test: TestDefinition, phpUnitXML?: PHPUnitXML): number => {
+const suiteNamespacePrefixLength = (test: TestDefinition, testSuites?: TestSuites): number => {
     const suiteName = test.testsuite;
-    if (!suiteName || !phpUnitXML) {
+    if (!suiteName || !testSuites) {
         return 0;
     }
 
     const namespaceParts = (test.label?.split('\\') ?? []).filter(Boolean);
-    const matches = phpUnitXML
+    const matches = testSuites
         .testSuiteDirectories(suiteName)
         .map((directory) => directory.split(/[/\\]/).filter(Boolean))
         .filter(

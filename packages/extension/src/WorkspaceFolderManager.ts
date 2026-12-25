@@ -11,6 +11,7 @@ import {
     window,
     workspace,
 } from 'vscode';
+import { PHPUnitClient } from './LanguageClient/PHPUnitClient';
 import type { ChildContainerFactory } from './types';
 import { TYPES } from './types';
 import { WorkspaceFolderContext } from './WorkspaceFolderContext';
@@ -25,8 +26,16 @@ export class WorkspaceFolderManager {
     constructor(
         @inject(TYPES.ChildContainerFactory) private createChildContainer: ChildContainerFactory,
         @inject(TYPES.TestController) private ctrl: TestController,
+        @inject(PHPUnitClient) private client: PHPUnitClient,
     ) {
         this.onDidReload = this.reloaded.event;
+        client.onDidChangeProject((project) =>
+            this.contextOf(project.folder)?.showProject(project),
+        );
+        client.onDidChangeTests((tests) => this.contextOf(tests.folder)?.showTests(tests));
+        client.onDidChangeLoading(({ folder, loading }) =>
+            this.contextOf(folder)?.tree.markBusy(loading),
+        );
     }
 
     contexts(): WorkspaceFolderContext[] {
@@ -47,12 +56,18 @@ export class WorkspaceFolderManager {
         for (const folder of workspace.workspaceFolders ?? []) {
             this.add(folder);
         }
-        await Promise.all(
-            this.contexts().map(({ discovery }) => discovery.loadWorkspaceConfiguration()),
-        );
         this.showFolders();
         for (const { watchManager } of this.contexts()) {
             watchManager.setupFileChangeListener();
+        }
+        await this.client.start();
+        await this.listOpenDocuments();
+    }
+
+    async listFile(uri: Uri): Promise<void> {
+        const folderContext = this.contextAt(uri);
+        if (folderContext) {
+            await this.client.listFiles(folderContext.folder.uri, [uri]);
         }
     }
 
@@ -96,6 +111,18 @@ export class WorkspaceFolderManager {
         return this.folders.values();
     }
 
+    private async listOpenDocuments(): Promise<void> {
+        const documents = workspace.textDocuments.map(({ uri }) => uri);
+        await Promise.all(
+            this.contexts().map((folderContext) =>
+                this.client.listFiles(
+                    folderContext.folder.uri,
+                    documents.filter((uri) => this.contextAt(uri) === folderContext),
+                ),
+            ),
+        );
+    }
+
     private async changeFolders({ added, removed }: WorkspaceFoldersChangeEvent): Promise<void> {
         const wasMultiRoot = this.isMultiRoot();
         for (const folder of added) {
@@ -116,8 +143,7 @@ export class WorkspaceFolderManager {
             await this.reloadTests(this.contexts());
         }
 
-        for (const { watcher, watchManager } of addedContexts) {
-            await watcher.startWatching();
+        for (const { watchManager } of addedContexts) {
             watchManager.setupFileChangeListener();
         }
         this.reloaded.fire();
@@ -152,7 +178,7 @@ export class WorkspaceFolderManager {
     }
 
     private async reloadTests(folderContexts: WorkspaceFolderContext[]): Promise<void> {
-        await Promise.all(folderContexts.map(({ discovery }) => discovery.reloadAll()));
+        await Promise.all(folderContexts.map(({ folder }) => this.client.reload(folder.uri)));
     }
 
     private isMultiRoot(): boolean {

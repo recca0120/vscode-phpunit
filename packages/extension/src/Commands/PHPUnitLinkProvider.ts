@@ -1,5 +1,5 @@
 import { isAbsolute, join } from 'node:path';
-import { type PHPUnitXML, PrefixPathMapper } from '@vscode-phpunit/phpunit';
+import { PrefixPathMapper } from '@vscode-phpunit/phpunit';
 import {
     type CancellationToken,
     DocumentLink,
@@ -11,17 +11,19 @@ import {
 } from 'vscode';
 import { URI } from 'vscode-uri';
 
+type RootedProject = { root(): string };
+
 export class PHPUnitLinkProvider implements DocumentLinkProvider {
     private regex = /((?:[A-Z]:)?(?:\.{0,2}[\\/])?[^\s:]+\.php):(\d+)(?::(\d+))?/gi;
 
-    constructor(private getPhpUnitXMLs: () => PHPUnitXML[]) {}
+    constructor(private getProjects: () => RootedProject[]) {}
 
     provideDocumentLinks(
         document: TextDocument,
         _token: CancellationToken,
     ): ProviderResult<DocumentLink[]> {
         const links: DocumentLink[] = [];
-        const phpUnitXMLs = this.getPhpUnitXMLs();
+        const projects = this.getProjects();
 
         for (let lineIndex = 0; lineIndex < document.lineCount; lineIndex++) {
             const line = document.lineAt(lineIndex);
@@ -29,7 +31,7 @@ export class PHPUnitLinkProvider implements DocumentLinkProvider {
             for (const match of line.text.matchAll(this.regex)) {
                 const [fullMatch, filePath, lineStr] = match;
                 const lineNumber = Number.parseInt(lineStr, 10);
-                const resolvedPath = this.resolvePath(filePath, phpUnitXMLs);
+                const resolvedPath = this.resolvePath(filePath, projects);
 
                 const targetUri = URI.file(resolvedPath).with({
                     fragment: `L${lineNumber}`,
@@ -44,8 +46,8 @@ export class PHPUnitLinkProvider implements DocumentLinkProvider {
         return links;
     }
 
-    private resolvePath(filePath: string, phpUnitXMLs: PHPUnitXML[]): string {
-        const roots = phpUnitXMLs.map((xml) => xml.root());
+    private resolvePath(filePath: string, projects: RootedProject[]): string {
+        const roots = projects.map((project) => project.root());
         for (const root of roots) {
             const resolved = new PrefixPathMapper([], root).resolveSource(filePath);
             if (resolved !== filePath) {

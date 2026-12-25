@@ -8,6 +8,7 @@
     "type": "module",
     "exports": {
         ".": "./src/server.ts",
+        "./protocol": "./src/protocol.ts",
         "./testing": "./test-support/inMemoryServer.ts"
     },
     "scripts": {
@@ -18,7 +19,10 @@
         "lint:fix": "biome check --write src test-support"
     },
     "dependencies": {
-        "vscode-languageserver": "^11.0.2"
+        "@vscode-phpunit/phpunit": "workspace:*",
+        "vscode-languageserver": "^11.0.2",
+        "vscode-languageserver-protocol": "^3.18.7",
+        "vscode-uri": "^3.2.0"
     },
     "devDependencies": {
         "@biomejs/biome": "2.6.9",

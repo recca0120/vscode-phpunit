@@ -1,12 +1,11 @@
 import { initTreeSitter } from '@vscode-phpunit/phpunit';
 import { phpUnitProject } from '@vscode-phpunit/phpunit/testing';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ExtensionContext } from 'vscode';
+import { commands, type ExtensionContext } from 'vscode';
 import { LanguageClient, State } from 'vscode-languageclient/node';
 import { createExtensionContext } from '../fakes/extensionContext';
 import { openWorkspace } from '../fakes/openWorkspace';
 import { activateExtension } from '../test-support/harness';
-import { countItems } from '../test-support/testItems';
 
 describe('language server', () => {
     let context: ExtensionContext;
@@ -36,11 +35,14 @@ describe('language server', () => {
         await vi.waitFor(() => expect(client().state).toBe(State.Stopped));
     });
 
-    it('lists the tests when the server cannot start', async () => {
+    it('keeps its commands when the server cannot start', async () => {
         vi.spyOn(LanguageClient.prototype, 'start').mockRejectedValueOnce(new Error('no server'));
 
-        const { controller } = await activateExtension(context);
+        await activateExtension(context);
 
-        expect(countItems(controller.items)).toBeGreaterThan(0);
+        expect(commands.registerCommand).toHaveBeenCalledWith(
+            'phpunit.reload',
+            expect.any(Function),
+        );
     });
 });
