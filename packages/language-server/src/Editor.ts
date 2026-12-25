@@ -18,7 +18,7 @@ import {
     type TestsParams,
 } from './protocol';
 
-const SETTINGS = ['args', 'command', 'environment', 'paths', 'php', 'phpunit'];
+const SETTINGS = ['args', 'command', 'environment', 'paths', 'php', 'phpunit', 'xdebugPort'];
 
 export class Editor {
     constructor(private readonly connection: Connection) {}

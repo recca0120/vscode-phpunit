@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+    DebugPortRequest,
     DidChangeLoadingNotification,
     DidChangeProjectNotification,
     DidChangeTestsNotification,
@@ -128,6 +129,16 @@ export class PHPUnitClient implements Disposable {
     async reload(folder: Uri): Promise<void> {
         await this.start();
         await this.client.sendRequest(ReloadRequest, { folder: folder.toString() });
+    }
+
+    async debugPort(folder: Uri, launch: RunParams['launch']): Promise<number | undefined> {
+        await this.client.start();
+        const { port } = await this.client.sendRequest(DebugPortRequest, {
+            folder: folder.toString(),
+            launch,
+        });
+
+        return port;
     }
 
     async run(

@@ -89,16 +89,15 @@ export class Project {
         return reloaded;
     }
 
+    async debugPort(launch: RunParams['launch']): Promise<number | undefined> {
+        return (await this.command('debug', launch)).debug()?.port;
+    }
+
     async run(
-        { run, coverage, tests, knownTestIds }: RunParams,
+        { run, mode, launch, tests, knownTestIds }: RunParams,
         cancellation: CancellationToken,
     ): Promise<FileCoverageData[]> {
-        await this.load().catch((error) => this.editor.logError(error));
-        const command = await TestCommand.create(await this.editor.configurationOf(this.folder), {
-            cwd: this.phpUnitXML.root() || this.root,
-            folder: this.root,
-            mode: coverage ? Mode.coverage : undefined,
-        });
+        const command = await this.command(mode, launch);
 
         return new TestRun(command, (reported) => this.editor.reportRun({ run, reported })).start(
             { tests, knownTestIds },
@@ -111,6 +110,20 @@ export class Project {
         clearTimeout(this.reloadTimer);
         this.watching?.dispose();
         this.watching = undefined;
+    }
+
+    private async command(
+        mode: RunParams['mode'],
+        launch: RunParams['launch'],
+    ): Promise<TestCommand> {
+        await this.load().catch((error) => this.editor.logError(error));
+
+        return TestCommand.create(await this.editor.configurationOf(this.folder), {
+            cwd: this.phpUnitXML.root() || this.root,
+            folder: this.root,
+            mode: mode && Mode[mode],
+            launch,
+        });
     }
 
     private async change(

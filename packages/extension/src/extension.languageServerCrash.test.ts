@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { initTreeSitter } from '@vscode-phpunit/phpunit';
 import { phpUnitProject } from '@vscode-phpunit/phpunit/testing';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type ExtensionContext, Uri, window, workspace } from 'vscode';
+import { type ExtensionContext, TestRunProfileKind, Uri, window, workspace } from 'vscode';
+import { startOneDebugSessionPerFolder, stoppedDebugSessions } from '../fakes/debugSessions';
 import { createExtensionContext } from '../fakes/extensionContext';
 import { crashServer, serverIsRunning } from '../fakes/languageClient';
 import { openWorkspace } from '../fakes/openWorkspace';
@@ -126,7 +127,7 @@ describe('a language server that crashes', () => {
         expect(allIds(items)).toEqual(['A', 'A::One', 'B', 'B::Two']);
     });
 
-    it('ends the run and skips the tests that have no result yet', async () => {
+    const runWhileServerCrashes = async (kind = TestRunProfileKind.Run) => {
         await openWorkspace({
             root: phpUnitProject(''),
             settings: { php: 'php', phpunit: 'vendor/bin/phpunit' },
@@ -141,17 +142,32 @@ describe('a language server that crashes', () => {
             return start(...args);
         }) as typeof spawn);
 
-        await extension.run([tests]);
+        await extension.run([tests], { kind });
+        await vi.waitFor(() => expect(serverIsRunning()).toBe(true));
 
-        const [{ skipped, passed, end }] = extension.testRuns();
-        expect(vi.mocked(skipped).mock.calls.map(([{ id }]) => id)).toEqual(
-            allIds(tests?.children ?? extension.controller.items),
-        );
-        expect(passed).not.toHaveBeenCalled();
-        expect(end).toHaveBeenCalledTimes(1);
+        return { run: extension.testRuns()[0], testIds: tests && allIds(tests.children) };
+    };
+
+    it('ends the run and skips the tests that have no result yet', async () => {
+        const { run, testIds } = await runWhileServerCrashes();
+
+        expect(vi.mocked(run.skipped).mock.calls.map(([{ id }]) => id)).toEqual(testIds);
+        expect(run.passed).not.toHaveBeenCalled();
+        expect(run.end).toHaveBeenCalledTimes(1);
         expect(spawn).toHaveBeenCalledTimes(1);
         expect(window.showErrorMessage).toHaveBeenCalledWith(
             'PHPUnit: The language server stopped during the run. Tests without a result are shown as skipped.',
         );
+    });
+
+    it('stops the debug session when it crashes while a test is debugged', async () => {
+        const sessions = startOneDebugSessionPerFolder();
+
+        const { run, testIds } = await runWhileServerCrashes(TestRunProfileKind.Debug);
+
+        expect(vi.mocked(run.skipped).mock.calls.map(([{ id }]) => id)).toEqual(testIds);
+        expect(run.end).toHaveBeenCalledTimes(1);
+        expect(sessions).toHaveLength(1);
+        expect(stoppedDebugSessions()).toEqual(sessions);
     });
 });

@@ -1,6 +1,7 @@
 import type {
     EventResultMap,
     FileCoverageData,
+    Mode,
     TeamcityEvent,
     TestDefinition,
     TestRunnerEvent,
@@ -32,12 +33,17 @@ export type ReloadParams = { folder: string };
 
 export type FindFilesParams = { include: FilePattern; exclude: FilePattern };
 
+export type DebugPortParams = { folder: string; launch?: { port?: number } };
+
+export type DebugPortResult = { port?: number };
+
 export type RunParams = {
     folder: string;
     run: string;
     tests?: TestDefinition[];
     knownTestIds: string[];
-    coverage: boolean;
+    mode?: `${Mode}`;
+    launch?: { port?: number };
 };
 
 export type RunResult = { coverage: FileCoverageData[] };
@@ -72,6 +78,10 @@ export const DidReportRunNotification = new NotificationType<RunReportParams>(
 export const ListFilesRequest = new RequestType<ListFilesParams, null, void>('phpunit/listFiles');
 
 export const ReloadRequest = new RequestType<ReloadParams, null, void>('phpunit/reload');
+
+export const DebugPortRequest = new RequestType<DebugPortParams, DebugPortResult, void>(
+    'phpunit/debugPort',
+);
 
 export const RunRequest = new RequestType<RunParams, RunResult, void>('phpunit/run');
 
