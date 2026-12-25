@@ -10,13 +10,21 @@ import {
     ReloadRequest,
     type TestsParams,
 } from '@vscode-phpunit/language-server/protocol';
-import { type Disposable, RelativePattern, type TextDocument, Uri, workspace } from 'vscode';
+import {
+    type Disposable,
+    EventEmitter,
+    RelativePattern,
+    type TextDocument,
+    Uri,
+    workspace,
+} from 'vscode';
 import {
     DidChangeTextDocumentNotification,
     DidChangeWatchedFilesNotification,
     type FileEvent,
     LanguageClient,
     type Middleware,
+    State,
     TransportKind,
 } from 'vscode-languageclient/node';
 import { TypingPause } from './TypingPause';
@@ -27,6 +35,9 @@ const toRelativePattern = ({ baseUri, pattern }: FilePattern) =>
 export class PHPUnitClient implements Disposable {
     private readonly client: LanguageClient;
     private readonly typing = new TypingPause();
+    private readonly stopped = new EventEmitter<void>();
+    private readonly restarted = new EventEmitter<void>();
+    private startRequested = false;
 
     constructor(serverModule: string) {
         this.client = new LanguageClient(
@@ -46,6 +57,7 @@ export class PHPUnitClient implements Disposable {
 
             return files.map((file) => file.toString());
         });
+        this.client.onDidChangeState(({ newState }) => this.followState(newState));
     }
 
     get serverName(): string | undefined {
@@ -64,11 +76,23 @@ export class PHPUnitClient implements Disposable {
         return this.client.onNotification(DidChangeLoadingNotification, listener);
     }
 
+    onDidStop(listener: () => void): Disposable {
+        return this.stopped.event(listener);
+    }
+
+    onDidRestart(listener: () => void): Disposable {
+        return this.restarted.event(listener);
+    }
+
     isRunning(): boolean {
         return this.client.isRunning();
     }
 
     start(): Promise<void> {
+        if (this.client.needsStart()) {
+            this.startRequested = true;
+        }
+
         return this.client.start();
     }
 
@@ -86,6 +110,7 @@ export class PHPUnitClient implements Disposable {
     }
 
     async reload(folder: Uri): Promise<void> {
+        await this.start();
         await this.client.sendRequest(ReloadRequest, { folder: folder.toString() });
     }
 
@@ -104,6 +129,19 @@ export class PHPUnitClient implements Disposable {
             },
             workspace: { didChangeWatchedFile: (event) => this.sendFileEvent(event) },
         };
+    }
+
+    private followState(state: State): void {
+        if (state === State.Stopped) {
+            this.stopped.fire();
+        }
+        if (state !== State.Running) {
+            return;
+        }
+        if (!this.startRequested) {
+            this.restarted.fire();
+        }
+        this.startRequested = false;
     }
 
     private sendText(document: TextDocument): void {

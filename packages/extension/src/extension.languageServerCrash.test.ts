@@ -1,0 +1,126 @@
+import { rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { initTreeSitter } from '@vscode-phpunit/phpunit';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type ExtensionContext, Uri, workspace } from 'vscode';
+import { createExtensionContext } from '../fakes/extensionContext';
+import { crashServer, serverIsRunning } from '../fakes/languageClient';
+import { openWorkspace } from '../fakes/openWorkspace';
+import { editTextDocument } from '../fakes/vscodeEvents';
+import { activateExtension } from '../test-support/harness';
+import { createTemporaryDirectory, temporaryFiles } from '../test-support/temporaryWorkspace';
+import { allIds, findItem } from '../test-support/testItems';
+
+const phpunitXml = `<?xml version="1.0" encoding="UTF-8"?>
+<phpunit>
+    <testsuites>
+        <testsuite name="default">
+            <directory>tests</directory>
+        </testsuite>
+    </testsuites>
+</phpunit>
+`;
+
+const testCase = (method: string, className = 'ATest') => `<?php
+
+use PHPUnit\\Framework\\TestCase;
+
+class ${className} extends TestCase
+{
+    public function test_${method}(): void
+    {
+        $this->assertTrue(true);
+    }
+}
+`;
+
+describe('a language server that crashes', () => {
+    let tmp: string;
+    let context: ExtensionContext;
+    const { writeFiles, changeFile } = temporaryFiles(() => tmp);
+
+    beforeAll(async () => initTreeSitter());
+
+    beforeEach(async () => {
+        tmp = await createTemporaryDirectory();
+        context = createExtensionContext();
+        await writeFiles({ 'phpunit.xml': phpunitXml, 'tests/ATest.php': testCase('one') });
+        await openWorkspace({ root: tmp, settings: { php: 'php' } });
+    });
+    afterEach(async () => {
+        for (const subscription of context.subscriptions) {
+            subscription.dispose();
+        }
+        await rm(tmp, { recursive: true, force: true });
+    });
+
+    const givenListedTests = async () => {
+        const extension = await activateExtension(context);
+        await extension.resolve();
+        const { items } = extension.controller;
+        expect(allIds(items)).toEqual(['A', 'A::One']);
+
+        return { extension, items };
+    };
+
+    const watchers = () =>
+        (workspace as unknown as { createdWatchers: { disposed: boolean }[] }).createdWatchers;
+
+    const crashTooOften = async () => {
+        for (let crash = 0; crash < 5; crash++) {
+            await vi.waitFor(() => expect(serverIsRunning()).toBe(true));
+            await crashServer();
+        }
+    };
+
+    it('keeps listing the tests of changed files', async () => {
+        const { items } = await givenListedTests();
+        const before = watchers().length;
+
+        await crashServer();
+        await vi.waitFor(() => expect(watchers().length).toBeGreaterThan(before));
+        await changeFile('tests/ATest.php', testCase('two'));
+
+        await vi.waitFor(() => expect(allIds(items)).toEqual(['A', 'A::Two']));
+    });
+
+    it('keeps listing the unsaved tests of an open file', async () => {
+        const { items } = await givenListedTests();
+        await editTextDocument(join(tmp, 'tests/ATest.php'), testCase('typed'));
+        await vi.waitFor(() => expect(allIds(items)).toEqual(['A', 'A::Typed']));
+        const before = watchers().length;
+
+        await crashServer();
+        await vi.waitFor(() => expect(watchers().length).toBeGreaterThan(before));
+
+        expect(allIds(items)).toEqual(['A', 'A::Typed']);
+    });
+
+    it('leaves no folder busy after it crashed too often', async () => {
+        await writeFiles({ 'other/phpunit.xml': phpunitXml });
+        await openWorkspace({ root: tmp }, { root: join(tmp, 'other') });
+        const { controller, refresh } = await activateExtension(context);
+        const folder = findItem(controller.items, `folder:${Uri.file(tmp).toString()}`);
+        const findFiles = vi.mocked(workspace.findFiles);
+        const search = findFiles.getMockImplementation() as typeof workspace.findFiles;
+        findFiles.mockImplementation(() => new Promise(() => {}));
+        const refreshed = refresh()?.catch(() => {});
+        await vi.waitFor(() => expect(folder?.busy).toBe(true));
+
+        await crashTooOften();
+        await refreshed;
+        findFiles.mockImplementation(search);
+
+        expect(folder?.busy).toBe(false);
+    });
+
+    it('starts again on refresh after it crashed too often', async () => {
+        const { extension, items } = await givenListedTests();
+        await crashTooOften();
+        await writeFiles({ 'tests/BTest.php': testCase('two', 'BTest') });
+
+        await extension.refresh();
+
+        expect(allIds(items)).toEqual(['A', 'A::One', 'B', 'B::Two']);
+    });
+});

@@ -159,4 +159,14 @@ describe('editing a test file', () => {
 
         expect(allIds(items)).toEqual(['A', 'A::It works', 'B', 'B::It works']);
     });
+
+    it('lists the unsaved tests of a file that was open before the extension started', async () => {
+        const file = join(tmp, 'tests/ATest.php');
+        await editTextDocument(file, typedTest);
+
+        const { controller, resolve } = await activateExtension(context);
+        await resolve();
+
+        expect(allIds(controller.items)).toEqual(['A', 'A::It works', 'A::Typed']);
+    });
 });

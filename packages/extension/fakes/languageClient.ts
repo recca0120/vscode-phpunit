@@ -1,4 +1,4 @@
-import { startInMemoryServer } from '@vscode-phpunit/language-server/testing';
+import { type InMemoryServer, startInMemoryServer } from '@vscode-phpunit/language-server/testing';
 import { vi } from 'vitest';
 import { BaseLanguageClient, type LanguageClientOptions, RAL, State } from 'vscode-languageclient';
 
@@ -31,7 +31,7 @@ export enum TransportKind {
     socket = 3,
 }
 
-const runningClients = new Set<BaseLanguageClient>();
+const runningClients = new Map<BaseLanguageClient, InMemoryServer>();
 
 class InMemoryLanguageClient extends BaseLanguageClient {
     constructor(id: string, name: string, _server: unknown, options: LanguageClientOptions) {
@@ -39,21 +39,39 @@ class InMemoryLanguageClient extends BaseLanguageClient {
     }
 
     protected async createMessageTransports() {
-        runningClients.add(this);
+        const server = startInMemoryServer();
+        runningClients.set(this, server);
         this.onDidChangeState(({ newState }) => {
             if (newState === State.Stopped) {
                 runningClients.delete(this);
             }
         });
 
-        return startInMemoryServer();
+        return server;
     }
 }
 
 export const everyMessageIsHandled = async () => {
     await Promise.all(
-        [...runningClients].map((client) => client.sendRequest('$/ping').catch(() => {})),
+        [...runningClients.keys()].map((client) => client.sendRequest('$/ping').catch(() => {})),
     );
+};
+
+export const serverIsRunning = () =>
+    [...runningClients.keys()].some((client) => client.isRunning());
+
+export const crashServer = async () => {
+    const [[client, server]] = runningClients;
+    const crashed = new Promise<void>((resolve) => {
+        const listening = client.onDidChangeState(({ newState }) => {
+            if (newState === State.Stopped) {
+                listening.dispose();
+                resolve();
+            }
+        });
+    });
+    server.crash();
+    await crashed;
 };
 
 export const LanguageClient = vi.fn(InMemoryLanguageClient);

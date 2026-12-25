@@ -8,14 +8,17 @@ import {
 } from 'vscode-languageserver/node';
 import { LanguageServer } from '../src/LanguageServer';
 
-export const startInMemoryServer = (): { reader: MessageReader; writer: MessageWriter } => {
+export type InMemoryServer = { reader: MessageReader; writer: MessageWriter; crash(): void };
+
+export const startInMemoryServer = (): InMemoryServer => {
     const toServer = new PassThrough();
-    const toClient = new PassThrough();
+    const fromServer = new PassThrough();
+    const toClient = fromServer.pipe(new PassThrough());
     const connection = createConnection(
         (logger) =>
             createProtocolConnection(
                 new StreamMessageReader(toServer),
-                new StreamMessageWriter(toClient),
+                new StreamMessageWriter(fromServer),
                 logger,
             ),
         { shutdownReceived: false, initialize: () => {}, exit: () => connection.dispose() },
@@ -25,5 +28,10 @@ export const startInMemoryServer = (): { reader: MessageReader; writer: MessageW
     return {
         reader: new StreamMessageReader(toClient),
         writer: new StreamMessageWriter(toServer),
+        crash: () => {
+            fromServer.unpipe(toClient);
+            fromServer.resume();
+            toClient.destroy();
+        },
     };
 };

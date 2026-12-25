@@ -36,6 +36,14 @@ export class WorkspaceFolderManager {
         client.onDidChangeLoading(({ folder, loading }) =>
             this.contextOf(folder)?.tree.markBusy(loading),
         );
+        client.onDidStop(() => {
+            for (const { tree } of this.contexts()) {
+                tree.markBusy(false);
+            }
+        });
+        client.onDidRestart(() => {
+            this.reloadAll().catch(() => {});
+        });
     }
 
     contexts(): WorkspaceFolderContext[] {

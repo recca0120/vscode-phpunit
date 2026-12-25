@@ -60,8 +60,8 @@ export class LanguageServer {
     }
 
     private followDocuments(): void {
-        this.connection.onDidOpenTextDocument(({ textDocument: { uri } }) =>
-            this.run(this.projects.containing(uri)?.list([URI.parse(uri)])),
+        this.connection.onDidOpenTextDocument(({ textDocument: { uri, text } }) =>
+            this.run(this.open(URI.parse(uri), text)),
         );
         this.connection.onDidChangeTextDocument(({ textDocument: { uri }, contentChanges }) => {
             const edited = URI.parse(uri);
@@ -76,6 +76,15 @@ export class LanguageServer {
                 this.run(this.projects.containing(uri)?.edit(closed));
             }
         });
+    }
+
+    private async open(uri: URI, text: string): Promise<void> {
+        const project = this.projects.containing(uri.toString());
+        if (await this.documents.open(uri, text)) {
+            await project?.edit(uri);
+            return;
+        }
+        await project?.list([uri]);
     }
 
     private followFiles(events: FileEvent[]): void {
