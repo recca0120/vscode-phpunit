@@ -37,7 +37,7 @@ const watchersCreatedDuring = async (fn: () => Promise<void>) => {
 const expectContinuousRunOnFileChange = async (child: WorkspaceFolderContext) => {
     const startTestRun = vi.spyOn(child.runHandler, 'startTestRun').mockResolvedValue(undefined);
     const cancellation = { onCancellationRequested: vi.fn() } as unknown as CancellationToken;
-    child.watchManager.handleContinuousRun(new TestRunRequest(), cancellation);
+    child.continuousRunManager.handleContinuousRun(new TestRunRequest(), cancellation);
 
     child.fileChanged.fire(Uri.file('/x/tests/FooTest.php'));
 

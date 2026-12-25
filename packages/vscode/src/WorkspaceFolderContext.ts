@@ -37,7 +37,7 @@ export class WorkspaceFolderContext {
         return this.container.get(TestTree);
     }
 
-    get watchManager(): ContinuousRunManager {
+    get continuousRunManager(): ContinuousRunManager {
         return this.container.get(ContinuousRunManager);
     }
 

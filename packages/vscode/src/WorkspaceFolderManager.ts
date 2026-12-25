@@ -68,8 +68,8 @@ export class WorkspaceFolderManager {
             this.add(folder);
         }
         this.showFolders();
-        for (const { watchManager } of this.contexts()) {
-            watchManager.setupFileChangeListener();
+        for (const { continuousRunManager } of this.contexts()) {
+            continuousRunManager.setupFileChangeListener();
         }
         await this.client.start();
         await this.listOpenDocuments();
@@ -154,8 +154,8 @@ export class WorkspaceFolderManager {
             await this.reloadTests(this.contexts());
         }
 
-        for (const { watchManager } of addedContexts) {
-            watchManager.setupFileChangeListener();
+        for (const { continuousRunManager } of addedContexts) {
+            continuousRunManager.setupFileChangeListener();
         }
         this.reloaded.fire();
     }

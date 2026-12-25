@@ -12,7 +12,7 @@ export class RunDispatcher {
 
         if (request.continuous) {
             for (const folderContext of folderContexts) {
-                await folderContext.watchManager.handleContinuousRun(request, cancellation);
+                await folderContext.continuousRunManager.handleContinuousRun(request, cancellation);
             }
             return;
         }
