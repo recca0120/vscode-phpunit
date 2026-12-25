@@ -14,6 +14,7 @@ import type { IndexedFile } from './IndexedFile';
 import { IndexStore } from './IndexStore';
 import { InheritanceResolver } from './InheritanceResolver';
 import { notRunByOnly } from './notRunByOnly';
+import { PhpFileReader } from './PhpFileReader';
 import { ProviderFiles } from './ProviderFiles';
 import { TestSuiteMatcher } from './TestSuiteMatcher';
 
@@ -24,18 +25,20 @@ export class TestIndex {
     private inheritance = new InheritanceResolver(this.classes);
     private ownTests = new Map<string, TestFile & { testsuite: string }>();
     private testSuiteMatcher: TestSuiteMatcher;
+    private reader: PhpFileReader;
     private ancestors: AncestorLoader;
     private providerFiles: ProviderFiles;
     private providers: ExternalProviders;
 
     constructor(
         protected phpUnitXML: PHPUnitXML,
-        private testParser: TestParser,
+        testParser: TestParser,
         private autoload = new ComposerAutoload(() => phpUnitXML.root()),
     ) {
         this.testSuiteMatcher = new TestSuiteMatcher(phpUnitXML);
-        this.ancestors = new AncestorLoader(this.classes, testParser, autoload);
-        this.providerFiles = new ProviderFiles(testParser);
+        this.reader = new PhpFileReader(phpUnitXML, testParser);
+        this.ancestors = new AncestorLoader(this.classes, this.reader, autoload);
+        this.providerFiles = new ProviderFiles(this.reader);
         this.providers = new ExternalProviders(this.classes, this.providerFiles, autoload);
     }
 
@@ -48,9 +51,9 @@ export class TestIndex {
             return this.enqueue(() => this.indexNewFile(uri));
         }
 
-        this.testParser.readAhead(uri.fsPath);
+        this.reader.readAhead(uri.fsPath);
         return this.enqueue(() => this.indexNewFile(uri)).finally(() =>
-            this.testParser.forget(uri.fsPath),
+            this.reader.forget(uri.fsPath),
         );
     }
 
@@ -82,7 +85,7 @@ export class TestIndex {
         this.classes.clear();
         this.autoload.clear();
         this.providerFiles.clear();
-        this.testParser.startAgain();
+        this.reader.startAgain();
     }
 
     has(uri: URI) {
@@ -170,7 +173,7 @@ export class TestIndex {
 
     private async indexSupportFile(uri: URI): Promise<IndexChange> {
         const oldClasses = this.classes.unregisterFile(uri.fsPath);
-        const parseResult = await this.testParser.parseFile(uri.fsPath);
+        const parseResult = await this.reader.read(uri.fsPath);
         if (parseResult) {
             await this.ancestors.register(parseResult);
         }
@@ -188,7 +191,7 @@ export class TestIndex {
     }
 
     private async parseTests(uri: URI, testsuite: string): Promise<TestDefinition[]> {
-        const parseResult = await this.testParser.parseFile(uri.fsPath, testsuite);
+        const parseResult = await this.reader.read(uri.fsPath, testsuite);
         if (!parseResult) {
             this.forgetTests(uri);
             return [];

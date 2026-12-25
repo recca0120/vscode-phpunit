@@ -1,6 +1,6 @@
-const MAX_TEXTS = 16;
+import type { ReadText } from '../TestParser/TestParser';
 
-export type ReadText = (file: string) => Promise<string>;
+const MAX_TEXTS = 16;
 
 export class ReadAhead {
     private readonly waiting = new Set<string>();

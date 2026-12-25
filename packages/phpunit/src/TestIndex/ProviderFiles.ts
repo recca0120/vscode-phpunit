@@ -1,20 +1,19 @@
 import type { ClassDescriptor } from '../Interpreter/types';
-import type { TestParser } from '../TestParser/TestParser';
 import { isInsideDirectory, withLowerDrive } from '../utils';
+import type { PhpFileReader } from './PhpFileReader';
 
 export class ProviderFiles {
     private readonly classesIn = new Map<string, Promise<ClassDescriptor[]>>();
     private readonly usersByFile = new Map<string, Set<string>>();
     private readonly filesByUser = new Map<string, Set<string>>();
 
-    constructor(private readonly testParser: TestParser) {}
+    constructor(private readonly files: PhpFileReader) {}
 
     read(path: string, user: string): Promise<ClassDescriptor[]> {
         const file = withLowerDrive(path);
         this.addUser(file, user);
 
-        const classes =
-            this.classesIn.get(file) ?? this.testParser.readClasses(path).catch(() => []);
+        const classes = this.classesIn.get(file) ?? this.files.readClasses(path).catch(() => []);
         this.classesIn.set(file, classes);
 
         return classes;

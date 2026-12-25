@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { ParseResult } from './ParseResult';
+import type { ParseResult } from '../TestParser/ParseResult';
 
 type ParsedFile = { fingerprint: string; result: ParseResult };
 
