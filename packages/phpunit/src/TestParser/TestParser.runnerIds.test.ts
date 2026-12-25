@@ -6,11 +6,11 @@ import { beforeAll, describe, expect, it, onTestFinished } from 'vitest';
 import { parsers } from '../../test-support/parsers';
 import { findTest, parseTestFile } from '../../test-support/parsing';
 import { runnerStartedTestIds } from '../../test-support/runner';
+import { semverGte } from '../../test-support/semver';
 import { detectPestStubs, detectPhpUnitStubs } from '../../test-support/stubs';
 import { datasetNaming } from '../Dataset/DatasetNaming';
 import { initTreeSitter } from '../Interpreter/AstParser/TreeSitter/TreeSitterParser';
 import { TestType } from '../types';
-import { semverGte } from '../utils';
 
 beforeAll(async () => initTreeSitter());
 

@@ -7,10 +7,9 @@ import {
     RemotePathMapper,
     RunCommand,
     Runner,
-    semverLt,
     TeamcityEvent,
 } from '@vscode-phpunit/phpunit';
-import { detectPhpUnitStubs, phpUnitProject } from '@vscode-phpunit/phpunit/testing';
+import { detectPhpUnitStubs, phpUnitProject, semverLt } from '@vscode-phpunit/phpunit/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TestRun } from 'vscode';
 import { PrinterObserver } from './PrinterObserver';

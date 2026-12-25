@@ -49,7 +49,7 @@ describe('ItemRegistry', () => {
         const item = createTestItem('test1', [{ id: 'group:integration' }]);
 
         registry.register('file:///a.php', item, createTestDef(TestType.method));
-        registry.unregister(item);
+        registry.unregisterFile('file:///a.php');
 
         expect(registry.definitionOf('test1')).toBeUndefined();
         expect(registry.itemOf('test1')).toBeUndefined();
@@ -62,8 +62,8 @@ describe('ItemRegistry', () => {
         const item2 = createTestItem('t2', [{ id: 'group:unit' }]);
 
         registry.register('file:///a.php', item1, createTestDef(TestType.method));
-        registry.register('file:///a.php', item2, createTestDef(TestType.method));
-        registry.unregister(item1);
+        registry.register('file:///b.php', item2, createTestDef(TestType.method));
+        registry.unregisterFile('file:///a.php');
 
         expect(registry.groups()).toEqual(['unit']);
         expect(registry.itemsInGroup('unit')).toEqual([item2]);

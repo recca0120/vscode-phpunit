@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { phpUnitProject } from '../../test-support/fixtures';
+import { semverLt } from '../../test-support/semver';
 import { getPhpUnitVersion } from '../../test-support/stubs';
 import { phpUnitProjectWin } from '../../test-support/windowsPath';
 import { Configuration } from '../Configuration';
@@ -12,7 +13,6 @@ import { RemotePathMapper } from '../Path';
 import { RunCommand } from '../RunCommand';
 import { TestNamingFactory } from '../TestNaming/TestNamingFactory';
 import { TestType } from '../types';
-import { semverLt } from '../utils';
 import { Runner } from './Runner';
 import { RunnerEvent } from './RunnerEvent';
 

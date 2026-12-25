@@ -30,14 +30,6 @@ export class ItemRegistry {
         }
     }
 
-    unregister(testItem: TestItem): void {
-        for (const uri of this.idToUris.get(testItem.id)) {
-            this.byUri.remove(uri, testItem.id);
-        }
-        this.idToUris.removeAll(testItem.id);
-        this.deleteById(testItem.id);
-    }
-
     unregisterFile(uri: string): void {
         const ids = this.byUri.get(uri);
         this.byUri.removeAll(uri);

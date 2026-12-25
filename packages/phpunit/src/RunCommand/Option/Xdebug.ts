@@ -40,12 +40,7 @@ export class Xdebug {
     }
 
     async setMode(mode?: Mode, launch?: { port?: number }) {
-        const port =
-            mode === Mode.debug
-                ? (this.configuration.get('xdebugPort', 0) as number) ||
-                  launch?.port ||
-                  (launch ? undefined : await getFreePort())
-                : this.debug.port;
+        const port = mode === Mode.debug ? await this.debugPort(launch) : this.debug.port;
         this.debug = new XdebugDebug(mode === Mode.debug, port);
         this.coverage = this.coverage.withEnabled(mode === Mode.coverage);
 
@@ -54,5 +49,14 @@ export class Xdebug {
 
     options(): CommandOption[] {
         return [this.debug, this.coverage];
+    }
+
+    private async debugPort(launch?: { port?: number }): Promise<number | undefined> {
+        const configured = this.configuration.get('xdebugPort', 0) as number;
+        if (configured) {
+            return configured;
+        }
+
+        return launch ? launch.port || undefined : getFreePort();
     }
 }

@@ -20,5 +20,5 @@ export * from './TestIndex';
 export { AliasMap } from './TestNaming/AliasMap';
 export * from './TestParser';
 export { type TestDefinition, TestType } from './types';
-export { Multimap, semverGte, semverLt } from './utils';
+export { Multimap } from './utils';
 export { XmlParseError } from './Xml/XmlElement';

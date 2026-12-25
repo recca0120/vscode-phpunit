@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { XmlElement } from '../Xml/XmlElement';
 
 export interface LineCoverage {
@@ -22,17 +23,15 @@ export interface FileCoverageData {
 export class CloverParser {
     async parseFile(file: string): Promise<FileCoverageData[]> {
         try {
-            return this.parseElement(await XmlElement.loadFile(file));
+            return this.parseXml(await readFile(file, 'utf8'));
         } catch (_ex) {
             return [];
         }
     }
 
     parseXml(xml: string): FileCoverageData[] {
-        return this.parseElement(XmlElement.load(xml));
-    }
+        const element = XmlElement.load(xml);
 
-    private parseElement(element: XmlElement): FileCoverageData[] {
         return [
             ...element.querySelectorAll('coverage project file'),
             ...element.querySelectorAll('coverage project package file'),
