@@ -105,8 +105,11 @@ export abstract class BaseConfiguration implements IConfiguration {
 export class Configuration extends BaseConfiguration {
     private items = new Map<string, unknown>();
 
-    constructor(items: Map<string, unknown> | ConfigurationItem | undefined = undefined) {
-        super();
+    constructor(
+        items: Map<string, unknown> | ConfigurationItem | undefined = undefined,
+        binaryDetector: BinaryDetector = new BinaryDetector(),
+    ) {
+        super(binaryDetector);
         if (!items) {
             return;
         }

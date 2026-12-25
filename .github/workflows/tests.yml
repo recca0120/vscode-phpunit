@@ -161,5 +161,5 @@ jobs:
         uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          files: packages/phpunit/coverage/coverage-final.json,packages/vscode/coverage/coverage-final.json
+          files: packages/phpunit/coverage/coverage-final.json,packages/language-server/coverage/coverage-final.json,packages/vscode/coverage/coverage-final.json
           flags: unittests

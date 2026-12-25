@@ -1,0 +1,34 @@
+{
+    "name": "phpunit-language-server",
+    "version": "0.1.0",
+    "private": true,
+    "description": "Language server for PHPUnit and Pest",
+    "license": "MIT",
+    "author": "recca0120",
+    "type": "module",
+    "exports": {
+        ".": "./src/server.ts",
+        "./protocol": "./src/protocol.ts",
+        "./testing": "./test-support/inMemoryServer.ts"
+    },
+    "scripts": {
+        "typecheck": "tsc --noEmit",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "lint": "biome check src test-support",
+        "lint:fix": "biome check --write src test-support"
+    },
+    "dependencies": {
+        "@vscode-phpunit/phpunit": "workspace:*",
+        "vscode-languageserver": "^11.0.2",
+        "vscode-languageserver-protocol": "^3.18.7",
+        "vscode-uri": "^3.2.0"
+    },
+    "devDependencies": {
+        "@biomejs/biome": "2.6.9",
+        "@types/node": "^26.6.11",
+        "@vitest/coverage-v8": "^5.1.2",
+        "typescript": "^7.0.2",
+        "vitest": "^5.1.2"
+    }
+}
