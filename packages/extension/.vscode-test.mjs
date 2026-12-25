@@ -539,6 +539,83 @@ if (pestStubs.length > 0) {
     });
 }
 
+if (process.env.E2E_DOCKER_IMAGE && phpUnitStubs.length > 0) {
+    const stub = phpUnitStubs.at(-1);
+    const container = 'vscode-phpunit-e2e';
+    const root = watchingWorkspace('docker', {
+        'phpunit.xml': testsuite('tests').replace(
+            '</phpunit>',
+            '    <source><include><directory suffix=".php">src</directory></include></source>\n</phpunit>',
+        ),
+        'vendor/.gitkeep': '',
+        'src/Calculator.php': `<?php
+
+class Calculator
+{
+    public function add(int $a, int $b): int
+    {
+        return $a + $b;
+    }
+
+    public function subtract(int $a, int $b): int
+    {
+        return $a - $b;
+    }
+}
+`,
+        'tests/CalculatorTest.php': `<?php
+
+use PHPUnit\\Framework\\TestCase;
+
+require_once __DIR__ . '/../src/Calculator.php';
+
+class CalculatorTest extends TestCase
+{
+    public function test_adds(): void
+    {
+        $this->assertSame(3, (new Calculator())->add(1, 2));
+    }
+
+    public function test_fails(): void
+    {
+        $this->assertSame(3, (new Calculator())->add(1, 1));
+    }
+}
+`,
+        'tests/WaitingTest.php': `<?php
+
+use PHPUnit\\Framework\\TestCase;
+
+class WaitingTest extends TestCase
+{
+    public function test_waits(): void
+    {
+        while (file_exists(__DIR__ . '/../wait')) {
+            usleep(100000);
+            clearstatcache();
+        }
+        $this->assertTrue(true);
+    }
+}
+`,
+        '.vscode/settings.json': JSON.stringify({
+            'phpunit.command': `docker exec ${container} \${php} \${phpargs} \${phpunit} \${phpunitargs}`,
+            'phpunit.phpunit': 'vendor/bin/phpunit',
+            'phpunit.paths': { [`\${workspaceFolder}`]: '/app' },
+        }),
+    });
+    configs.push({
+        label: 'docker',
+        files: 'out/tests/suite-docker/**/*.test.js',
+        mocha: { ...mochaOpts, timeout: 60_000 },
+        launchArgs: [root, '--disable-extensions', ...userDataDirArgs('docker')],
+        env: {
+            DOCKER_CONTAINER: container,
+            DOCKER_VENDOR: join(fixturesPath, 'phpunit-stub', stub.name, 'vendor'),
+        },
+    });
+}
+
 const xdebugPhp = process.env.E2E_XDEBUG_PHP ?? 'php';
 const xdebugStub = (() => {
     try {

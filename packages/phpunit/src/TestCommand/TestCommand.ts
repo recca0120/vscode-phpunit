@@ -4,7 +4,7 @@ import { type PathMapper, type PathMappings, type PathResolver, RemotePathMapper
 import { CoverageFiles } from '../TestCoverage/CoverageFiles';
 import type { TestDefinition } from '../types';
 import { cloneInstance } from '../utils';
-import { type CommandLauncher, TemplateCommandLauncher } from './CommandLauncher';
+import { type CommandLauncher, runsElsewhere, TemplateCommandLauncher } from './CommandLauncher';
 import { FilterStrategyFactory } from './Filter/FilterStrategyFactory';
 import { type Arg, type Invocation, intactArg, pathArg } from './Invocation';
 import type { CommandOption } from './Option/CommandOption';
@@ -12,6 +12,8 @@ import { type Mode, Xdebug } from './Option/Xdebug';
 import { XdebugCoverage } from './Option/XdebugCoverage';
 import { XdebugDebug } from './Option/XdebugDebug';
 import { ShellCommandLauncher, usesShellOperators } from './ShellCommandLauncher';
+import type { SpawnSpec } from './SpawnSpec';
+import { STOP_SCRIPT } from './stopScript';
 import { WorkspaceFiles } from './WorkspaceFiles';
 
 export type TestCommandInputs = {
@@ -103,6 +105,20 @@ export class TestCommand {
 
     build() {
         return this.launcher().toSpawnSpec(this.invocation());
+    }
+
+    buildStop(processId = 0): SpawnSpec | undefined {
+        if (!runsElsewhere(this.getConfigString('command'))) {
+            return undefined;
+        }
+
+        return this.launcher().toSpawnSpec({
+            php: this.getConfigString('php'),
+            phpArgs: [],
+            binary: '-r',
+            args: [intactArg(STOP_SCRIPT), String(processId), ...this.phpUnitArgs()],
+            options: { ...this.options, env: this.getEnvironment() },
+        });
     }
 
     toString() {
