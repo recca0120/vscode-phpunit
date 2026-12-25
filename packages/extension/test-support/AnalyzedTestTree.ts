@@ -1,5 +1,5 @@
-import type { TestIndex, TestSuites } from '@vscode-phpunit/phpunit';
-import type { TestController } from 'vscode';
+import type { TestIndex, TestStarted, TestSuites } from '@vscode-phpunit/phpunit';
+import type { TestController, TestItem } from 'vscode';
 import type { URI } from 'vscode-uri';
 import { TestTree } from '../src/TestTree/TestTree';
 
@@ -26,6 +26,18 @@ export class AnalyzedTestTree extends TestTree {
         const change = await this.analysis.remove(uri);
         this.show(uri, change);
         return change.deleted.find((file) => file.uri.toString() === uri.toString());
+    }
+
+    addDatasetChild(result: TestStarted): TestItem | undefined {
+        const added = this.analysis.addDatasetChild(result);
+
+        return added && this.addDataSet(added.parentId, added.childDef);
+    }
+
+    override takeNewDataSet(result: TestStarted): TestItem | undefined {
+        this.addDatasetChild(result);
+
+        return super.takeNewDataSet(result);
     }
 
     override clear() {

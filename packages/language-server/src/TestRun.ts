@@ -20,6 +20,7 @@ const REPORTED_EVENTS = [
 export class TestRun {
     constructor(
         private readonly command: TestCommand,
+        private readonly observer: TestRunnerObserver,
         private readonly report: (event: RunEvent) => void,
     ) {}
 
@@ -28,6 +29,7 @@ export class TestRun {
         cancellation: CancellationToken,
     ): Promise<FileCoverageData[]> {
         const runner = new TestRunner(knownTestIds);
+        runner.observe(this.observer);
         runner.observe(this.reporter());
         const commands = await this.command.forTests(tests);
         const processes = commands.map((command) => runner.run(command));

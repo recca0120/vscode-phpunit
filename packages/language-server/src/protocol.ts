@@ -25,6 +25,8 @@ export type TestsParams = {
     deleted: string[];
 };
 
+export type AddedTestParams = { folder: string; parentId: string; test: TestDefinition };
+
 export type LoadingParams = { folder: string; loading: boolean };
 
 export type ListFilesParams = { folder: string; uris: string[] };
@@ -66,6 +68,8 @@ export const DidChangeProjectNotification = new NotificationType<ProjectParams>(
 export const DidChangeTestsNotification = new NotificationType<TestsParams>(
     'phpunit/didChangeTests',
 );
+
+export const DidAddTestNotification = new NotificationType<AddedTestParams>('phpunit/didAddTest');
 
 export const DidChangeLoadingNotification = new NotificationType<LoadingParams>(
     'phpunit/didChangeLoading',

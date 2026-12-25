@@ -12,10 +12,13 @@ import {
     UnregistrationRequest,
 } from 'vscode-languageserver/node';
 import {
+    DidAddTestNotification,
     DidChangeTestsNotification,
+    DidReportRunNotification,
     FindFilesRequest,
     ListFilesRequest,
     ReloadRequest,
+    RunRequest,
 } from '../src/protocol';
 import { startInMemoryServer } from './inMemoryServer';
 
@@ -30,9 +33,12 @@ export const startEditor = async (folders: string[]) => {
     const connection = createProtocolConnection(reader, writer);
     const listed = new Map(folders.map((folder) => [folder, new Map<string, string[]>()]));
     const logged: string[] = [];
+    const received: string[] = [];
     const watchers = new Set<string>();
     const editor = {
         logged,
+        received,
+        settings: {} as Record<string, unknown>,
         watchers,
         findFiles: async (): Promise<string[]> => [],
         whenWatching: async (): Promise<void> => {},
@@ -40,6 +46,8 @@ export const startEditor = async (folders: string[]) => {
         list: (folder: string, uris: string[]) =>
             connection.sendRequest(ListFilesRequest, { folder, uris }),
         reload: (folder: string) => connection.sendRequest(ReloadRequest, { folder }),
+        run: (folder: string, tests?: TestDefinition[]) =>
+            connection.sendRequest(RunRequest, { folder, run: 'run', tests, knownTestIds: [] }),
         open: (uri: string, text: string) =>
             connection.sendNotification(DidOpenTextDocumentNotification.type, {
                 textDocument: { uri, languageId: 'php', version: 1, text },
@@ -56,7 +64,9 @@ export const startEditor = async (folders: string[]) => {
         close: () => connection.dispose(),
     };
 
-    connection.onRequest(ConfigurationRequest.type, ({ items }) => items.map(() => null));
+    connection.onRequest(ConfigurationRequest.type, ({ items }) =>
+        items.map(({ section = '' }) => editor.settings[section] ?? null),
+    );
     connection.onRequest(FindFilesRequest, () => editor.findFiles());
     connection.onRequest(RegistrationRequest.type, async ({ registrations }) => {
         await editor.whenWatching();
@@ -71,6 +81,14 @@ export const startEditor = async (folders: string[]) => {
     });
     connection.onNotification(LogMessageNotification.type, ({ message }) => {
         logged.push(message);
+    });
+    connection.onNotification(DidAddTestNotification, ({ parentId, test }) => {
+        received.push(`added ${test.id} to ${parentId}`);
+    });
+    connection.onNotification(DidReportRunNotification, ({ reported }) => {
+        if (reported.event === 'testStarted') {
+            received.push(`started ${reported.result.id}`);
+        }
     });
     connection.onNotification(DidChangeTestsNotification, ({ folder, parsed, deleted }) => {
         for (const { uri, tests } of parsed) {

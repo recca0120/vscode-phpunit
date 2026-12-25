@@ -14,6 +14,7 @@ import {
 } from '@vscode-phpunit/phpunit';
 import type { CancellationToken, Disposable } from 'vscode-languageserver';
 import { URI } from 'vscode-uri';
+import { DataSetObserver } from './DataSetObserver';
 import type { EditedDocuments } from './EditedDocuments';
 import type { Editor } from './Editor';
 import { ProjectFiles } from './ProjectFiles';
@@ -99,8 +100,21 @@ export class Project {
     ): Promise<FileCoverageData[]> {
         const command = await this.command(mode, launch);
 
-        return new TestRun(command, (reported) => this.editor.reportRun({ run, reported })).start(
-            { tests, knownTestIds },
+        const dataSets = new DataSetObserver(this.index, (parentId, test) =>
+            this.editor.showAddedTest({ folder: this.folder, parentId, test }),
+        );
+        const testRun = new TestRun(command, dataSets, (reported) =>
+            this.editor.reportRun({ run, reported }),
+        );
+
+        return testRun.start(
+            {
+                tests: tests?.map((test) => ({
+                    ...test,
+                    reportedName: this.index.reportedNameOf(test.id),
+                })),
+                knownTestIds,
+            },
             cancellation,
         );
     }

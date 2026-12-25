@@ -5,7 +5,7 @@ import type { PHPUnitXML } from '../PHPUnitXML/PHPUnitXML';
 import type { TestStarted } from '../TestOutput';
 import type { ClassInfo } from '../TestParser/ClassInfo';
 import type { TestParser } from '../TestParser/TestParser';
-import type { TestDefinition } from '../types';
+import { type TestDefinition, TestType } from '../types';
 import { AncestorLoader } from './AncestorLoader';
 import { ClassRegistry } from './ClassRegistry';
 import { ExternalProviders, type TestFile } from './ExternalProviders';
@@ -103,13 +103,36 @@ export class TestIndex {
     addDatasetChild(
         result: TestStarted,
     ): { parentId: string; childDef: TestDefinition } | undefined {
-        const reported = datasetNaming.reportedBy(result, (id) => this.store.getDefinition(id));
-        if (!reported || this.store.hasDefinition(reported.childDef.id)) {
+        if (!result.id) {
             return undefined;
         }
 
-        this.store.addDefinition(reported.childDef.id, reported.childDef);
-        return reported;
+        const { parentId } = datasetNaming.parse(result.id);
+        const parentDef = this.store.getDefinition(parentId);
+        if (!parentDef) {
+            return undefined;
+        }
+
+        const childDef =
+            datasetNaming.fromTestOutput(parentDef, result.id) ??
+            datasetNaming.fromTestOutput(parentDef, result.name);
+        if (!childDef || this.store.hasDefinition(childDef.id)) {
+            return undefined;
+        }
+
+        this.store.addDefinition(childDef.id, childDef);
+        return { parentId, childDef };
+    }
+
+    rememberReportedName({ id, name }: TestStarted): void {
+        const definition = this.store.getDefinition(id);
+        if (definition?.type === TestType.dataset) {
+            definition.reportedName = name;
+        }
+    }
+
+    reportedNameOf(id: string): string | undefined {
+        return this.store.getDefinition(id)?.reportedName;
     }
 
     private enqueue(task: () => Promise<IndexChange>): Promise<IndexChange> {

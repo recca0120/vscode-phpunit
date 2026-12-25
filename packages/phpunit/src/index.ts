@@ -1,7 +1,6 @@
 export * from './Composer';
 export * from './Configuration';
 export { EOL, VAR_WORKSPACE_FOLDER } from './constants';
-export { datasetNaming } from './Dataset/DatasetNaming';
 export {
     ChainAstParser,
     createDefaultAstParser,

@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import {
+    type AddedTestParams,
     DebugPortRequest,
+    DidAddTestNotification,
     DidChangeLoadingNotification,
     DidChangeProjectNotification,
     DidChangeTestsNotification,
@@ -87,6 +89,10 @@ export class PHPUnitClient implements Disposable {
 
     onDidChangeTests(listener: (tests: TestsParams) => void): Disposable {
         return this.client.onNotification(DidChangeTestsNotification, listener);
+    }
+
+    onDidAddTest(listener: (added: AddedTestParams) => void): Disposable {
+        return this.client.onNotification(DidAddTestNotification, listener);
     }
 
     onDidChangeLoading(listener: (loading: LoadingParams) => void): Disposable {

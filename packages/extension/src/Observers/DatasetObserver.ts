@@ -22,11 +22,10 @@ export class DatasetObserver implements TestRunnerObserver {
     }
 
     testStarted(result: TestStarted): void {
-        const child = this.testTree.addDatasetChild(result);
+        const child = this.testTree.takeNewDataSet(result);
         if (child) {
             this.testItemById.set(child.id, child);
         }
-        this.testTree.rememberReportedName(result);
         this.matchSuiteToParent(result);
     }
 

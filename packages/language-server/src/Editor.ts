@@ -6,6 +6,8 @@ import {
 } from 'vscode-languageserver';
 import { URI } from 'vscode-uri';
 import {
+    type AddedTestParams,
+    DidAddTestNotification,
     DidChangeLoadingNotification,
     DidChangeProjectNotification,
     DidChangeTestsNotification,
@@ -51,6 +53,10 @@ export class Editor {
 
     showTests(tests: TestsParams): void {
         this.notify(this.connection.sendNotification(DidChangeTestsNotification, tests));
+    }
+
+    showAddedTest(added: AddedTestParams): void {
+        this.notify(this.connection.sendNotification(DidAddTestNotification, added));
     }
 
     showLoading(loading: LoadingParams): void {

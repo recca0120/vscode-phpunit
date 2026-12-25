@@ -1,6 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
 import {
-    datasetNaming,
     type IndexChange,
     notRunByOnly,
     type TestDefinition,
@@ -40,7 +39,7 @@ const registryKey = (item: TestItem): string => item.uri?.toString() ?? item.id;
 export class TestTree {
     private readonly registry = new TestItemRegistry();
     private readonly shownTests = new Map<string, TestDefinition[]>();
-    private readonly reportedDataSets = new WeakSet<TestItem>();
+    private readonly newDataSets = new Set<TestItem>();
     private folderItem?: TestItem;
 
     constructor(
@@ -100,28 +99,24 @@ export class TestTree {
         return this.registry.definitionOf(testItem.id);
     }
 
-    addDatasetChild(result: TestStarted): TestItem | undefined {
-        const reported = datasetNaming.reportedBy(result, (id) => this.registry.definitionOf(id));
-        if (!reported) {
-            return undefined;
+    addDataSet(parentId: string, test: TestDefinition): TestItem | undefined {
+        const dataSet = this.registry.itemOf(test.id) ?? this.createDatasetItem(parentId, test);
+        if (dataSet) {
+            this.newDataSets.add(dataSet);
         }
-
-        const { parentId, childDef } = reported;
-        const dataSet =
-            this.registry.itemOf(childDef.id) ?? this.createDatasetItem(parentId, childDef);
-        if (!dataSet || this.reportedDataSets.has(dataSet)) {
-            return undefined;
-        }
-        this.reportedDataSets.add(dataSet);
 
         return dataSet;
     }
 
-    rememberReportedName(result: TestStarted): void {
-        const definition = this.registry.definitionOf(result.id);
-        if (definition?.type === TestType.dataset) {
-            definition.reportedName = result.name;
+    takeNewDataSet({ id }: TestStarted): TestItem | undefined {
+        const dataSet = [...this.newDataSets].find(
+            (item) => item.id === id || item.parent?.id === id,
+        );
+        if (dataSet) {
+            this.newDataSets.delete(dataSet);
         }
+
+        return dataSet;
     }
 
     itemsInFile(uri: URI): TestItem[] {
@@ -187,6 +182,7 @@ export class TestTree {
 
     clear() {
         this.shownTests.clear();
+        this.newDataSets.clear();
         const workspaceDefs = this.registry.entriesOfType(TestType.workspace);
 
         const keepIds = new Set(workspaceDefs.map(([item]) => item.id));
