@@ -7,14 +7,15 @@
     "author": "recca0120",
     "type": "module",
     "exports": {
-        ".": "./src/server.ts"
+        ".": "./src/server.ts",
+        "./testing": "./test-support/inMemoryServer.ts"
     },
     "scripts": {
         "typecheck": "tsc --noEmit",
         "test": "vitest run",
         "test:watch": "vitest",
-        "lint": "biome check src",
-        "lint:fix": "biome check --write src"
+        "lint": "biome check src test-support",
+        "lint:fix": "biome check --write src test-support"
     },
     "dependencies": {
         "vscode-languageserver": "^11.0.2"

@@ -1,27 +1,18 @@
-import { PassThrough } from 'node:stream';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
-    createConnection,
     createProtocolConnection,
     InitializeRequest,
     type ProtocolConnection,
     ShutdownRequest,
-    StreamMessageReader,
-    StreamMessageWriter,
 } from 'vscode-languageserver/node';
-import { LanguageServer } from './LanguageServer';
+import { startInMemoryServer } from '../test-support/inMemoryServer';
 
 describe('language server', () => {
     let client: ProtocolConnection;
 
     beforeEach(() => {
-        const toServer = new PassThrough();
-        const toClient = new PassThrough();
-        new LanguageServer(createConnection(toServer, toClient)).start();
-        client = createProtocolConnection(
-            new StreamMessageReader(toClient),
-            new StreamMessageWriter(toServer),
-        );
+        const { reader, writer } = startInMemoryServer();
+        client = createProtocolConnection(reader, writer);
         client.listen();
     });
     afterEach(() => client.dispose());

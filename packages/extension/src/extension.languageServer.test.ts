@@ -2,7 +2,7 @@ import { initTreeSitter } from '@vscode-phpunit/phpunit';
 import { phpUnitProject } from '@vscode-phpunit/phpunit/testing';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExtensionContext } from 'vscode';
-import { LanguageClient, TransportKind } from 'vscode-languageclient/node';
+import { LanguageClient, State } from 'vscode-languageclient/node';
 import { createExtensionContext } from '../fakes/extensionContext';
 import { openWorkspace } from '../fakes/openWorkspace';
 import { activateExtension } from '../test-support/harness';
@@ -25,29 +25,19 @@ describe('language server', () => {
 
     it('starts and stops with the extension', async () => {
         await activateExtension(context);
+        await vi.waitFor(() => expect(client().isRunning()).toBe(true));
 
-        expect(LanguageClient).toHaveBeenCalledTimes(1);
-        expect(vi.mocked(LanguageClient).mock.calls[0]).toEqual([
-            'phpunit',
-            'PHPUnit Language Server',
-            {
-                module: expect.stringMatching(/[/\\]server\.js$/),
-                transport: TransportKind.ipc,
-            },
-            {},
-        ]);
-        expect(client().start).toHaveBeenCalledTimes(1);
-        expect(client().stop).not.toHaveBeenCalled();
+        expect(client().initializeResult?.serverInfo?.name).toBe('phpunit-language-server');
 
         for (const subscription of context.subscriptions) {
             subscription.dispose();
         }
 
-        expect(client().stop).toHaveBeenCalledTimes(1);
+        await vi.waitFor(() => expect(client().state).toBe(State.Stopped));
     });
 
     it('lists the tests when the server cannot start', async () => {
-        vi.mocked(LanguageClient.prototype.start).mockRejectedValueOnce(new Error('no server'));
+        vi.spyOn(LanguageClient.prototype, 'start').mockRejectedValueOnce(new Error('no server'));
 
         const { controller } = await activateExtension(context);
 

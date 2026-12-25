@@ -15,18 +15,23 @@ type Listener<E> = (event: E) => unknown;
 
 const listenersOf = <E>(event: unknown): Listener<E>[] =>
     (event as Mock).mock.calls
-        .map(([listener]) => listener)
-        .filter((listener): listener is Listener<E> => typeof listener === 'function');
+        .filter(([listener]) => typeof listener === 'function')
+        .map(([listener, receiver]) => (receiver ? listener.bind(receiver) : listener));
+
+const listenerOf =
+    <E>(event: unknown): Listener<E> =>
+    (payload) =>
+        Promise.all(listenersOf<E>(event).map((listener) => listener(payload)));
 
 const fire = async <E>(event: unknown, payload: E) => {
-    await Promise.all(listenersOf<E>(event).map((listener) => listener(payload)));
+    await listenerOf<E>(event)(payload);
 };
 
 export const configurationListener = () =>
-    listenersOf<ConfigurationChangeEvent>(workspace.onDidChangeConfiguration)[0];
+    listenerOf<ConfigurationChangeEvent>(workspace.onDidChangeConfiguration);
 
 export const workspaceFoldersListener = () =>
-    listenersOf<WorkspaceFoldersChangeEvent>(workspace.onDidChangeWorkspaceFolders)[0];
+    listenerOf<WorkspaceFoldersChangeEvent>(workspace.onDidChangeWorkspaceFolders);
 
 export const openTextDocument = (document: TextDocument) =>
     fire<TextDocument>(workspace.onDidOpenTextDocument, document);

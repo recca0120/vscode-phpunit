@@ -1,4 +1,28 @@
+import { startInMemoryServer } from '@vscode-phpunit/language-server/testing';
 import { vi } from 'vitest';
+import { BaseLanguageClient, type LanguageClientOptions, RAL } from 'vscode-languageclient';
+
+export * from 'vscode-languageclient';
+
+const { setTimeout, setImmediate, setInterval, clearTimeout, clearImmediate, clearInterval } =
+    globalThis;
+const disposable =
+    <H, A extends unknown[]>(start: (...args: A) => H, stop: (handle: H) => void) =>
+    (...args: A) => {
+        const handle = start(...args);
+
+        return { dispose: () => stop(handle) };
+    };
+
+const runtime = RAL();
+RAL.install({
+    ...runtime,
+    timer: {
+        setTimeout: disposable(setTimeout, clearTimeout),
+        setImmediate: disposable(setImmediate, clearImmediate),
+        setInterval: disposable(setInterval, clearInterval),
+    },
+} as typeof runtime);
 
 export enum TransportKind {
     stdio = 0,
@@ -7,8 +31,14 @@ export enum TransportKind {
     socket = 3,
 }
 
-const start = vi.fn(async () => {});
-const stop = vi.fn(async () => {});
+class InMemoryLanguageClient extends BaseLanguageClient {
+    constructor(id: string, name: string, _server: unknown, options: LanguageClientOptions) {
+        super(id, name, options);
+    }
 
-export const LanguageClient = vi.fn(function LanguageClient() {});
-Object.assign(LanguageClient.prototype, { start, stop, needsStop: () => true });
+    protected async createMessageTransports() {
+        return startInMemoryServer();
+    }
+}
+
+export const LanguageClient = vi.fn(InMemoryLanguageClient);
