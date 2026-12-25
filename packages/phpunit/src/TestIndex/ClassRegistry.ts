@@ -1,33 +1,16 @@
 import { sep } from 'node:path';
 import type { ClassInfo } from '../TestParser/ClassInfo';
-import { withLowerDrive } from '../utils';
+import { Multimap, withLowerDrive } from '../utils';
 
 const isSameFile = (a: string, b: string) => withLowerDrive(a) === withLowerDrive(b);
-
-const addTo = (index: Map<string, Set<string>>, key: string, classFQN: string) => {
-    const members = index.get(key) ?? new Set<string>();
-    index.set(key, members);
-    members.add(classFQN);
-};
-
-const removeFrom = (index: Map<string, Set<string>>, key: string, classFQN: string) => {
-    const members = index.get(key);
-    if (!members) {
-        return;
-    }
-    members.delete(classFQN);
-    if (members.size === 0) {
-        index.delete(key);
-    }
-};
 
 export class ClassRegistry {
     private declarations = new Map<string, ClassInfo[]>();
     private order = new Map<string, number>();
     private nextOrder = 0;
-    private byPath = new Map<string, Set<string>>();
-    private byParent = new Map<string, Set<string>>();
-    private byTrait = new Map<string, Set<string>>();
+    private byPath = new Multimap<string, string>();
+    private byParent = new Multimap<string, string>();
+    private byTrait = new Multimap<string, string>();
 
     clear(): void {
         this.declarations.clear();
@@ -42,15 +25,15 @@ export class ClassRegistry {
             this.order.set(info.classFQN, this.nextOrder++);
         }
         this.declare(info.classFQN, [...this.declaredOutside(info.classFQN, info.uri), info]);
-        addTo(this.byPath, withLowerDrive(info.uri), info.classFQN);
+        this.byPath.add(withLowerDrive(info.uri), info.classFQN);
     }
 
     unregisterFile(uri: string): ClassInfo[] {
         const removed = this.declaredIn(uri);
-        for (const classFQN of this.byPath.get(withLowerDrive(uri)) ?? []) {
+        for (const classFQN of this.byPath.get(withLowerDrive(uri))) {
             this.declare(classFQN, this.declaredOutside(classFQN, uri));
         }
-        this.byPath.delete(withLowerDrive(uri));
+        this.byPath.removeAll(withLowerDrive(uri));
 
         return removed;
     }
@@ -58,9 +41,7 @@ export class ClassRegistry {
     unregisterPath(uri: string): ClassInfo[] {
         const path = withLowerDrive(uri);
         const folder = `${path}${sep}`;
-        const files = [...this.byPath.keys()].filter(
-            (file) => file === path || file.startsWith(folder),
-        );
+        const files = this.byPath.keys().filter((file) => file === path || file.startsWith(folder));
         const removed = this.inOrder(
             files.flatMap((file) => this.declaredIn(file).map(({ classFQN }) => classFQN)),
         );
@@ -82,17 +63,17 @@ export class ClassRegistry {
     }
 
     declaredIn(uri: string): ClassInfo[] {
-        return this.inOrder(this.byPath.get(withLowerDrive(uri)) ?? []).filter((info) =>
+        return this.inOrder(this.byPath.get(withLowerDrive(uri))).filter((info) =>
             isSameFile(info.uri, uri),
         );
     }
 
     childrenOf(classFQN: string): ClassInfo[] {
-        return this.inOrder(this.byParent.get(classFQN) ?? []);
+        return this.inOrder(this.byParent.get(classFQN));
     }
 
     usersOf(traitFQN: string): ClassInfo[] {
-        return this.inOrder(this.byTrait.get(traitFQN) ?? []);
+        return this.inOrder(this.byTrait.get(traitFQN));
     }
 
     dependentsOf(classes: ClassInfo[]): ClassInfo[] {
@@ -134,19 +115,19 @@ export class ClassRegistry {
 
     private index({ classFQN, parentFQN, traitFQNs }: ClassInfo): void {
         if (parentFQN) {
-            addTo(this.byParent, parentFQN, classFQN);
+            this.byParent.add(parentFQN, classFQN);
         }
         for (const traitFQN of traitFQNs) {
-            addTo(this.byTrait, traitFQN, classFQN);
+            this.byTrait.add(traitFQN, classFQN);
         }
     }
 
     private unindex({ classFQN, parentFQN, traitFQNs }: ClassInfo): void {
         if (parentFQN) {
-            removeFrom(this.byParent, parentFQN, classFQN);
+            this.byParent.remove(parentFQN, classFQN);
         }
         for (const traitFQN of traitFQNs) {
-            removeFrom(this.byTrait, traitFQN, classFQN);
+            this.byTrait.remove(traitFQN, classFQN);
         }
     }
 

@@ -5,6 +5,9 @@ import type { ClassRegistry } from './ClassRegistry';
 
 type MethodFromTrait = { trait: string; method: TestDefinition };
 
+const byName = (methods: TestDefinition[]): [string, TestDefinition][] =>
+    methods.flatMap((method) => (method.methodName ? [[method.methodName, method]] : []));
+
 export class TraitMethods {
     constructor(private readonly registry: ClassRegistry) {}
 
@@ -31,24 +34,31 @@ export class TraitMethods {
                 continue;
             }
             visitedTraits.add(trait);
-            const traitInfo = this.registry.get(trait);
-            if (!traitInfo) {
-                continue;
-            }
-
-            for (const method of this.of(traitInfo, visitedTraits)) {
-                if (method.methodName && !methods.has(method.methodName)) {
-                    methods.set(method.methodName, { trait, method });
-                }
-            }
-            for (const method of traitInfo.methods) {
-                if (method.methodName) {
-                    methods.set(method.methodName, { trait, method });
-                }
-            }
+            this.addMethodsOf(trait, methods, visitedTraits);
         }
 
         return methods;
+    }
+
+    private addMethodsOf(
+        trait: string,
+        methods: Map<string, MethodFromTrait>,
+        visitedTraits: Set<string>,
+    ): void {
+        const info = this.registry.get(trait);
+        if (!info) {
+            return;
+        }
+
+        const nested = this.of(info, visitedTraits);
+        for (const [name, method] of byName(nested)) {
+            if (!methods.has(name)) {
+                methods.set(name, { trait, method });
+            }
+        }
+        for (const [name, method] of byName(info.methods)) {
+            methods.set(name, { trait, method });
+        }
     }
 
     private choosePreferred(

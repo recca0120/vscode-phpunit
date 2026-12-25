@@ -15,7 +15,7 @@
 - **指令建構** — 建構 PHPUnit/Pest 命令列，支援 filter encoding、Xdebug、路徑映射；`forTests` 把一次執行拆成每個測試一個命令，coverage 模式下各有自己的 clover 檔
 - **測試輸出解析** — 將 Teamcity 格式輸出解析為結構化測試結果；每個失敗結果都帶有 `category`（error、failure 或 risky）、失敗那一行的 `location` 與其餘的 `stackTrace`；`requiredPestBinary` 在 Pest 拒絕 PHPUnit binary 時讀出它要求的 binary
 - **格式化輸出** — 可設定的 Printer，提供格式字串 preset（`progress`、`collision`、`pretty`）與 ANSI 色彩支援
-- **測試索引** — `TestIndex` 追蹤測試檔、類別繼承與 trait；`notRunByOnly` 回答 Pest 的 `->only()` 讓哪些測試不會執行
+- **測試索引** — `TestIndex` 追蹤測試檔、類別繼承與 trait，重新列出全部測試時只分析內容有變的檔案；`notRunByOnly` 回答 Pest 的 `->only()` 讓哪些測試不會執行
 - **測試階層** — `buildTestHierarchy` 把定義排成純資料的 `TestNode` 樹（testsuite / namespace / class / method / dataset）
 - **Coverage** — 解析 Clover XML 覆蓋率報告，包含每個方法的覆蓋率
 - **執行檔偵測** — 從 `composer.json` 自動偵測 `vendor/bin/phpunit` 或 `vendor/bin/pest`
@@ -32,65 +32,28 @@
 }
 ```
 
-只從 `@vscode-phpunit/phpunit` 引用。沒有從 `src/index.ts` 匯出的都是內部實作，例如 `TestCommand` 用來組出命令的 launcher。
+只從 `@vscode-phpunit/phpunit` 引用。沒有從 `src/index.ts` 匯出的都是內部實作，例如 `RunCommand` 用來組出命令的 launcher。
 
 ## 架構
 
 ```
-                        ┌──────────────┐
-                        │  PHP 原始碼   │
-                        └──────┬───────┘
-                               │
-                        ┌──────▼───────┐
-                        │  AstParser   │
-                        │ (TreeSitter  │
-                        │  / PhpParser)│
-                        └──────┬───────┘
-                               │ AstNode
-                        ┌──────▼───────┐
-                        │  Interpreter │
-                        │  (PHPUnit +  │
-                        │   Pest)      │
-                        └──────┬───────┘
-                               │ FileInfo
-               ┌───────────────┼───────────────┐
-               │               │               │
-        ┌──────▼───────┐         ┌──────▼───────┐
-        │ TestExtractor │         │   TestIndex  │
-        │ → TestDef[]   │         │ (檔案變更追蹤 │
-        └──────┬───────┘         │  + 繼承解析)  │
-               │                 └──────────────┘
-        ┌──────▼──────────────────┐
-        │    TestDefinition[]    │
-        │  (樹狀結構: namespace → │
-        │   class → method →     │
-        │   dataset)             │
-        └────────────┬───────────┘
-                     │
-          ┌──────────┼──────────┐
-          │                     │
-   ┌──────▼───────┐     ┌──────▼───────┐
-   │ TestCommand│     │ TestHierarchy│
-   │ .forTests()   │     │ build…()     │
-   │ → 命令列      │     │ → TestNode[] │
-   └──────┬───────┘     └──────────────┘
-          │
-   ┌──────▼───────┐
-   │  TestRunner   │──── 事件 ─────┐
-   │  (子程序執行)  │                │
-   └──────┬───────┘         ┌──────▼───────┐
-          │ stdout          │  Observers   │
-   ┌──────▼───────┐         └──────┬───────┘
-   │ TestOutput   │                │
-   │ Parser       │         ┌──────▼───────┐
-   │ (Teamcity)   │         │   Printer    │
-   └──────────────┘         │ (格式化 +    │
-                            │  ANSI 色彩)  │
-                            └──────┬───────┘
-                            ┌──────▼───────┐
-                            │ OutputWriter │
-                            │ (輸出目標)    │
-                            └──────────────┘
+找出測試
+
+PHP 檔案
+ └─ AstParser               tree-sitter，php-parser 作為備援
+     └─ Interpreter         讀取類別、attribute、data provider 與 Pest 呼叫
+         └─ TestParser      單一檔案的 TestDefinition[]
+             └─ TestIndex   所有檔案，包含繼承的測試、trait 與外部 provider
+                 └─ buildTestHierarchy   用來顯示的 TestNode[]
+
+執行測試
+
+TestDefinition[]
+ └─ RunCommand              每個測試一個命令
+     └─ Runner              啟動程序
+         └─ OutputParser    Teamcity 輸出 → 結果
+             ├─ Fixers      每個執行器版本與輸出問題各一個
+             └─ RunObserver 收到每個事件，例如用 Printer 印出來
 ```
 
 ## 使用方式
@@ -153,11 +116,11 @@ TestDefinition[]
 
 ```typescript
 import {
-  TestCommand,
+  RunCommand,
   Mode,
   RemotePathMapper,
-  TestRunner,
-  TestRunnerEvent,
+  Runner,
+  RunnerEvent,
   TeamcityEvent,
   requiredPestBinary,
   StartupProblem,
@@ -165,15 +128,15 @@ import {
 
 // 1. 每個測試建構一個命令（它的 filter，coverage 模式下各自的 clover 檔）
 const options = { cwd: projectRoot };
-const command = new TestCommand(configuration, options, new RemotePathMapper(options, {}));
-const [testCommand] = await command.forTests([testDefinition]);
+const command = new RunCommand(configuration, options, new RemotePathMapper(options, {}));
+const [runCommand] = await command.forTests([testDefinition]);
 // → php vendor/bin/phpunit --filter=/^.*::(test_add)(( with (data set )?.*)?)?$/ tests/ExampleTest.php --colors=always --teamcity
 // 或由套件依工作目錄、workspace folder 與設定組裝
 // （`paths` 映射與該模式的 Xdebug 選項會自動套用）：
-// const command = await TestCommand.create(configuration, { cwd: projectRoot, folder: workspaceFolder, mode: Mode.debug, launch: { port: 9003 } });
+// const command = await RunCommand.create(configuration, { cwd: projectRoot, folder: workspaceFolder, mode: Mode.debug, launch: { port: 9003 } });
 
 // 2. 建立 runner 並監聽事件
-const runner = new TestRunner();
+const runner = new Runner();
 
 // Teamcity 事件 — 結構化測試結果
 runner.on(TeamcityEvent.testStarted, (result) => {
@@ -195,19 +158,19 @@ runner.on(TeamcityEvent.testResultSummary, (result) => {
 });
 
 // Runner 生命週期事件
-runner.on(TestRunnerEvent.run, (command) => {
+runner.on(RunnerEvent.run, (command) => {
   console.log('命令:', command.toString());
 });
-runner.on(TestRunnerEvent.error, (error) => {
+runner.on(RunnerEvent.error, (error) => {
   requiredPestBinary(error); // Pest 拒絕 PHPUnit binary 時為 'vendor/bin/pest'
   StartupProblem.from(error); // 測試無法啟動時為 { kind: 'containerNotRunning', subject: 'app' }
 });
-runner.on(TestRunnerEvent.close, (code) => {
+runner.on(RunnerEvent.close, (code) => {
   console.log('結束代碼:', code);
 });
 
 // 3. 執行
-const process = runner.run(testCommand);
+const process = runner.run(runCommand);
 await process.run();
 await process.readCoverage(); // coverage 模式下的 FileCoverageData[]，含 methods.declarations
 ```
@@ -217,7 +180,7 @@ await process.readCoverage(); // coverage 模式下的 FileCoverageData[]，含 
 ```
 啟動子程序
   │
-  ├─ TestRunnerEvent.run          (命令已啟動)
+  ├─ RunnerEvent.run          (命令已啟動)
   │
   ├─ TeamcityEvent.testVersion    (PHPUnit 11.5.0)
   ├─ TeamcityEvent.testRuntime    (PHP 8.3.0)
@@ -232,7 +195,7 @@ await process.readCoverage(); // coverage 模式下的 FileCoverageData[]，含 
   ├─ TeamcityEvent.testDuration      (時間: 0.123s, 記憶體: 24MB)
   ├─ TeamcityEvent.testResultSummary (測試: 42, 失敗: 1)
   │
-  └─ TestRunnerEvent.close           (結束代碼)
+  └─ RunnerEvent.close           (結束代碼)
 ```
 
 **各測試類型的 filter 策略：**
@@ -286,33 +249,7 @@ namespace: App\Tests\Unit            App
                                                        └─ with data set "two"
 ```
 
-### 4. 執行期間依 ID 反查測試項目（`AliasMap`）
-
-當 Teamcity 事件帶來測試結果時，你需要依 ID 找回對應的 UI 項目。`AliasMap<T>` 是 `Map<string, T>` 的直接替代品，能自動處理 Pest v3 的一個已知 bug。
-
-**問題根源**：Pest v3 的 `Str::beforeLast()` 混用了 `mb_strrpos`（字元偏移）與 `substr`（位元組偏移）。`→`（U+2192）是 3 個 UTF-8 位元組但只算 1 個字元，導致 `testSuiteStarted` / `testSuiteFinished` 事件的 ID 每出現一個 `→` 就被截短 2 個位元組 — 直接用 `Map.get()` 就會找不到項目。
-
-**解法**：改用 `AliasMap`。每次呼叫 `set()` 時，它會自動同時登錄截短版的別名 ID，讓 `get()` 無論收到哪個版本都能命中。
-
-```typescript
-import { AliasMap } from '@vscode-phpunit/phpunit';
-
-// 從測試項目建立 — 截短別名自動登錄
-const testItemById = new AliasMap<MyItem>(
-    items.map((item) => [item.id, item]),
-);
-
-// 無論完整 ID 或 Pest v3 截短 ID 都能查到
-const fullId      = 'tests/Unit/Foo.php::`something` → it passes';
-const truncatedId = 'tests/Unit/Foo.php::`something` → it pass';  // Pest v3 截短版
-
-testItemById.get(fullId);      // → MyItem  ✓
-testItemById.get(truncatedId); // → MyItem  ✓  （別名自動登錄）
-```
-
-`AliasMap` 與框架無關，可搭配 VS Code `TestItem`、純物件或任何其他型別使用。
-
-### 5. 格式化測試輸出（Printer）
+### 4. 格式化測試輸出（Printer）
 
 `Printer` 將結構化測試事件轉換為可讀的輸出，支援可設定的模板與 ANSI 色彩。它只回傳文字，由呼叫端透過 `OutputWriter` 寫到輸出目標，兩者互不依賴。
 
@@ -321,7 +258,7 @@ import {
   Printer,
   PRESET_COLLISION,
   type OutputWriter,
-  type TestRunnerObserver,
+  type RunObserver,
 } from '@vscode-phpunit/phpunit';
 
 // 1. 選擇 preset
@@ -340,7 +277,7 @@ const write = (text?: string) => {
 };
 
 // 3. 把 Printer 為每個事件回傳的文字寫出去
-const observer: TestRunnerObserver = {
+const observer: RunObserver = {
   testVersion: (result) => write(printer.testVersion(result)),             // 🚀 PHPUnit 11.5.0
   testSuiteStarted: (result) => write(printer.testSuiteStarted(result)),   // STARTED  App\Tests\ExampleTest
   testFinished: (result) => write(printer.testFinished(result)),           //   ✓ test_add 3 ms

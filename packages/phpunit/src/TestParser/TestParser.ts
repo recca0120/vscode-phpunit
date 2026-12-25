@@ -7,39 +7,26 @@ import { resolveIncludes } from './IncludeResolver';
 import type { ParseResult } from './ParseResult';
 import { PestTestExtractor } from './PestTestExtractor';
 import { PhpUnitTestExtractor } from './PhpUnitTestExtractor';
-import { ReadAhead, type ReadText } from './ReadAhead';
 
-export type { ReadText };
+export type ReadText = (file: string) => Promise<string>;
 
 const textDecoder = new TextDecoder('utf-8');
 
 export const readTextFile: ReadText = async (file) => textDecoder.decode(await readFile(file));
 
 export class TestParser {
-    private readonly texts: ReadAhead;
-
     constructor(
         private phpUnitXML: PHPUnitXML,
         private astParser: AstParser,
-        readText: ReadText = readTextFile,
-    ) {
-        this.texts = new ReadAhead(readText);
-    }
-
-    readAhead(file: string): void {
-        this.texts.start(file);
-    }
-
-    forget(file: string): void {
-        this.texts.forget(file);
-    }
+        readonly readText: ReadText = readTextFile,
+    ) {}
 
     async parseFile(file: string, testsuite?: string): Promise<ParseResult | undefined> {
-        return this.parse(await this.texts.read(file), file, testsuite);
+        return this.parse(await this.readText(file), file, testsuite);
     }
 
-    async readClasses(file: string): Promise<ClassDescriptor[]> {
-        const ast = this.astParser.parse(await this.texts.read(file), file);
+    parseClasses(text: string, file: string): ClassDescriptor[] {
+        const ast = this.astParser.parse(text, file);
 
         return ast ? interpret(ast).classes : [];
     }

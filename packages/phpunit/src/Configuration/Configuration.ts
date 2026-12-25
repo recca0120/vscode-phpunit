@@ -84,7 +84,8 @@ export abstract class BaseConfiguration implements IConfiguration {
 
         const configurationFile = this.configurationArgument(root);
         if (configurationFile) {
-            files = [normalize(configurationFile), join(root, configurationFile), ...files];
+            const absolute = isAbsolute(configurationFile) ? [normalize(configurationFile)] : [];
+            files = [...absolute, join(root, configurationFile), ...files];
         }
 
         return await findAsyncSequential<string>(

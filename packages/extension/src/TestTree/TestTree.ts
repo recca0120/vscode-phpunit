@@ -18,10 +18,10 @@ import type {
     Uri,
 } from 'vscode';
 import type { URI } from 'vscode-uri';
-import { TYPES } from '../types';
-import { TestHierarchyBuilder } from './TestHierarchyBuilder';
-import { TestItemRegistry } from './TestItemRegistry';
-import { icon } from './TestItemText';
+import { TYPES } from '../symbols';
+import { ItemBuilder } from './ItemBuilder';
+import { ItemRegistry } from './ItemRegistry';
+import { icon } from './ItemText';
 
 const pathOf = (item: TestItem): string[] => [...(item.parent ? pathOf(item.parent) : []), item.id];
 
@@ -35,7 +35,7 @@ const registryKey = (item: TestItem): string => item.uri?.toString() ?? item.id;
 
 @injectable()
 export class TestTree {
-    private readonly registry = new TestItemRegistry();
+    private readonly registry = new ItemRegistry();
     private readonly shownTests = new Map<string, TestDefinition[]>();
     private folderItem?: TestItem;
 
@@ -233,7 +233,7 @@ export class TestTree {
     }
 
     private showTests(file: string, tests: TestDefinition[]) {
-        const builder = new TestHierarchyBuilder(this.ctrl, this.rootItems, this.phpUnitXML);
+        const builder = new ItemBuilder(this.ctrl, this.rootItems, this.phpUnitXML);
         for (const [testItem, testDef] of builder.build(tests)) {
             this.registry.register(file, testItem, testDef);
         }

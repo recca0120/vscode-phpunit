@@ -1,10 +1,10 @@
 import { basename, dirname, join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { phpUnitProject } from '../../test-support/fixtures';
 import { VAR_WORKSPACE_FOLDER } from '../constants';
 import { Configuration } from './Configuration';
 
-describe('Configuration Test', () => {
+describe('Configuration', () => {
     it('key not exists', () => {
         const configuration = new Configuration();
 
@@ -62,6 +62,17 @@ describe('Configuration Test', () => {
         });
 
         expect(await configuration.findConfigurationFile(root)).toEqual(join(root, 'phpunit.xml'));
+    });
+
+    it('looks for a relative --configuration in the project, not in the current directory', async () => {
+        const root = phpUnitProject('');
+        const file = 'phpunit.xml';
+        const configuration = new Configuration({ args: ['-c', file] });
+        const currentDirectory = process.cwd();
+        process.chdir(root);
+        onTestFinished(() => process.chdir(currentDirectory));
+
+        expect(await configuration.findConfigurationFile(root)).toEqual(join(root, file));
     });
 
     it('can not get phpunit.xml', async () => {

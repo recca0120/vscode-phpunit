@@ -123,6 +123,7 @@ const workspace = {
     saveAll: vi.fn().mockResolvedValue(true),
     onDidOpenTextDocument: vi.fn().mockImplementation(() => new Disposable()),
     onDidChangeTextDocument: vi.fn().mockImplementation(() => new Disposable()),
+    onDidCloseTextDocument: vi.fn().mockImplementation(() => new Disposable()),
     fs: {
         readFile: (uri: URI) => readFile(uri.fsPath),
     },

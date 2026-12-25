@@ -18,7 +18,6 @@ biome.json
 esbuild.mjs
 vitest.config.ts
 pnpm-lock.yaml
-vscode.d.ts
 
 # Dependencies
 node_modules/**

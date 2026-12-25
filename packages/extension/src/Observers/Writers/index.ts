@@ -1,2 +1,2 @@
 export * from './OutputChannelWriter';
-export * from './TestRunWriter';
+export * from './RunWriter';

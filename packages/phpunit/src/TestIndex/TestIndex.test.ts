@@ -6,7 +6,7 @@ import { PhpParserAstParser } from '../Interpreter/AstParser/PhpParser/PhpParser
 import { TreeSitterAstParser } from '../Interpreter/AstParser/TreeSitter/TreeSitterAstParser';
 import { initTreeSitter } from '../Interpreter/AstParser/TreeSitter/TreeSitterParser';
 import { ChainAstParser, PHPUnitXML, type TestDefinition, TestParser, TestType } from '../index';
-import { TeamcityEvent, type TestStarted } from '../TestOutput';
+import { TeamcityEvent, type TestStarted } from '../Output';
 import { ClassRegistry } from './ClassRegistry';
 import { InheritanceResolver } from './InheritanceResolver';
 import { TestIndex } from './TestIndex';

@@ -2,9 +2,9 @@ import { readFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, normalize, relative, resolve } from 'node:path';
 import { isInsideDirectory } from '../utils';
 import { XmlElement } from '../Xml/XmlElement';
-import { TestGlobPattern } from './TestGlobPattern';
+import { FileGlob } from './FileGlob';
 
-export { TestGlobPattern };
+export { FileGlob };
 
 type Source = { tag: string; value: string; prefix?: string; suffix?: string };
 
@@ -140,11 +140,8 @@ export class PHPUnitXML {
     }
 
     testFilePatterns(root: string) {
-        const includes = new TestGlobPattern(root, this.root());
-        const excludes = new TestGlobPattern(root, this.root(), [
-            '**/.git/**',
-            '**/node_modules/**',
-        ]);
+        const includes = new FileGlob(root, this.root());
+        const excludes = new FileGlob(root, this.root(), ['**/.git/**', '**/node_modules/**']);
 
         for (const item of this.testSuites()) {
             item.tag !== 'exclude' ? includes.add(item, '.php') : excludes.add(item);

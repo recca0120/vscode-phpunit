@@ -7,7 +7,7 @@ import { IndexStore } from './IndexStore';
 const makeTests = (ids: string[], file?: string): TestDefinition[] =>
     ids.map((id) => ({ id, label: id, type: TestType.method, file }));
 
-describe('TestStore', () => {
+describe('IndexStore', () => {
     it('set and findFile', () => {
         const store = new IndexStore();
         const uri = URI.file('/project/tests/FooTest.php');

@@ -24,10 +24,10 @@ jobs:
         exclude: >-
           ${{ fromJSON(
             github.event_name == 'pull_request' && github.base_ref != 'main'
-              && '[{"os":"macos-latest"},{"os":"windows-latest","php":"8.6"}]'
+              && '[{"os":"macos-latest"}]'
             || github.event_name == 'push' && github.ref_name == 'dev'
               && '[{"os":"macos-latest"},{"os":"windows-latest"},{"php":"7.4"},{"php":"8.2"},{"php":"8.6"}]'
-            || '[{"os":"macos-latest","php":"8.6"},{"os":"windows-latest","php":"8.6"}]'
+            || '[{"os":"macos-latest","php":"8.6"}]'
           ) }}
 
     name: ${{ matrix.os }} node-${{ matrix.node }} php-${{ matrix.php }}

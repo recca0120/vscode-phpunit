@@ -5,12 +5,8 @@ import type { MetadataParser } from './MetadataParser';
 export class MetadataParserChain implements MetadataParser {
     constructor(private parsers: MetadataParser[]) {}
 
-    forClass(node: ClassNode): Metadata[] {
-        return this.merge(this.parsers.map((parser) => parser.forClass(node)));
-    }
-
-    forMethod(node: MethodNode): Metadata[] {
-        return this.merge(this.parsers.map((parser) => parser.forMethod(node)));
+    parse(node: ClassNode | MethodNode): Metadata[] {
+        return this.merge(this.parsers.map((parser) => parser.parse(node)));
     }
 
     private merge(results: Metadata[][]): Metadata[] {

@@ -86,15 +86,15 @@ export class AnsiStyle {
     }
 
     passedBadge(text: string): string {
-        return this.apply('bgGreen.bold', ` ${text} `);
+        return this.badge('bgGreen', text);
     }
 
     startedBadge(text: string): string {
-        return this.apply('bgBlue.white.bold', ` ${text} `);
+        return this.badge('bgBlue.white', text);
     }
 
     failedBadge(text: string): string {
-        return this.apply('bgRed.white.bold', ` ${text} `);
+        return this.badge('bgRed.white', text);
     }
 
     keyword(text: string): string {
@@ -139,6 +139,10 @@ export class AnsiStyle {
 
     diffActual(text: string): string {
         return this.apply(this.theme.diffActual, text);
+    }
+
+    private badge(colors: string, text: string): string {
+        return this.apply(`${colors}.bold`, ` ${text} `);
     }
 
     private apply(styleName: string, text: string): string {

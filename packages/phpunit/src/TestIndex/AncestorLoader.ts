@@ -1,11 +1,11 @@
-import { relative } from 'node:path';
+import { basename, relative } from 'node:path';
 import type { ComposerAutoload } from '../Composer/ComposerAutoload';
 import { PHPUNIT_TESTCASE_FQN } from '../constants';
 import type { ClassInfo } from '../TestParser/ClassInfo';
 import type { ParseResult } from '../TestParser/ParseResult';
-import type { TestParser } from '../TestParser/TestParser';
-import { checkFileExists } from '../utils';
+import { checkFileExists, splitFQN } from '../utils';
 import type { ClassRegistry } from './ClassRegistry';
+import type { PhpFileReader } from './PhpFileReader';
 
 const ancestorsOf = ({ parentFQN, traitFQNs }: ClassInfo): string[] =>
     [parentFQN, ...traitFQNs].filter((fqn): fqn is string => !!fqn && fqn !== PHPUNIT_TESTCASE_FQN);
@@ -13,7 +13,7 @@ const ancestorsOf = ({ parentFQN, traitFQNs }: ClassInfo): string[] =>
 export class AncestorLoader {
     constructor(
         private classes: ClassRegistry,
-        private testParser: TestParser,
+        private files: PhpFileReader,
         private autoload: ComposerAutoload,
     ) {}
 
@@ -30,7 +30,12 @@ export class AncestorLoader {
     }
 
     async isWaitingFor(file: string): Promise<boolean> {
-        for (const fqn of this.classes.missingAncestors()) {
+        const fileName = basename(file).toLowerCase();
+        const missing = this.classes
+            .missingAncestors()
+            .filter((fqn) => `${splitFQN(fqn).className}.php`.toLowerCase() === fileName);
+
+        for (const fqn of missing) {
             const candidates = await this.autoload.locate(fqn);
             if (candidates.some((candidate) => relative(candidate, file) === '')) {
                 return true;
@@ -63,7 +68,7 @@ export class AncestorLoader {
     }
 
     private async loadFile(file: string): Promise<void> {
-        const parseResult = await this.testParser.parseFile(file);
+        const parseResult = await this.files.read(file);
         if (parseResult) {
             await this.register(parseResult);
         }

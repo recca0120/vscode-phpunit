@@ -11,8 +11,8 @@ import {
     window,
     workspace,
 } from 'vscode';
-import type { ChildContainerFactory } from './types';
-import { TYPES } from './types';
+import type { ChildContainerFactory } from './symbols';
+import { TYPES } from './symbols';
 import { WorkspaceFolderContext } from './WorkspaceFolderContext';
 
 @injectable()
@@ -51,8 +51,8 @@ export class WorkspaceFolderManager {
             this.contexts().map(({ discovery }) => discovery.loadWorkspaceConfiguration()),
         );
         this.showFolders();
-        for (const { watchManager } of this.contexts()) {
-            watchManager.setupFileChangeListener();
+        for (const { continuousRunManager } of this.contexts()) {
+            continuousRunManager.setupFileChangeListener();
         }
     }
 
@@ -116,9 +116,9 @@ export class WorkspaceFolderManager {
             await this.reloadTests(this.contexts());
         }
 
-        for (const { watcher, watchManager } of addedContexts) {
+        for (const { watcher, continuousRunManager } of addedContexts) {
             await watcher.startWatching();
-            watchManager.setupFileChangeListener();
+            continuousRunManager.setupFileChangeListener();
         }
         this.reloaded.fire();
     }
