@@ -15,18 +15,9 @@
         "experimentalDecorators": true,
         "emitDecoratorMetadata": true,
         "declaration": true,
-        "types": ["node"],
-        "ignoreDeprecations": "6.0",
-        "paths": {
-            "vscode": ["./vscode.d.ts"]
-        }
+        "types": ["node", "vscode"],
+        "ignoreDeprecations": "6.0"
     },
-    "include": [
-        "src/**/*.ts",
-        "fakes/*.ts",
-        "test-support/**/*.ts",
-        "vscode.d.ts",
-        "vscode.proposed.*.d.ts"
-    ],
+    "include": ["src/**/*.ts", "fakes/*.ts", "test-support/**/*.ts"],
     "exclude": [".vscode-test", "node_modules", "fakes/vscode/**", "tests/**/*"]
 }
