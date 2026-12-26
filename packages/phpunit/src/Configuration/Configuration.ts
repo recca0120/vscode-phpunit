@@ -39,22 +39,42 @@ export interface IConfiguration {
     findConfigurationFile(root?: string): Promise<string | undefined>;
 }
 
-export abstract class BaseConfiguration implements IConfiguration {
-    constructor(protected binaryDetector: BinaryDetector = new BinaryDetector()) {}
+export class Configuration implements IConfiguration {
+    private items = new Map<string, unknown>();
+
+    constructor(
+        items: Map<string, unknown> | ConfigurationItem | undefined = undefined,
+        private binaryDetector: BinaryDetector = new BinaryDetector(),
+    ) {
+        if (!items) {
+            return;
+        }
+
+        if (items instanceof Map) {
+            this.items = items;
+            return;
+        }
+
+        for (const x in items) {
+            this.items.set(x, items[x]);
+        }
+    }
 
     get(key: string, defaultValue?: unknown): unknown | undefined {
         if (key === 'phpunit' && !this.has('phpunit')) {
             return this.binaryDetector.detect();
         }
 
-        return this.resolve(key, defaultValue);
+        return this.has(key) ? this.items.get(key) : defaultValue;
     }
 
-    abstract resolve(key: string, defaultValue?: unknown): unknown | undefined;
+    has(key: string) {
+        return this.items.has(key);
+    }
 
-    abstract has(key: string): boolean;
-
-    abstract update(key: string, value: unknown): Promise<void>;
+    async update(key: string, value: unknown) {
+        this.items.set(key, value);
+    }
 
     arguments(input: string = ''): string[] {
         const args = (this.get('args', []) as string[]).map(quoteInlineOptionValue);
@@ -99,37 +119,5 @@ export abstract class BaseConfiguration implements IConfiguration {
             .find((parameter) => parameter.startsWith('--configuration'))
             ?.replace('--configuration=', '')
             .replace(VAR_WORKSPACE_FOLDER, root);
-    }
-}
-
-export class Configuration extends BaseConfiguration {
-    private items = new Map<string, unknown>();
-
-    constructor(items: Map<string, unknown> | ConfigurationItem | undefined = undefined) {
-        super();
-        if (!items) {
-            return;
-        }
-
-        if (items instanceof Map) {
-            this.items = items;
-            return;
-        }
-
-        for (const x in items) {
-            this.items.set(x, items[x]);
-        }
-    }
-
-    resolve(key: string, defaultValue?: unknown): unknown | undefined {
-        return this.has(key) ? this.items.get(key) : defaultValue;
-    }
-
-    has(key: string) {
-        return this.items.has(key);
-    }
-
-    async update(key: string, value: unknown) {
-        this.items.set(key, value);
     }
 }

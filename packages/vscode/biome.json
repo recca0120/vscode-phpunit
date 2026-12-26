@@ -1,0 +1,107 @@
+{
+    "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+    "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+    "files": {
+        "includes": ["**", "!**/out", "!**/dist", "!**/coverage", "!**/.vscode-test", "!**/*.d.ts"]
+    },
+    "formatter": { "indentStyle": "space", "indentWidth": 4, "lineWidth": 100 },
+    "javascript": {
+        "parser": { "unsafeParameterDecoratorsEnabled": true },
+        "formatter": { "quoteStyle": "single", "trailingCommas": "all" }
+    },
+    "linter": {
+        "rules": {
+            "preset": "recommended",
+            "style": {
+                "noRestrictedImports": {
+                    "level": "error",
+                    "options": {
+                        "paths": {
+                            "vscode-languageclient/node": "Only LanguageClient talks to the language server.",
+                            "phpunit-language-server": "Of the language server, use only its protocol.",
+                            "phpunit-language-server/testing": "Of the language server, use only its protocol.",
+                            "@vscode-phpunit/phpunit": {
+                                "importNames": [
+                                    "BinaryDetector",
+                                    "ChainAstParser",
+                                    "ComposerAutoload",
+                                    "Configuration",
+                                    "createDefaultAstParser",
+                                    "initTreeSitter",
+                                    "PhpParserAstParser",
+                                    "PHPUnitXML",
+                                    "RunCommand",
+                                    "TestIndex",
+                                    "TestParser",
+                                    "Runner",
+                                    "TreeSitterAstParser"
+                                ],
+                                "message": "The language server analyzes and runs the tests."
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "overrides": [
+        {
+            "includes": ["src/LanguageClient/**"],
+            "linter": {
+                "rules": {
+                    "style": {
+                        "noRestrictedImports": {
+                            "level": "error",
+                            "options": {
+                                "paths": {
+                                    "phpunit-language-server": "Of the language server, use only its protocol.",
+                                    "phpunit-language-server/testing": "Of the language server, use only its protocol.",
+                                    "@vscode-phpunit/phpunit": {
+                                        "importNames": [
+                                            "BinaryDetector",
+                                            "ChainAstParser",
+                                            "ComposerAutoload",
+                                            "Configuration",
+                                            "createDefaultAstParser",
+                                            "initTreeSitter",
+                                            "PhpParserAstParser",
+                                            "PHPUnitXML",
+                                            "RunCommand",
+                                            "TestIndex",
+                                            "TestParser",
+                                            "Runner",
+                                            "TreeSitterAstParser"
+                                        ],
+                                        "message": "The language server analyzes and runs the tests."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "includes": ["src/**/*.test.ts", "fakes/**", "test-support/**", "tests/**"],
+            "linter": { "rules": { "style": { "noRestrictedImports": "off" } } }
+        },
+        {
+            "includes": ["**/*.test.ts", "**/tests/**"],
+            "linter": {
+                "rules": {
+                    "suspicious": { "noConsole": "off", "noExportsInTest": "off" },
+                    "correctness": { "noUnusedFunctionParameters": "off" }
+                }
+            }
+        },
+        {
+            "includes": ["fakes/vscode/**"],
+            "linter": {
+                "rules": {
+                    "suspicious": { "noExplicitAny": "off", "noRedeclare": "off" },
+                    "style": { "noNonNullAssertion": "off" }
+                }
+            }
+        }
+    ]
+}

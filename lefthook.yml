@@ -2,13 +2,21 @@ pre-commit:
   parallel: true
   jobs:
     - name: lint-extension
-      root: "packages/extension/"
+      root: "packages/vscode/"
       glob: "*.{js,ts,jsx,tsx,json}"
       run: npx biome check --no-errors-on-unmatched {staged_files}
     - name: lint-phpunit
       root: "packages/phpunit/"
       glob: "*.{js,ts,jsx,tsx,json}"
       run: npx biome check --no-errors-on-unmatched {staged_files}
+    - name: lint-language-server
+      root: "packages/language-server/"
+      glob: "*.{js,ts,jsx,tsx,json}"
+      run: npx biome check --no-errors-on-unmatched {staged_files}
+    - name: typecheck-language-server
+      root: "packages/language-server/"
+      glob: "*.{ts,tsx}"
+      run: npx tsc --noEmit
     - name: typecheck-phpunit
       root: "packages/phpunit/"
       glob: "*.{ts,tsx}"
@@ -23,7 +31,7 @@ pre-commit:
             glob: "*.{ts,tsx}"
             run: npx tsup
           - name: typecheck-extension
-            root: "packages/extension/"
+            root: "packages/vscode/"
             glob: "*.{ts,tsx}"
             run: pnpm run typecheck
     - name: pint-phpunit-stub

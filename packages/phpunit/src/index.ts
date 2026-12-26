@@ -1,6 +1,5 @@
 export { ComposerAutoload } from './Composer';
 export {
-    BaseConfiguration,
     BinaryDetector,
     Configuration,
     type ConfigurationFilesPattern,
@@ -46,7 +45,7 @@ export {
     type PrinterFormat,
     resolveFormat,
 } from './Printer';
-export { Mode, RunCommand, Xdebug, type XdebugDebug } from './RunCommand';
+export { Mode, RunCommand, Xdebug } from './RunCommand';
 export {
     type EventResultMap,
     finalizeResult,

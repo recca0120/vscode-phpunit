@@ -39,7 +39,7 @@
 		{
 			"type": "npm",
 			"script": "watch",
-			"path": "packages/extension",
+			"path": "packages/vscode",
 			"problemMatcher": "$esbuild-watch",
 			"isBackground": true,
 			"presentation": {
@@ -55,7 +55,7 @@
 		{
 			"type": "npm",
 			"script": "watch-tests",
-			"path": "packages/extension",
+			"path": "packages/vscode",
 			"problemMatcher": "$tsc-watch",
 			"isBackground": true,
 			"presentation": {

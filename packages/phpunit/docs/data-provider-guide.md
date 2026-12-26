@@ -637,14 +637,15 @@ All patterns that AST cannot statically resolve are dynamically populated with d
 | Component | Description |
 |-----------|------------|
 | `DatasetNaming` (phpunit) | Splits a reported name into the test and its data set |
-| `DatasetObserver` (extension) | Passes each started test to the test tree |
-| `TestTree.addDatasetChild` (extension) | Adds the data set below its test when static analysis did not list it |
+| `TestIndex.addDatasetChild` (phpunit) | Adds the data set below its test when static analysis did not list it |
+| `DatasetCollector` (language server) | Passes each started test to `TestIndex` and announces each new data set before its result |
+| `TestTree.addDataset` (extension) | Shows the announced data set |
 
 ### Fallback Flow
 
 1. User opens file → AST static analysis produces known dataset child nodes
 2. User runs tests → Teamcity output contains test names with `with data set`
-3. `DatasetObserver` adds the data sets that are missing from the tree
+3. `DatasetCollector` adds the data sets that are missing from `TestIndex`, and the extension shows them
 4. Next time the file is opened, AST static analysis runs again (Teamcity fallback is not persisted, rebuilt after each execution)
 
 ---
