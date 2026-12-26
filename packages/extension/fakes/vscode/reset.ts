@@ -1,5 +1,6 @@
 import { commands } from './commands';
 import { debug, startActiveSession } from './debug';
+import { extensions } from './extensions';
 import { l10n } from './l10n';
 import { window } from './window';
 import { configurations, workspace } from './workspace';
@@ -18,6 +19,7 @@ export const resetFakeVscode = () => {
     configurations.clear();
     l10n.bundle = undefined;
     commands.executed.length = 0;
+    extensions.missing.clear();
     define(workspace, 'workspaceFolders', []);
     define(workspace, 'textDocuments', []);
     workspace.createdWatchers.length = 0;
