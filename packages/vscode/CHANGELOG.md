@@ -2,7 +2,16 @@
 
 All notable changes to the "vscode-phpunit" extension will be documented in this file.
 
-The changes of 3.9.39 and later are in the [GitHub releases](https://github.com/recca0120/vscode-phpunit/releases). This file lists the earlier ones.
+The changes of 3.9.39 to 3.12.3 are in the [GitHub releases](https://github.com/recca0120/vscode-phpunit/releases).
+
+## [3.13.0] - 2026-12-26
+
+### Changed
+- Tests are found, run and debugged by a language server in its own process, no longer in the one VS Code shares between extensions. Settings, commands and the Test Explorer stay the same (#734)
+- The server is started again if it stops unexpectedly (#734)
+
+### Added
+- The **PHPUnit Language Server** output channel lists errors from finding tests (#734)
 
 ## [3.9.38] - 2026-04-02
 
