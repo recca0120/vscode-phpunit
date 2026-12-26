@@ -1,0 +1,38 @@
+# VS Code internals
+.vscode/**
+.vscode-test/**
+.vscode-test.mjs
+
+# Build output
+out/**
+
+# Source
+src/**
+tests/**
+**/*.map
+**/*.ts
+
+# Config files
+**/tsconfig.json
+tsconfig.test.json
+biome.json
+esbuild.mjs
+vitest.config.ts
+pnpm-lock.yaml
+
+# Dependencies
+node_modules/**
+fakes/**
+test-support/**
+
+# Docs & meta
+.gitignore
+CLAUDE.md
+.claude/**
+
+# Assets (keep only icon)
+img/**
+!img/icon.png
+
+# Coverage
+coverage/**

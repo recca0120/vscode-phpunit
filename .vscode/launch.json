@@ -10,10 +10,10 @@
             "type": "extensionHost",
             "request": "launch",
             "args": [
-                "--extensionDevelopmentPath=${workspaceFolder}/packages/extension",
+                "--extensionDevelopmentPath=${workspaceFolder}/packages/vscode",
                 "${workspaceFolder}/packages/phpunit/tests/fixtures/phpunit-stub"
             ],
-            "outFiles": ["${workspaceFolder}/packages/extension/dist/**/*.js"],
+            "outFiles": ["${workspaceFolder}/packages/vscode/dist/**/*.js"],
             "preLaunchTask": "${defaultBuildTask}"
         },
         {
@@ -21,10 +21,10 @@
             "type": "extensionHost",
             "request": "launch",
             "args": [
-                "--extensionDevelopmentPath=${workspaceFolder}/packages/extension",
+                "--extensionDevelopmentPath=${workspaceFolder}/packages/vscode",
                 "${workspaceFolder}/packages/phpunit/tests/fixtures/pest-stub"
             ],
-            "outFiles": ["${workspaceFolder}/packages/extension/dist/**/*.js"],
+            "outFiles": ["${workspaceFolder}/packages/vscode/dist/**/*.js"],
             "preLaunchTask": "${defaultBuildTask}"
         },
         {
@@ -32,10 +32,10 @@
             "type": "extensionHost",
             "request": "launch",
             "args": [
-                "--extensionDevelopmentPath=${workspaceFolder}/packages/extension",
+                "--extensionDevelopmentPath=${workspaceFolder}/packages/vscode",
                 "${workspaceFolder}/packages/phpunit/tests/fixtures/workspaces/multi-workspace.code-workspace"
             ],
-            "outFiles": ["${workspaceFolder}/packages/extension/dist/**/*.js"],
+            "outFiles": ["${workspaceFolder}/packages/vscode/dist/**/*.js"],
             "preLaunchTask": "${defaultBuildTask}"
         },
         {
@@ -43,10 +43,10 @@
             "type": "extensionHost",
             "request": "launch",
             "args": [
-                "--extensionDevelopmentPath=${workspaceFolder}/packages/extension",
+                "--extensionDevelopmentPath=${workspaceFolder}/packages/vscode",
                 "${workspaceFolder}/packages/phpunit/tests/fixtures/workspaces/docker-multi-workspace.code-workspace"
             ],
-            "outFiles": ["${workspaceFolder}/packages/extension/dist/**/*.js"],
+            "outFiles": ["${workspaceFolder}/packages/vscode/dist/**/*.js"],
             "preLaunchTask": "${defaultBuildTask}"
         }
     ]

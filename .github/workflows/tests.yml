@@ -119,7 +119,7 @@ jobs:
         if: matrix.php == '8.4'
         uses: actions/cache@v6
         with:
-          path: packages/extension/.vscode-test
+          path: packages/vscode/.vscode-test
           key: vscode-test-${{ matrix.os }}-stable
 
       - name: Compile extension and tests
@@ -132,7 +132,7 @@ jobs:
 
       - name: Build the PHP image for the Docker e2e tests
         if: matrix.php == '8.4' && runner.os == 'Linux'
-        run: docker build --tag vscode-phpunit-e2e packages/extension/tests/suite-docker
+        run: docker build --tag vscode-phpunit-e2e packages/vscode/tests/suite-docker
 
       - name: Run e2e tests (Linux)
         if: matrix.php == '8.4' && runner.os == 'Linux'
@@ -161,5 +161,5 @@ jobs:
         uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          files: packages/phpunit/coverage/coverage-final.json,packages/extension/coverage/coverage-final.json
+          files: packages/phpunit/coverage/coverage-final.json,packages/language-server/coverage/coverage-final.json,packages/vscode/coverage/coverage-final.json
           flags: unittests
