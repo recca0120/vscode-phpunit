@@ -10,6 +10,7 @@ import {
     languages,
     type OutputChannel,
     type TestController,
+    type TestRunProfile,
     TestRunProfileKind,
     type TestRunRequest,
     tests,
@@ -43,12 +44,12 @@ export async function activate(context: ExtensionContext) {
     context.subscriptions.push(folderManager.registerFolderChangeListener());
 
     const dispatcher = parentContainer.get(RunDispatcher);
-    const testRunProfile = createRunProfiles(ctrl, dispatcher);
+    const { testRunProfile, phpDebugListener } = createRunProfiles(ctrl, dispatcher);
 
     const commandRegistry = new CommandRegistry(folderManager, testRunProfile);
     registerCommands(context, commandRegistry);
 
-    registerDisposables(context, ctrl, outputChannel, folderManager);
+    registerDisposables(context, ctrl, outputChannel, folderManager, phpDebugListener);
 
     return {
         testController: ctrl,
@@ -107,47 +108,37 @@ function createRunProfiles(ctrl: TestController, dispatcher: RunDispatcher) {
         }
         await dispatcher.dispatch(request, cancellation);
     };
-
-    const testRunProfile = ctrl.createRunProfile(
-        l10n.t('Run Tests'),
-        TestRunProfileKind.Run,
-        runHandler,
-        true,
-        undefined,
-        true,
-    );
-
-    const profiles = [testRunProfile];
-
-    if (extensions.getExtension('xdebug.php-debug') !== undefined) {
-        profiles.push(
-            ctrl.createRunProfile(
-                l10n.t('Debug Tests'),
-                TestRunProfileKind.Debug,
-                runHandler,
-                true,
-                undefined,
-                false,
-            ),
+    const createProfile = (label: string, kind: TestRunProfileKind, runsContinuously = false) => {
+        const profile = ctrl.createRunProfile(
+            label,
+            kind,
+            runHandler,
+            true,
+            undefined,
+            runsContinuously,
         );
-    }
-
-    const coverageProfile = ctrl.createRunProfile(
-        l10n.t('Run with Coverage'),
-        TestRunProfileKind.Coverage,
-        runHandler,
-        true,
-        undefined,
-        false,
-    );
-    profiles.push(coverageProfile);
-    for (const profile of profiles) {
         profile.configureHandler = () =>
             commands.executeCommand(
                 'workbench.action.openSettings',
                 '@ext:recca0120.vscode-phpunit',
             );
-    }
+
+        return profile;
+    };
+
+    const testRunProfile = createProfile(l10n.t('Run Tests'), TestRunProfileKind.Run, true);
+
+    let debugProfile: TestRunProfile | undefined;
+    const offerDebugging = () => {
+        if (debugProfile || !extensions.getExtension('xdebug.php-debug')) {
+            return;
+        }
+        debugProfile = createProfile(l10n.t('Debug Tests'), TestRunProfileKind.Debug);
+    };
+    offerDebugging();
+    const phpDebugListener = extensions.onDidChange(offerDebugging);
+
+    const coverageProfile = createProfile(l10n.t('Run with Coverage'), TestRunProfileKind.Coverage);
 
     coverageProfile.loadDetailedCoverage = async (_testRun, coverage) => {
         if (coverage instanceof FileCoverageAdapter) {
@@ -156,7 +147,7 @@ function createRunProfiles(ctrl: TestController, dispatcher: RunDispatcher) {
         return [];
     };
 
-    return testRunProfile;
+    return { testRunProfile, phpDebugListener };
 }
 
 function registerCommands(context: ExtensionContext, commandRegistry: CommandRegistry) {
@@ -175,6 +166,7 @@ function registerDisposables(
     ctrl: TestController,
     outputChannel: OutputChannel,
     folderManager: WorkspaceFolderManager,
+    phpDebugListener: Disposable,
 ) {
     const linkProvider = new PHPUnitLinkProvider(() =>
         folderManager.contexts().map((folderContext) => folderContext.phpUnitXML),
@@ -184,6 +176,7 @@ function registerDisposables(
         ctrl,
         outputChannel,
         folderManager,
+        phpDebugListener,
         workspace.onDidChangeConfiguration((event) => {
             if (event.affectsConfiguration('phpunit')) {
                 for (const folderContext of folderManager) {
