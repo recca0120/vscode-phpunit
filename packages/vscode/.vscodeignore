@@ -1,6 +1,7 @@
 # VS Code internals
 .vscode/**
 .vscode-test/**
+.vscode-test.mjs
 
 # Build output
 out/**
