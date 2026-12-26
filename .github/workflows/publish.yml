@@ -13,8 +13,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Require the release commit to be on main
-        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - name: Require the release commit to be on main, or on dev for a pre-release
+        run: git merge-base --is-ancestor "$GITHUB_SHA" "origin/${{ github.event.release.prerelease && 'dev' || 'main' }}"
 
       - name: Install pnpm
         uses: pnpm/action-setup@v6
@@ -33,7 +33,7 @@ jobs:
 
       - name: Package Extension
         working-directory: packages/vscode
-        run: pnpm vsce package --no-dependencies
+        run: pnpm vsce package --no-dependencies ${{ github.event.release.prerelease && '--pre-release' || '' }}
 
       - name: Upload VSIX
         uses: actions/upload-artifact@v7
@@ -57,7 +57,7 @@ jobs:
           name: vsix
 
       - name: Publish to VS Code Marketplace
-        run: npx @vscode/vsce publish --packagePath *.vsix
+        run: npx @vscode/vsce publish --packagePath *.vsix ${{ github.event.release.prerelease && '--pre-release' || '' }}
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
 
